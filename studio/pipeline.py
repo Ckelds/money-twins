@@ -126,7 +126,7 @@ def mix_music(voice_wav, seed: str, level: float = 0.09) -> None:
     voice, sr = sf.read(str(voice_wav))
     if voice.ndim == 1:
         voice = np.stack([voice, voice], axis=1)
-    bed = music.synthesize(len(voice) / sr, seed)
+    bed = music.synthesize(len(voice) / sr, seed, energy=0.55)
     if sr != music.SR:  # Kokoro writes 24 kHz; resample the bed by linear interpolation
         x = np.linspace(0, len(bed) - 1, len(voice))
         bed = np.stack([np.interp(x, np.arange(len(bed)), bed[:, ch]) for ch in range(2)], axis=1)
