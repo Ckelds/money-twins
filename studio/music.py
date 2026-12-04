@@ -1,8 +1,9 @@
 """Background music made in code for the music-only formats (and the quiet bed under Bob & Ib's narration).
 
 Every track is synthesised here from a seed, so there is no licence to track and nothing for Content ID to match.
-There are several styles (`STYLES`): electro-pop, trap, synthwave, cinematic, disco-house, chiptune, rock and
-tension. The seed picks the style (from the channel config's `music_styles` if set) and then key, tempo, chord
+There are several styles (`STYLES`, 16 of them: electro-pop, trap, synthwave, cinematic,
+disco-house, chiptune, rock, tension, phonk, drum-and-bass, reggaeton, tropical-house, big-room, playful, funk,
+piano-pop). The seed picks the style (from the channel config's `music_styles` if set) and then key, tempo, chord
 progression and melody. Each track is built in sections (intro, verse, chorus, break with a riser, chorus again),
 so a long video does not sound like one loop.
 
@@ -52,7 +53,32 @@ STYLES: dict[str, dict] = {
     "tension": dict(bpm=[120, 126], scale="minor", progs=[[0, 0, 5, 6], [0, 5, 0, 6], [0, 1, 0, 6]], kick=[0, 8], toms=[10, 14],
                     hats=[0, 2, 4, 6, 8, 10, 12, 14], hat_kind="closed", bass="pulse",
                     bass_steps=list(range(16)), chords="strings", lead="bell", pump=0.3, verb=0.35),
+    "phonk": dict(bpm=[130, 135, 140], scale="minor", kick=[0, 10], snare=[8], snare_kind="clap", hats=[0, 2, 4, 6, 8, 10, 12, 14],
+                  hat_kind="closed", bass="808", bass_steps=[0, 10], chords="pad_dark", lead="cowbell", lead_gain=0.24,
+                  pump=0.2, verb=0.15),
+    "drum-and-bass": dict(bpm=[170, 174], scale="minor", kick=[0, 10], snare=[4, 12], snare_kind="snare", hats=[2, 6, 10, 14],
+                          hat_kind="closed", hats16=True, bass="reese", bass_steps=[0, 8], chords="pad", lead="bell",
+                          pump=0.3, verb=0.3),
+    "reggaeton": dict(bpm=[90, 94, 96], scale="minor", kick=[0, 4, 8, 12], snare=[3, 6, 11, 14], snare_kind="snare",
+                      hats=[2, 6, 10, 14], hat_kind="closed", bass="808", bass_steps=[0, 8], chords="piano",
+                      stab_steps=[0, 3, 6, 8, 11, 14], stab_gain=0.11, lead="pluck", pump=0.2, verb=0.2),
+    "tropical-house": dict(bpm=[100, 104, 108], scale="major", kick=[0, 4, 8, 12], snare=[4, 12], snare_kind="clap",
+                           shaker=True, bass="sub", bass_steps=[0, 6, 8, 14], chords="pluck", stab_steps=[2, 6, 10, 14],
+                           stab_gain=0.14, under="pad", lead="marimba", lead_gain=0.22, pump=0.5, verb=0.3),
+    "big-room": dict(bpm=[126, 128], scale="minor", kick=[0, 4, 8, 12], snare=[4, 12], snare_kind="clap", hats=[2, 6, 10, 14],
+                     hat_kind="open", hats16=True, bass="saw", bass_steps=[0, 2, 4, 6, 8, 10, 12, 14], bass_oct=True,
+                     chords="pad", lead="saw", lead_gain=0.26, pump=0.7, verb=0.25),
+    "playful": dict(bpm=[112, 116, 120], scale="major", kick=[0, 8], snare=[4, 12], snare_kind="clap", bass="pizz",
+                    bass_steps=[0, 4, 8, 12], bass_fifth=True, chords="pizz", stab_steps=[2, 6, 10, 14], stab_gain=0.2,
+                    lead="glock", lead_oct=36, pump=0.0, verb=0.25),
+    "funk": dict(bpm=[100, 104, 108], scale="minor", swing=0.1, kick=[0, 3, 10], snare=[4, 12], snare_kind="snare",
+                 hats=list(range(16)), hat_kind="closed", bass="saw", bass_steps=[0, 3, 6, 7, 10, 12, 14], bass_oct=True,
+                 chords="clav", stab_steps=[2, 6, 9, 14], stab_gain=0.14, lead="brass", pump=0.0, verb=0.15),
+    "piano-pop": dict(bpm=[116, 120, 124], scale="major", kick=[0, 8, 10], snare=[4, 12], snare_kind="clap", hats=[2, 6, 10, 14],
+                      hat_kind="closed", bass="saw", bass_steps=[0, 6, 8, 14], chords="piano", stab_steps=list(range(0, 16, 2)),
+                      stab_gain=0.11, lead="bell", pump=0.25, verb=0.25),
 }
+STAB_KINDS = ("piano", "clav", "pluck", "pizz")
 SECTIONS = [("intro", 2), ("verse", 4), ("chorus", 8), ("break", 2), ("verse", 4), ("chorus", 8), ("break", 2), ("chorus", 8)]
 
 
@@ -131,6 +157,20 @@ def _tone(kind: str, m: float, n: int) -> np.ndarray:
         return sum(np.sin(2 * np.pi * f * k * t) * np.exp(-t * (3 + 2.5 * k)) / k for k in range(1, 7)) * _env(n, 0.002, 10, 1)
     if kind == "power":
         return np.tanh((_saw(f, n, 0.4) + _saw(f * 1.4983, n, 0.4) + 0.6 * _saw(f * 2, n, 0.4)) * 2.5) * _env(n, 0.003, 0.3, 0.5) * 0.45
+    if kind == "cowbell":
+        return (_square(f, n) + _square(f * 1.48, n)) * np.exp(-_t(n) * 9) * _env(n, 0.001, 10, 1) * 0.35
+    if kind == "reese":
+        return sum(_saw(f * (1 + d), n, 0.25) for d in (-0.012, 0.012)) * _env(n, 0.01, 1.0, 0.8) * 0.7
+    if kind == "marimba":
+        t = _t(n)
+        return (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 4 * t) * np.exp(-t * 30)) * np.exp(-t * 7) * _env(n, 0.001, 10, 1)
+    if kind == "pizz":
+        return _saw(f, n, 0.25) * _env(n, 0.002, 0.06, 0.0) * 1.2
+    if kind == "clav":
+        return _square(f, n) * _env(n, 0.001, 0.05, 0.0)
+    if kind == "glock":
+        t = _t(n)
+        return (np.sin(2 * np.pi * f * t) + 0.4 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t * 8)) * np.exp(-t * 3) * _env(n, 0.001, 10, 1) * 0.7
     raise ValueError(kind)
 
 
@@ -164,6 +204,8 @@ def _drum(kind: str, rng) -> np.ndarray:
     if kind == "tom":
         f = 62 + 70 * np.exp(-t * 18)
         return np.tanh(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 4.5) * 1.8 + _noise(n, 40, rng, 1) * 0.15)
+    if kind == "shaker":
+        return _noise(n, 70, rng, 2) * 0.3
     if kind == "chip":
         return np.sign(rng.standard_normal(n)) * np.exp(-t * 35) * 0.5
     if kind == "crash":
@@ -234,7 +276,7 @@ def synthesize(duration: float, seed: str, energy: float = 1.0, style: str | Non
     def chord(deg, octave=1):
         return [deg_note(deg + k, octave) for k in (0, 2, 4)]
 
-    hits = {k: _drum(k, rng) for k in ("kick", "clap", "snare", "bigsnare", "closed", "open", "tom", "chip")}
+    hits = {k: _drum(k, rng) for k in ("kick", "clap", "snare", "bigsnare", "closed", "open", "tom", "chip", "shaker")}
     lead_kind = {"saw": "lead_saw"}.get(S.get("lead"), S.get("lead"))
     lead_rhythm = rng_py.choice([[0, 3, 6, 8, 10, 16, 19, 22, 24], [0, 2, 4, 7, 10, 12, 16, 18, 20, 23, 26],
                                  [0, 4, 6, 10, 14, 16, 20, 22, 28], [0, 3, 6, 10, 12, 16, 19, 22, 26, 28]])
@@ -264,6 +306,9 @@ def synthesize(duration: float, seed: str, energy: float = 1.0, style: str | Non
             if S.get("hats16") and sec == "chorus" and energy > 0.8:
                 for st in range(1, 16, 2):
                     _add(drums, pos(b, st), hits["closed"], 0.12, pan=-0.3)
+            if S.get("shaker"):
+                for st in range(16):
+                    _add(drums, pos(b, st), hits["shaker"], (0.5 if st % 4 == 2 else 0.25) * energy, pan=0.35)
             if S.get("rolls") and b % 2 and energy > 0.8:  # 32nd-note hi-hat roll on the last beat
                 for i in range(8):
                     _add(drums, pos(b, 12) + int(i * step / 2 * SR), hits["closed"], 0.1 + 0.02 * i, pan=-0.2)
@@ -275,36 +320,36 @@ def synthesize(duration: float, seed: str, energy: float = 1.0, style: str | Non
                 _add(send, pos(b, st), hits["tom"], 0.25)
         # bass
         if full or late_intro:
-            base = deg_note(deg, -1 if S["bass"] in ("808", "sub") else 0)
+            base = deg_note(deg, -1 if S["bass"] in ("808", "sub", "reese") else 0)
             steps = S["bass_steps"]
             for i, st in enumerate(steps):
                 nxt = steps[i + 1] if i + 1 < len(steps) else 16
-                length = (nxt - st) * step * (1.0 if S["bass"] in ("808", "sub") else 0.9)
-                m = base + (12 if S.get("bass_oct") and i % 2 else 0)
+                length = (nxt - st) * step * (1.0 if S["bass"] in ("808", "sub", "reese") else 0.9)
+                m = base + (12 if S.get("bass_oct") and i % 2 else 0) + (7 if S.get("bass_fifth") and i % 2 else 0)
                 _add(music, pos(b, st), note(S["bass"], m, length), 0.55)
         # chords
-        kind = S.get("chords")
-        if kind in ("pad", "pad_dark", "strings"):
-            key = ("pad", kind, deg)
-            if key not in cache:
-                bright, attack = {"pad": (0.45, 0.04), "pad_dark": (0.2, 0.3), "strings": (0.28, 0.45)}[kind]
-                sig = np.zeros(bar_n)
-                for m in chord(deg):
-                    for det in (-0.007, 0, 0.007):
-                        sig += _saw(_midi(m + 12) * (1 + det), bar_n, bright=bright)
-                cache[key] = sig * _env(bar_n, attack, 10, 0.9) / 6
-            gain = {"intro": 0.35, "verse": 0.38, "chorus": 0.5, "break": 0.45}[sec]
-            _add(music, pos(b, 0), cache[key], gain)
-            _add(send, pos(b, 0), cache[key], gain * 0.5)
-        elif kind == "piano" and (full or sec == "break"):
-            for st in S["stab_steps"]:
-                for m in chord(deg, 2):
-                    _add(music, pos(b, st), note("piano", m, step * 3), 0.16, pan=0.15)
-        elif kind == "power" and full:
-            for st in range(0, 16, 2):
-                _add(music, pos(b, st), note("power", deg_note(deg, 1), step * 1.9), 0.45)
-        elif kind == "power":
-            _add(music, pos(b, 0), note("power", deg_note(deg, 1), bar), 0.4)
+        for kind in (S.get("chords"), S.get("under")):
+            if kind in ("pad", "pad_dark", "strings"):
+                key = ("pad", kind, deg)
+                if key not in cache:
+                    bright, attack = {"pad": (0.45, 0.04), "pad_dark": (0.2, 0.3), "strings": (0.28, 0.45)}[kind]
+                    sig = np.zeros(bar_n)
+                    for m in chord(deg):
+                        for det in (-0.007, 0, 0.007):
+                            sig += _saw(_midi(m + 12) * (1 + det), bar_n, bright=bright)
+                    cache[key] = sig * _env(bar_n, attack, 10, 0.9) / 6
+                gain = {"intro": 0.35, "verse": 0.38, "chorus": 0.5, "break": 0.45}[sec]
+                _add(music, pos(b, 0), cache[key], gain)
+                _add(send, pos(b, 0), cache[key], gain * 0.5)
+            elif kind in STAB_KINDS and (full or sec == "break"):
+                for st in S["stab_steps"]:
+                    for m in chord(deg, 2):
+                        _add(music, pos(b, st), note(kind, m, step * 3), S.get("stab_gain", 0.16), pan=0.15)
+            elif kind == "power" and full:
+                for st in range(0, 16, 2):
+                    _add(music, pos(b, st), note("power", deg_note(deg, 1), step * 1.9), 0.45)
+            elif kind == "power":
+                _add(music, pos(b, 0), note("power", deg_note(deg, 1), bar), 0.4)
         if S.get("ostinato") and sec != "break":
             for i, st in enumerate(range(0, 16, 2)):
                 m = deg_note(deg, 1) + (0, 12, 7, 12)[i % 4]
@@ -321,9 +366,9 @@ def synthesize(duration: float, seed: str, energy: float = 1.0, style: str | Non
             for st, off in zip(lead_rhythm, motif):
                 if st // 16 != phrase_bar:
                     continue
-                m = root + 24 + off
-                sig = note(lead_kind, m, step * (6 if lead_kind in ("bell", "brass") else 2.5))
-                g = 0.17 * (0.6 if sec == "break" else 1)
+                m = root + S.get("lead_oct", 24) + off
+                sig = note(lead_kind, m, step * (6 if lead_kind in ("bell", "brass", "glock", "marimba") else 2.5))
+                g = S.get("lead_gain", 0.17) * (0.6 if sec == "break" else 1)
                 _add(music, pos(b, st % 16), sig, g)
                 _add(send, pos(b, st % 16), sig, g * 0.6)
                 for e in (1, 2):  # dotted-eighth echo, left/right
