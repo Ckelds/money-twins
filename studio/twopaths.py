@@ -89,12 +89,15 @@ def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
         fall = {"fund_fall_pct": round(best[0] * 100), "from": best[1], "to": best[2],
                 "from_label": f"{dt.date.fromisoformat(best[1]):%B %Y}", "to_label": f"{dt.date.fromisoformat(best[2]):%B %Y}"}
 
-    checkpoints = []  # every 5 years and the end; age counts the months since the first deposit at 25
+    by_age = []  # one row per birthday; age counts the months since the first deposit at 25
     for i, p in enumerate(series):
-        if (i + 1) % 60 == 0 or p is series[-1]:
-            checkpoints.append({"date": p["d"], "age": START_AGE + (i + 1) // 12,
-                                f"{saver}_fund_value": money(p["v"]), f"{saver}_put_in": money(p["p"]),
-                                f"{spender}_spent": money(p["s"])})
+        if (i + 1) % 12 == 0 or p is series[-1]:
+            by_age.append({"age": START_AGE + (i + 1) // 12, "month": f"{dt.date.fromisoformat(p['d']):%B %Y}",
+                           f"{saver}_fund_value": money(p["v"]), f"{saver}_put_in": money(p["p"]),
+                           f"{spender}_spent": money(p["s"])})
+    if fall:
+        months_in = sum(1 for p in series if p["d"] < fall["to"])
+        fall["age"] = START_AGE + months_in // 12
     return {
         "scenario": scn["id"],
         "saver": saver,
@@ -119,7 +122,8 @@ def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
         f"{saver}_value_times_put_in": round(value / put_in, 1),
         f"{spender}_spent": money(spent),
         "fund_biggest_fall": fall,
-        "checkpoints": checkpoints,
+        "by_age": by_age,
+        "habit_scene": scn["habit_scene"],
         "basis": "Hypothetical. S&P 500 index fund (SPY) prices adjusted for splits and dividends, dividends "
                  "reinvested, bought on the first trading day of each month. Not adjusted for inflation, taxes or fees.",
         "_series": series,
@@ -150,7 +154,10 @@ def llm_view(snap: dict) -> dict:
 
 # ---------------------------------------------------------------- writer
 
-KINDS = ["hook", "setup", "choices", "years", "reveal", "punchline"]
+KINDS = ["hook", "setup", "choices", "life", "crash", "reveal", "punchline"]
+SCENES = ["apartment", "office", "cafe", "bar", "shop", "street", "kitchen", "beach", "storm", "stage", "park"]
+ACTIONS = ["idle", "walk", "sip", "dance", "phone", "shop", "cook", "work", "sleep", "cheer", "shock", "facepalm",
+           "shrug", "count", "worry", "relax"]
 
 SCHEMA = {
     "type": "object",
@@ -159,7 +166,14 @@ SCHEMA = {
         "hook_text": {"type": "string", "description": "On-screen line for the first seconds, max 8 words"},
         "segments": {"type": "array", "items": {"type": "object", "properties": {
             "kind": {"type": "string", "enum": KINDS},
-            "narration": {"type": "string"}}, "required": ["kind", "narration"], "additionalProperties": False}},
+            "age": {"type": "integer", "description": "Bob and Ib's age in this scene"},
+            "saver_scene": {"type": "string", "enum": SCENES},
+            "spender_scene": {"type": "string", "enum": SCENES},
+            "saver_action": {"type": "string", "enum": ACTIONS},
+            "spender_action": {"type": "string", "enum": ACTIONS},
+            "narration": {"type": "string"}},
+            "required": ["kind", "age", "saver_scene", "spender_scene", "saver_action", "spender_action", "narration"],
+            "additionalProperties": False}},
         "description": {"type": "string", "description": "2-3 plain sentences"},
         "tags": {"type": "array", "items": {"type": "string"}},
     },
@@ -167,26 +181,36 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-WRITER_SYSTEM = """You write the narration for "{channel}", a funny but factual YouTube Shorts channel. Two cartoon friends, Bob and Ib, start at 25 with the same money. One spends it on a habit every month, the other puts that money into an S&P 500 index fund. Twenty years later we see where they stand. The numbers are real history; the friends are fictional.
+WRITER_SYSTEM = """You write a short animated story for "{channel}", a funny but factual YouTube Shorts channel. Two cartoon best friends, Bob and Ib, start at 25 with the same job and the same pay. One of them (the spender in DATA) spends money on a habit every month. The other (the saver) puts that money into an S&P 500 index fund every month. We follow them for twenty years and see where each one ends up. The fund numbers are real history; the friends and their lives are made up.
 
-Voice: a warm, dry storyteller. Light jokes about the habit and the friends' lives, never mean, never about groups of people. Short sentences that are fun to hear.
+The video is a series of quick scenes, like a cartoon. Every scene has its own place and its own action for each friend, and the picture changes with every scene, so write it so there is always something to see.
 
-Rules (a draft that breaks one is rejected automatically):
-1. Segments in this order, one each: hook, setup, choices, years, reveal, punchline. 105-135 words in total.
-   - hook: one line that makes people stay (max 14 words), e.g. "Bob and Ib both had a coffee problem. Only one paid for it."
-   - setup: both are 25 in start_month, same job, same pay.
-   - choices: the spender's habit and the saver's choice, with spend_per_month and invest_per_month. Say the habit price is an assumption once ("say", "let's assume").
-   - years: time passes; mention fund_biggest_fall if it is not null (the fund fell N% between from_label and to_label, and the saver kept going). One checkpoint number is fine.
-   - reveal: at end_age: the saver's fund_value and put_in, the spender's spent. Plain and clear.
-   - punchline: one funny closing line about the two friends. Not a lesson, not advice.
-2. Every number must come from DATA, written as in DATA (money strings exactly). Do not compute new numbers. Ages and years from DATA are fine.
-3. No advice or predictions: never "you should", "start investing", "will grow", "guaranteed", "get rich". Past results only.
-4. Say "an S&P 500 index fund", never a ticker or a brand of fund.
-5. title: max 70 characters, curious and specific, e.g. "Bob bought coffee. Ib bought the S&P 500. 20 years later..." No emoji.
-6. hook_text: max 8 words for the screen, e.g. "Same salary. Different coffee."
-7. description: 2-3 sentences that repeat the result and say the habit price is an assumption.
-8. tags: 5-8 plain words (personal finance, compound interest, index fund, the habit, ...).
-9. Vary the wording against RECENT TITLES."""
+HOW IT SHOULD FEEL
+- A warm, dry storyteller with good timing. Funny through small, specific details ("his fourth 'limited edition' hoodie this month"), not through insults. Never mean, never about groups of people.
+- Short sentences, made to be heard. Use "Meanwhile, ..." cuts to jump between the friends.
+- Plant a small running gag early (a habit quirk, a catchphrase, an object) and pay it off in the punchline.
+- Give them small life moments between the money beats: a first apartment, a promotion, a terrible haircut at 30, a dog, a back that starts to hurt at 40. Keep them light and made up; no real people, brands or places.
+- Both friends are likeable. The spender has fun; the story is not a lecture.
+
+STRUCTURE (a draft that breaks a rule is rejected automatically)
+1. Segments in this order: hook, setup, choices, then 3 to 6 life segments, reveal, punchline. If fund_biggest_fall is not null, add exactly one crash segment among the life segments, in age order. 9 to 12 segments in total, 185 to 230 words in total, at most 30 words per segment.
+   - hook (age 25): one line that makes people stay, max 16 words.
+   - setup (age 25): who they are, same job, same pay, start_month.
+   - choices (age 25): the spender's habit with spend_per_month and the saver's choice with invest_per_month. Say once that the habit price is an assumption ("say", "let's assume").
+   - life (ages between 26 and 44, rising): a moment in their lives at that age. You may use the numbers from the by_age row for that exact age (fund value, put in, spent) and nothing else; at most one money number per life segment, many segments need none.
+   - crash (age = fund_biggest_fall.age): the fund fell fund_fall_pct% between from_label and to_label; the saver kept putting money in anyway. Make it a funny, nervous moment, not a scary one.
+   - reveal (age 45): the saver's fund_value and put_in, and the spender's spent, said plainly.
+   - punchline (age 45): pay off the running gag. A joke, not a lesson.
+2. Scenes: pick each friend's place from the scene list: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park. Use the same place for both when they are together, and different places for a "Meanwhile" split screen (at least two splits). Change the places from one segment to the next. Put the spender in habit_scene when the habit happens. Use "storm" for the crash (for the saver at least) and "stage" for the reveal.
+3. Actions: pick each friend's action from: idle, walk, sip, dance, phone, shop, cook, work, sleep, cheer, shock, facepalm, shrug, count, worry, relax. It must match what the narration says they do. Vary it.
+4. Every number must come from DATA, written as in DATA (money strings exactly). Do not compute new numbers. Ages and years from DATA are fine.
+5. No advice or predictions: never "you should", "start investing", "will grow", "guaranteed", "get rich". Past results only.
+6. Say "an S&P 500 index fund" or "the fund", never a ticker or a brand of fund.
+7. title: max 70 characters, curious and specific, e.g. "Bob bought coffee. Ib bought the S&P 500. 20 years later..." No emoji.
+8. hook_text: max 8 words for the screen, e.g. "Same salary. Different coffee."
+9. description: 2-3 sentences that repeat the result and say the habit price is an assumption.
+10. tags: 5-8 plain words (personal finance, compound interest, index fund, the habit, ...).
+11. Vary the wording against RECENT TITLES."""
 
 WRITER_PROMPT = """DATA (JSON):
 {data}
@@ -202,6 +226,8 @@ Check the TEXT against DATA. Mark an issue "high" if:
 - the habit price is presented as a fact instead of an assumption;
 - it gives investment advice, a prediction or a promise ("you should", "will", "guaranteed");
 - a joke is mean, or about a group of people.
+- a life or crash segment uses a money number that is not in the by_age row for its age (or the fall).
+Mark "low" if a scene or action does not fit what the narration says.
 Mark "low" for style problems. verdict = "revise" only if there is at least one high issue."""
 
 
@@ -225,14 +251,60 @@ def critic_review(snap: dict, script: dict, cfg: dict) -> dict:
                           model=cfg["llm"]["critic_model"], backend=cfg["llm"]["backend"], effort="medium")
 
 
+def _check_structure(segs: list[dict], snap: dict) -> list[str]:
+    out = []
+    kinds = [x["kind"] for x in segs]
+    middle = kinds[3:-2]
+    if kinds[:3] != ["hook", "setup", "choices"] or kinds[-2:] != ["reveal", "punchline"] or \
+            any(k not in ("life", "crash") for k in middle):
+        out.append(f"Segments must be hook, setup, choices, life/crash ..., reveal, punchline; got {', '.join(kinds)}")
+    if not 3 <= middle.count("life") <= 6:
+        out.append(f"Use 3 to 6 life segments; got {middle.count('life')}")
+    fall = snap["fund_biggest_fall"]
+    if middle.count("crash") != (1 if fall else 0):
+        out.append("Use exactly one crash segment" if fall else "There is no big fall in DATA; drop the crash segment")
+    if not 9 <= len(segs) <= 12:
+        out.append(f"Use 9 to 12 segments; got {len(segs)}")
+    words = sum(len(x["narration"].split()) for x in segs)
+    if not 180 <= words <= 238:
+        out.append(f"Narration is {words} words; keep it between 185 and 230")
+    for x in segs:
+        n = len(x["narration"].split())
+        if n > 32:
+            out.append(f"The {x['kind']} segment at age {x['age']} has {n} words; max 30")
+    ages = [x["age"] for x in segs]
+    end = START_AGE + YEARS
+    if ages[:3] != [START_AGE] * 3 or ages[-2:] != [end, end]:
+        out.append(f"hook, setup and choices are at age {START_AGE}; reveal and punchline at age {end}")
+    mid = ages[3:-2]
+    if any(not START_AGE < a < end for a in mid) or any(b <= a for a, b in zip(mid, mid[1:])):
+        out.append(f"Life and crash ages must rise, between {START_AGE + 1} and {end - 1}; got {mid}")
+    if fall:
+        for x in segs:
+            if x["kind"] == "crash" and x["age"] != fall["age"]:
+                out.append(f"The crash segment must be at age {fall['age']}")
+    rows = {r["age"]: r for r in snap["by_age"]}
+    allowed_any = {snap["spend_per_month"], snap["invest_per_month"]}
+    for x in segs:
+        if x["kind"] not in ("life", "crash"):
+            continue
+        row = rows.get(x["age"], {})
+        ok = allowed_any | {v for v in row.values() if isinstance(v, str)}
+        for m in re.finditer(r"\$[\d,]+(?:\.\d+)?", x["narration"]):
+            if m.group(0) not in ok:
+                out.append(f"{m.group(0)} in the age {x['age']} segment is not in the by_age row for age {x['age']}; "
+                           "the counters on screen show that row")
+    for a_, b_ in zip(segs, segs[1:]):
+        if (a_["saver_scene"], a_["spender_scene"]) == (b_["saver_scene"], b_["spender_scene"]) and a_["kind"] != "reveal":
+            out.append(f"Change the scene between the {a_['kind']} and {b_['kind']} segments")
+    if sum(1 for x in segs if x["saver_scene"] != x["spender_scene"]) < 2:
+        out.append("Use at least two 'Meanwhile' split scenes (different places for the two friends)")
+    return out
+
+
 def check_script(script: dict, snap: dict, cfg: dict) -> list[str]:
     problems: list[str] = []
-    kinds = [s["kind"] for s in script["segments"]]
-    if kinds != KINDS:
-        problems.append(f"Segments must be exactly {', '.join(KINDS)} in that order; got {', '.join(kinds)}")
-    words = sum(len(s["narration"].split()) for s in script["segments"])
-    if not 95 <= words <= 145:
-        problems.append(f"Narration is {words} words; keep it between 105 and 135")
+    problems += _check_structure(script["segments"], snap)
     if len(script["title"]) > 75:
         problems.append(f"Title is {len(script['title'])} characters; max 70")
     if len(script["hook_text"].split()) > 9:
@@ -278,7 +350,7 @@ def build_description(script: dict, snap: dict, cfg: dict) -> str:
         "",
         cfg["owner_disclosure"],
         "Script drafted with AI assistance (Claude) from the data above and reviewed by a human before publishing. "
-        "Voice is synthetic (AI). Characters and animation made in code.",
+        "Voice is synthetic (AI). Characters, animation and music made in code.",
         "For information and entertainment only. Not financial advice.",
         "",
         "#shorts #personalfinance #investing",
@@ -288,9 +360,11 @@ def build_description(script: dict, snap: dict, cfg: dict) -> str:
 def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict) -> dict:
     seg_t = timings["segments"]
     segments = []
-    for i, t in enumerate(seg_t):
+    for i, (t, x) in enumerate(zip(seg_t, script["segments"])):
         end = seg_t[i + 1]["start"] if i + 1 < len(seg_t) else timings["duration"]
-        segments.append({"kind": t["kind"], "start": 0.0 if i == 0 else t["start"], "end": end})
+        segments.append({"kind": t["kind"], "start": 0.0 if i == 0 else t["start"], "end": end, "age": x["age"],
+                         "saverScene": x["saver_scene"], "spenderScene": x["spender_scene"],
+                         "saverAction": x["saver_action"], "spenderAction": x["spender_action"]})
     v = snap["_values"]
     return {
         "channelName": cfg["channel_name"],
@@ -308,6 +382,7 @@ def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict)
         "spendPerMonth": snap["spend_per_month"],
         "investPerMonth": snap["invest_per_month"],
         "startAge": START_AGE,
+        "startYear": snap["start_year"],
         "endAge": START_AGE + YEARS,
         "series": snap["_series"],
         "final": {"value": snap[f"{snap['saver']}_fund_value"], "putIn": snap[f"{snap['saver']}_put_in"],
@@ -323,7 +398,7 @@ CHECKLIST = [
     "- [ ] Fund value, put in and spent match data.json",
     "- [ ] The habit price is said as an assumption",
     "- [ ] Jokes land and nobody real is mocked",
-    "- [ ] Characters, counters and captions readable on a phone (see frames/)",
+    "- [ ] Scenes and actions fit the narration; characters, counters and captions readable (see frames/)",
 ]
 
 

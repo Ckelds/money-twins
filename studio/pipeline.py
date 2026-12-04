@@ -99,6 +99,7 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
         except Exception as e:
             print(f"  ! Whisper word timing failed ({type(e).__name__}: {e}); using estimated timings")
         write_json(job_dir / "timings.json", timings)
+        mix_music(job_dir / "voice.wav", job_id)
         if not render_video:
             write_review_sheet(job_dir, script, metadata, status, fmt.CHECKLIST)
             save_status("script_ready")
@@ -117,12 +118,31 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
     return job_id
 
 
+def mix_music(voice_wav, seed: str, level: float = 0.09) -> None:
+    """Lay a quiet music bed (made in code, studio/music.py) under the narration, after word timing."""
+    import numpy as np
+    import soundfile as sf
+    from . import music
+    voice, sr = sf.read(str(voice_wav))
+    if voice.ndim == 1:
+        voice = np.stack([voice, voice], axis=1)
+    bed = music.synthesize(len(voice) / sr, seed)
+    if sr != music.SR:  # Kokoro writes 24 kHz; resample the bed by linear interpolation
+        x = np.linspace(0, len(bed) - 1, len(voice))
+        bed = np.stack([np.interp(x, np.arange(len(bed)), bed[:, ch]) for ch in range(2)], axis=1)
+    n = min(len(voice), len(bed))
+    out = voice.copy()
+    out[:n] += bed[:n] * level
+    sf.write(str(voice_wav), out / max(1.0, np.abs(out).max()), sr)
+
+
 def write_review_sheet(job_dir, script, metadata, status, checklist) -> None:
     lines = [f"# Review: {metadata['title']}", ""]
     if metadata["is_demo"]:
         lines += ["> **DEMO DATA. Do not publish.**", ""]
     lines += ["## Checklist before approving", *checklist, "", "## Narration", ""]
-    lines += [f"**{s['kind']}**: {s['narration']}" for s in script["segments"]]
+    lines += [f"**{s['kind']}** (age {s.get('age', '')}; {s.get('saver_scene', '')}/{s.get('spender_scene', '')}): "
+              f"{s['narration']}" for s in script["segments"]]
     lines += ["", "## Automated checks", ""]
     for a in status["attempts"]:
         lines.append(f"- Attempt {a['attempt']}: {'passed' if not a['problems'] else '; '.join(a['problems'])}")

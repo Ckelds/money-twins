@@ -6,8 +6,8 @@
   "language": "en",
   "owner_disclosure": "Produced by Bob & Ib (independent, not a licensed financial adviser). I hold no positions in the funds mentioned.",
   "target_seconds": [
-    40,
-    58
+    70,
+    100
   ],
   "voice": {
     "engine": "kokoro",

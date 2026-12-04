@@ -1,5 +1,6 @@
 import React from "react";
 import { CalculateMetadataFunction, Composition } from "remotion";
+import type { Action } from "./Character";
 import { TwoPaths, type TwoPathsProps } from "./TwoPaths";
 
 const FPS = 30;
@@ -15,9 +16,19 @@ const defaults: TwoPathsProps = {
   audioSrc: "",
   durationSec: 30,
   segments: [
-    { kind: "hook", start: 0, end: 3 }, { kind: "setup", start: 3, end: 7 }, { kind: "choices", start: 7, end: 13 },
-    { kind: "years", start: 13, end: 22 }, { kind: "reveal", start: 22, end: 27 }, { kind: "punchline", start: 27, end: 30 },
-  ],
+    ["hook", 0, 3, 25, "street", "street", "walk", "walk"],
+    ["setup", 3, 7, 25, "office", "office", "work", "work"],
+    ["choices", 7, 12, 25, "kitchen", "cafe", "cook", "sip"],
+    ["life", 12, 16, 28, "apartment", "bar", "relax", "dance"],
+    ["crash", 16, 20, 31, "storm", "shop", "worry", "shop"],
+    ["life", 20, 24, 38, "park", "park", "walk", "phone"],
+    ["reveal", 24, 28, 45, "stage", "stage", "cheer", "shock"],
+    ["punchline", 28, 30, 45, "beach", "apartment", "relax", "facepalm"],
+  ].map(([kind, start, end, age, saverScene, spenderScene, saverAction, spenderAction]) => ({
+    kind: kind as string, start: start as number, end: end as number, age: age as number,
+    saverScene: saverScene as string, spenderScene: spenderScene as string,
+    saverAction: saverAction as Action, spenderAction: spenderAction as Action,
+  })),
   captions: [],
   saver: "Bob",
   spender: "Ib",
@@ -27,10 +38,11 @@ const defaults: TwoPathsProps = {
   spendPerMonth: "$115.50",
   investPerMonth: "$105",
   startAge: 25,
+  startYear: 2007,
   endAge: 45,
   series: [{ d: "2006-12-29", v: 105, p: 105, s: 115.5 }, { d: "2026-11-30", v: 90000, p: 25200, s: 27720 }],
   final: { value: "$90,000", putIn: "$25,200", spent: "$27,720", valueNum: 90000, spentNum: 27720 },
-  fall: null,
+  fall: { label: "Fund −55%", date: "2009-03-01" },
   footer: "Preview",
 };
 
