@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+models/
+out/
+secrets/
+reference/
+video/node_modules/
+video/public/jobs/
+.claude/settings.local.json
+history/
+.venv
+models
+video/node_modules
+*.mp4

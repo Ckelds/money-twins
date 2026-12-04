@@ -1,0 +1,35 @@
+{
+  "id": "two-paths",
+  "format": "two-paths",
+  "channel_name": "Bob & Ib",
+  "show_name": "Two Paths",
+  "language": "en",
+  "owner_disclosure": "Produced by Bob & Ib (independent, not a licensed financial adviser). I hold no positions in the funds mentioned.",
+  "target_seconds": [
+    40,
+    58
+  ],
+  "voice": {
+    "engine": "kokoro",
+    "voice": "bm_fable",
+    "speed": 1.0
+  },
+  "llm": {
+    "backend": "auto",
+    "writer_model": "claude-opus-5-5",
+    "critic_model": "claude-haiku-5-5",
+    "max_attempts": 3
+  },
+  "data": {
+    "provider": "eodhd",
+    "fixture": "twopaths-demo.json"
+  },
+  "youtube": {
+    "enabled": true,
+    "auto_upload_private": false,
+    "category_id": "23",
+    "contains_synthetic_media": true,
+    "made_for_kids": false,
+    "default_language": "en"
+  }
+}

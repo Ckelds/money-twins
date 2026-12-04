@@ -1,0 +1,133 @@
+"""One pipeline run: data -> script -> checks -> voice -> render -> QC -> review queue."""
+from __future__ import annotations
+
+import datetime as dt
+import importlib
+import traceback
+
+from . import render as rd
+from . import tts
+from .config import OUT_DIR, read_json, write_json
+from .llm import LLMError
+
+FORMATS = {"two-paths": "twopaths"}  # config "format" -> module in studio/
+
+
+def get_format(name: str):
+    if name not in FORMATS:
+        raise SystemExit(f"Unknown format {name}")
+    return importlib.import_module(f".{FORMATS[name]}", __package__)
+
+
+def get_provider(name: str):
+    if name == "fixture":
+        return None
+    if name == "eodhd":
+        from .eodhd import EODHD
+        return EODHD()
+    raise SystemExit(f"Unknown data provider: {name}")
+
+
+def recent_titles(channel_id: str, limit: int = 20) -> list[str]:
+    titles = []
+    for status in sorted(OUT_DIR.glob(f"*_{channel_id}/status.json"))[-limit:]:
+        meta = status.parent / "metadata.json"
+        if meta.exists():
+            titles.append(read_json(meta)["title"])
+    return titles
+
+
+def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool = True) -> str:
+    cid = channel_cfg["id"]
+    fmt = get_format(channel_cfg["format"])
+    provider = get_provider(provider_name or channel_cfg["data"]["provider"])
+    print("1/6 fetching data ...")
+    snapshot = fmt.snapshot(provider, channel_cfg)
+    job_id = f"{snapshot['session_date']}_{dt.datetime.now().strftime('%H%M%S')}_{cid}"
+    job_dir = OUT_DIR / job_id
+    write_json(job_dir / "data.json", snapshot)
+    status = {"job_id": job_id, "channel": cid, "state": "running", "attempts": [],
+              "created_at": dt.datetime.now().isoformat(timespec="seconds")}
+
+    def save_status(state: str, **extra):
+        status.update(state=state, **extra)
+        write_json(job_dir / "status.json", status)
+
+    save_status("running")
+    try:
+        history = recent_titles(cid)
+        feedback: list[str] = []
+        script = timings = None
+        target = tuple(channel_cfg["target_seconds"])
+        for attempt in range(1, channel_cfg["llm"]["max_attempts"] + 1):
+            print(f"2/6 writing script (attempt {attempt}) ...")
+            draft = fmt.write_script(snapshot, channel_cfg, history, feedback or None)
+            problems = fmt.check_script(draft, snapshot, channel_cfg)
+            critic = {"verdict": "skipped", "issues": []}
+            if not problems:
+                print("3/6 critic review ...")
+                critic = fmt.critic_review(snapshot, draft, channel_cfg)
+                problems = [f"Editor: {i['problem']}" for i in critic["issues"] if i["severity"] == "high"]
+            if not problems:
+                print("4/6 voice-over ...")
+                timings = tts.synthesize(draft["segments"], channel_cfg["voice"]["voice"],
+                                         channel_cfg["voice"]["speed"], job_dir / "voice.wav")
+                if timings["duration"] > target[1] + 2:
+                    over = timings["duration"] - target[1]
+                    problems = [f"Spoken length is {timings['duration']:.0f}s; cut about {int(over * 2.4) + 5} words "
+                                f"to get under {target[1]}s"]
+            status["attempts"].append({"attempt": attempt, "problems": problems, "critic": critic})
+            write_json(job_dir / f"script.attempt{attempt}.json", draft)
+            if not problems:
+                script = draft
+                break
+            print("   rejected:", *problems, sep="\n   - ")
+            feedback = problems
+        if script is None:
+            save_status("failed", error="Script did not pass checks within max_attempts")
+            return job_id
+
+        write_json(job_dir / "script.json", script)
+        if not snapshot.get("is_demo"):
+            fmt.archive_script(snapshot, script)
+        metadata = {"title": script["title"][:100], "description": fmt.build_description(script, snapshot, channel_cfg),
+                    "tags": script["tags"][:15], "is_demo": bool(snapshot.get("is_demo"))}
+        write_json(job_dir / "metadata.json", metadata)
+        try:  # measured word times for captions; the estimate stays if this fails
+            from . import align
+            timings = align.refine(job_dir / "voice.wav", timings)
+        except Exception as e:
+            print(f"  ! Whisper word timing failed ({type(e).__name__}: {e}); using estimated timings")
+        write_json(job_dir / "timings.json", timings)
+        if not render_video:
+            write_review_sheet(job_dir, script, metadata, status, fmt.CHECKLIST)
+            save_status("script_ready")
+            return job_id
+        print("5/6 rendering video ...")
+        props = fmt.build_props(job_id, snapshot, script, timings, channel_cfg)
+        video = rd.render(job_dir, props, job_id, fmt.COMPOSITION)
+        print("6/6 quality checks ...")
+        qc_problems = rd.qc(video, job_dir, target)
+        status["qc"] = qc_problems
+        write_review_sheet(job_dir, script, metadata, status, fmt.CHECKLIST)
+        save_status("needs_attention" if qc_problems else "ready_for_review")
+    except (LLMError, Exception) as e:  # keep the job folder for debugging
+        save_status("failed", error=f"{type(e).__name__}: {e}", trace=traceback.format_exc()[-3000:])
+        raise
+    return job_id
+
+
+def write_review_sheet(job_dir, script, metadata, status, checklist) -> None:
+    lines = [f"# Review: {metadata['title']}", ""]
+    if metadata["is_demo"]:
+        lines += ["> **DEMO DATA. Do not publish.**", ""]
+    lines += ["## Checklist before approving", *checklist, "", "## Narration", ""]
+    lines += [f"**{s['kind']}**: {s['narration']}" for s in script["segments"]]
+    lines += ["", "## Automated checks", ""]
+    for a in status["attempts"]:
+        lines.append(f"- Attempt {a['attempt']}: {'passed' if not a['problems'] else '; '.join(a['problems'])}")
+        for issue in a["critic"].get("issues", []):
+            lines.append(f"  - editor ({issue['severity']}): {issue['problem']}")
+    lines += [f"- Video QC: {'passed' if not status.get('qc') else '; '.join(status['qc'])}", "",
+              "## Description", "", "```", metadata["description"], "```", "", "## Tags", "", ", ".join(metadata["tags"])]
+    (job_dir / "REVIEW.md").write_text("\n".join(lines) + "\n")
