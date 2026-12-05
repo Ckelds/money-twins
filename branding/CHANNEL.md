@@ -29,5 +29,5 @@ budgeting, money habits, cartoon, shorts
 ## Settings worth setting
 
 - Country: United States. Video language: English.
-- Upload defaults: category Education; "Altered or synthetic content" = yes (the voice is AI).
+- Upload defaults: "Altered or synthetic content" = yes (the voice is AI). The pipeline sets the category (Comedy) itself.
 - Audience: not made for kids.
