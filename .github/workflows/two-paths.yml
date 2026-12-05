@@ -96,7 +96,10 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.pick.outputs.channel }}-${{ github.run_id }}
-          # The repo is public, so anyone can download artifacts and read logs: keep only the review sheet.
-          # The video is reviewed in YouTube Studio (uploaded private); fund prices (EODHD) are never shared.
-          path: out/*/REVIEW.md
+          # The repo is public, so anyone can download artifacts and read logs: keep only the review sheet and the
+          # thumbnails (the owner's OK, for YouTube Studio's "Test & compare"). The video is reviewed in YouTube
+          # Studio (uploaded private); fund prices (EODHD) are never shared.
+          path: |
+            out/*/REVIEW.md
+            out/*/thumbnail*.png
           retention-days: 3

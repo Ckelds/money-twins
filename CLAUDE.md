@@ -90,7 +90,8 @@ python -m studio auth youtube                           # once, for this channel
 ## Public repository
 
 This repo is public (free GitHub Actions minutes). Never commit or upload as an artifact: API keys or tokens,
-fund price data from EODHD (`out/` and `history/` stay out of git; artifacts hold only `REVIEW.md`), rendered
+fund price data from EODHD (`out/` and `history/` stay out of git; artifacts hold only `REVIEW.md` and the three
+thumbnails, with the owner's OK), rendered
 videos before the owner approves them, or the owner's personal details. Don't print price series in logs.
 `fixtures/twopaths-demo.json` is synthetic demo data.
 
