@@ -35,10 +35,50 @@ def _engine():
 
 _MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 
+_ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+         "sixteen seventeen eighteen nineteen").split()
+_TENS = {2: "twenty", 3: "thirty", 4: "forty", 5: "fifty", 6: "sixty", 7: "seventy", 8: "eighty", 9: "ninety"}
+_ORD_IRREGULAR = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth",
+                  "nine": "ninth", "twelve": "twelfth"}
+
+
+def ordinal_words(n: int) -> str:
+    """1 -> "first", 8 -> "eighth", 22 -> "twenty-second" (1-99)."""
+    if n < 20:
+        parts = [_ONES[n]]
+    else:
+        tens, ones = divmod(n, 10)
+        parts = [_TENS[tens]] + ([_ONES[ones]] if ones else [])
+    last = parts[-1]
+    parts[-1] = _ORD_IRREGULAR.get(last) or (last[:-1] + "ieth" if last.endswith("y") else last + "th")
+    return "-".join(parts)
+
+
+def _spoken_dates(t: str) -> str:
+    """Dates and ordinals as words, so the voice says "the eighth of October" and never "8" or "t h"."""
+    day = r"(\d{1,2})(?:st|nd|rd|th)?"
+    # "8 Oct", "Oct. 8" -> full month name first
+    abbr = {"Jan": "January", "Feb": "February", "Mar": "March", "Apr": "April", "Jun": "June", "Jul": "July",
+            "Aug": "August", "Sep": "September", "Sept": "September", "Oct": "October", "Nov": "November",
+            "Dec": "December"}
+    ab = "|".join(abbr)
+    t = re.sub(rf"\b{day}\s+({ab})\b", lambda m: m[0].split()[0] + " " + abbr[m[2]], t)
+    t = re.sub(rf"\b({ab})\b\.?\s+(?=\d{{1,2}}\b)", lambda m: abbr[m[1]] + " ", t)
+    ok = lambda d: 1 <= int(d) <= 31
+    # "8 October", "8th of October", "the 8 October" -> "the eighth of October"
+    t = re.sub(rf"\b(?:[Tt]he\s+)?{day}\s+(?:of\s+)?({_MONTHS})\b",
+               lambda m: f"the {ordinal_words(int(m[1]))} of {m[2]}" if ok(m[1]) else m[0], t)
+    # "October 8", "October 8th, 1784" -> "October eighth" (a four-digit year is left alone)
+    t = re.sub(rf"\b({_MONTHS})\s+{day}\b(?![\d.,]\d)",
+               lambda m: f"{m[1]} {ordinal_words(int(m[2]))}" if ok(m[2]) else m[0], t)
+    # any other "10th", "21st", "the 3rd" -> "tenth", "twenty-first", "the third"
+    return re.sub(r"\b(\d{1,2})(st|nd|rd|th)\b", lambda m: ordinal_words(int(m[1])) if int(m[1]) > 0 else m[0], t)
+
+
 
 def speakable(text: str) -> str:
     """Make numbers and symbols read naturally."""
-    t = text
+    t = _spoken_dates(text)
     # "$3.6 million" / "$3.6M" -> "3.6 million dollars" (the amount first, then "dollars")
     scale = {"k": "thousand", "m": "million", "b": "billion", "bn": "billion", "t": "trillion"}
     t = re.sub(r"\$(\d[\d,]*(?:\.\d+)?)\s?(thousand|million|billion|trillion|bn|[KMBT])\b",
@@ -47,7 +87,6 @@ def speakable(text: str) -> str:
     t = re.sub(r"(\d)%", r"\1 percent", t)
     t = re.sub(r"(\d),(\d{3})", r"\1\2", t)
     t = t.replace("&", " and ")
-    t = re.sub(rf"\b({_MONTHS}) 1st\b", r"\1 first", t)
     t = t.replace("ETF", "E T F")
     return re.sub(r"\s+", " ", t).strip()
 
