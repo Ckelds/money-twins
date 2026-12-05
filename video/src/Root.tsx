@@ -1,6 +1,7 @@
 import React from "react";
 import { CalculateMetadataFunction, Composition, Still } from "remotion";
 import type { Action } from "./Character";
+import { ChannelAvatar, ChannelBanner } from "./Branding";
 import { CastSheet, ObjectsSheet, PlacesSheet } from "./Sheets";
 import { TwoPaths, type TwoPathsProps } from "./TwoPaths";
 
@@ -62,5 +63,7 @@ export const RemotionRoot: React.FC = () => (
   <Still id="CastSheet" component={CastSheet} width={1080} height={1920} defaultProps={{ t: 1 }} />
   <Still id="PlacesSheet" component={PlacesSheet} width={1080} height={1920} defaultProps={{ t: 1.5 }} />
   <Still id="ObjectsSheet" component={ObjectsSheet} width={1080} height={1920} defaultProps={{ t: 1 }} />
+  <Still id="ChannelAvatar" component={ChannelAvatar} width={800} height={800} />
+  <Still id="ChannelBanner" component={ChannelBanner} width={2560} height={1440} defaultProps={{ showSafe: false }} />
   </>
 );
