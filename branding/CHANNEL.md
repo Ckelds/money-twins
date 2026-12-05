@@ -12,11 +12,11 @@ Made in code: `video/src/Branding.tsx` (stills `ChannelAvatar`, `ChannelBanner`)
 
 ## Description
 
-Max and Sam are twins. Same house, same pay, same start in life. Then they start making different money decisions.
+Two twins. Same upbringing, same pay, same start in life. Then they make different money decisions.
 
 One rents a place downtown, the other finds a roommate. One leases a new car, the other drives a used one. One gets
-the newest phone every year, one eats out every night, one never misses a vacation. The other twin takes the cheaper
-path and invests the difference. Each video follows one decision for twenty years and shows where it leaves them.
+the newest phone every year, one eats out every night, one never misses a vacation. The other takes the cheaper path
+and invests the difference. Each video follows one decision for twenty years and shows where it leaves them.
 
 The fund numbers come from real price history. The twins, their lives and the prices are made up, and we say so
 every time. Past results don't predict future ones, and nothing here is financial advice.
