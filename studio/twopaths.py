@@ -487,7 +487,7 @@ def build_description(script: dict, snap: dict, cfg: dict) -> str:
         "Max and Sam are fictional twins. Past performance does not predict future results.",
         "",
         cfg["owner_disclosure"],
-        "Script drafted with AI assistance (Claude) from the data above and reviewed by a human before publishing. "
+        "Script drafted with AI assistance from the data above and reviewed by a human before publishing. "
         "Voice is synthetic (AI). Characters, animation and music made in code.",
         "For information and entertainment only. Not financial advice.",
         "",
