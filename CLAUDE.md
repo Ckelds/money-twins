@@ -11,8 +11,13 @@ money into an S&P 500 index fund. Twenty years later we see where each of them s
   total put in, total spent, checkpoints every 5 years and the fund's biggest fall along the way.
 - Claude writes a light, funny narration (hook, setup, choices, years, reveal, punchline); code checks every number
   against DATA, and a second Claude pass checks facts, the "assumption" wording and that no joke is mean.
-- Characters, icons and chart are drawn in code (`video/src/TwoPaths.tsx`): warm paper look, the friends age
-  (hair greys, Ib's beard grows), counters climb, Bob or Ib reacts at the reveal. Voice: Kokoro `bm_fable`.
+- Everything on screen is drawn in code in a paper-and-ink cartoon style (the technique comes from our own Odd
+  Footnotes channel; Bob & Ib keeps its own palette): ink outlines, flat fills, a hand-drawn line "boil", paper grain,
+  scenes that slide in like paper sheets, big word-by-word captions. The friends age (hair greys, Ib's beard grows,
+  laugh lines), blink, react at the reveal; counters climb, an age ruler fills, the reveal opens with a "years later"
+  card and draws the chart. Voice: Kokoro `bm_fable`.
+- Palette (`video/src/theme.tsx`): ledger-green paper `#EEF1DD`, green-black ink `#1F2B25`, money green `#2E9E6A`
+  (the fund), coral `#EC6A48` (the habit), Bob blue `#3E7BD0`, Ib yellow `#F3B73F`. Fonts: Lilita One + Nunito (OFL).
 - Which friend saves is random per video, so neither is always "the bad one". Scenarios rotate: never-used first,
   then the one used longest ago (`history/two-paths/used.json`).
 
@@ -45,11 +50,20 @@ python -m studio auth youtube                           # once, for this channel
   `youtube.py`, `eodhd.py`; `checks.py` holds the number and wording checks).
 - `config/channels/two-paths.json`, `config/scenarios.json` (add stories here: id, icon, labels, monthly amounts,
   assumptions).
-- `video/`: Remotion project (1080x1920, 30 fps).
+- `video/`: Remotion project (1080x1920, 30 fps). `src/`:
+  - `TwoPaths.tsx`: composition (paper-slide cuts, split "Meanwhile" screens, counters, age ruler, chart, captions).
+  - `theme.tsx`: palette, boil/grain filters, ink text, tags. `fonts.ts` + `public/fonts/` (licences included).
+  - `Character.tsx`: Bob and Ib, the 16 actions of `ACTIONS` in `studio/twopaths.py`, ageing.
+  - `Places.tsx`: the 11 places of `SCENES` in `studio/twopaths.py`. `Objects.tsx`: every scenario `icon` plus props.
+  - `Sheets.tsx`: contact sheets (`CastSheet`, `PlacesSheet`, `ObjectsSheet`) for checking drawings by eye.
+  - The value lists in `studio/twopaths.py` (SCENES, ACTIONS) and the icons in `config/scenarios.json` must match the
+    arrays exported in `video/src`. Update both when adding a drawing.
 - `.github/workflows/two-paths.yml`: daily run, uploads as private for review.
 
 ## When changing code
 
 - After changing prompts or checks: `python -m studio run two-paths --demo --no-render` and read `out/<job>/REVIEW.md`.
-- After changing `video/src`: `cd video && npx tsc -p .` and render a still to look at.
+- After changing `video/src`: `cd video && npx tsc -p .` and render stills to look at
+  (`npx remotion still src/index.ts CastSheet /tmp/cast.png`, also `PlacesSheet`, `ObjectsSheet`, or `TwoPaths`
+  with `--props=out/<job>/props.json --frame=N`).
 - Use the `humanizer` skill for viewer-facing text; follow `karpathy-guidelines` for code.

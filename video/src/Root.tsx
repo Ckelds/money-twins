@@ -1,6 +1,7 @@
 import React from "react";
-import { CalculateMetadataFunction, Composition } from "remotion";
+import { CalculateMetadataFunction, Composition, Still } from "remotion";
 import type { Action } from "./Character";
+import { CastSheet, ObjectsSheet, PlacesSheet } from "./Sheets";
 import { TwoPaths, type TwoPathsProps } from "./TwoPaths";
 
 const FPS = 30;
@@ -47,7 +48,8 @@ const defaults: TwoPathsProps = {
 };
 
 export const RemotionRoot: React.FC = () => (
-  <Composition
+  <>
+    <Composition
     id="TwoPaths"
     component={TwoPaths}
     durationInFrames={30 * FPS}
@@ -57,4 +59,8 @@ export const RemotionRoot: React.FC = () => (
     defaultProps={defaults}
     calculateMetadata={fromDuration<TwoPathsProps>()}
   />
+  <Still id="CastSheet" component={CastSheet} width={1080} height={1920} defaultProps={{ t: 1 }} />
+  <Still id="PlacesSheet" component={PlacesSheet} width={1080} height={1920} defaultProps={{ t: 1.5 }} />
+  <Still id="ObjectsSheet" component={ObjectsSheet} width={1080} height={1920} defaultProps={{ t: 1 }} />
+  </>
 );
