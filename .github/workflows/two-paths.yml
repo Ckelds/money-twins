@@ -1,10 +1,11 @@
 name: two-paths
 
-# One Money Twins story a day: twin brothers, two choices in life, real S&P 500 index fund history.
-# Claude invents a new topic each day (studio/twopaths.py); config/scenarios.json is the fallback and --topic list.
+# Money Twins long videos (16:9, 5-20 min), Monday, Wednesday and Friday: twin brothers, one money decision, real
+# S&P 500 index fund history (studio/twinslong.py). Claude invents the topic; config/scenarios.json is the fallback
+# and the --topic list. Uploads are private; the owner approves every video.
 on:
   schedule:
-    - cron: "47 15 * * *"
+    - cron: "47 13 * * 1,3,5"
   workflow_dispatch:
     inputs:
       topic:
@@ -23,11 +24,11 @@ concurrency:
 jobs:
   produce:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 180
     steps:
       - name: Pick the format
         id: pick
-        run: echo "channel=two-paths" >> "$GITHUB_OUTPUT"
+        run: echo "channel=money-twins" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
 
@@ -92,4 +93,4 @@ jobs:
           # The repo is public, so anyone can download artifacts and read logs: keep only the review sheet.
           # The video is reviewed in YouTube Studio (uploaded private); fund prices (EODHD) are never shared.
           path: out/*/REVIEW.md
-          retention-days: 14
+          retention-days: 3

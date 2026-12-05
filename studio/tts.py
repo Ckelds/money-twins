@@ -113,15 +113,19 @@ def synthesize(segments: list[dict], voice: str, speed: float, out_wav: Path) ->
     words_out = []
     for i, seg in enumerate(segments):
         text = seg["narration"].strip()
-        audio, sr = kokoro.create(speakable(text), voice=voice, speed=speed, lang="en-us")
+        if seg.get("silence"):  # a pause with no voice, e.g. under a title card
+            sr = sr_out or 24000
+            audio = np.zeros(int(seg["silence"] * sr), dtype=np.float32)
+        else:
+            audio, sr = kokoro.create(speakable(text), voice=voice, speed=speed, lang="en-us")
         sr_out = sr_out or sr
         if not chunks:
             chunks.append(np.zeros(int(LEAD_IN * sr), dtype=np.float32))
         dur = len(audio) / sr
         start, end = t, t + dur
-        words = text.split()
+        words = text.split() if text else []
         weights = _word_weights(words)
-        total = sum(weights)
+        total = sum(weights) or 1.0
         cursor = start
         for w, wt in zip(words, weights):
             wd = dur * wt / total

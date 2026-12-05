@@ -44,6 +44,15 @@ def render(job_dir: Path, props: dict, job_id: str, composition: str = "MarketWr
     return final
 
 
+def still(job_dir: Path, props: dict, composition: str, out: Path) -> Path:
+    """Render one still (e.g. the thumbnail) from the same props as the video."""
+    props_path = job_dir / "props.json"
+    write_json(props_path, props)
+    subprocess.run(["npx", "remotion", "still", "src/index.ts", composition, str(out), f"--props={props_path}",
+                    "--log=error", *_browser_args()], cwd=VIDEO_DIR, check=True)
+    return out
+
+
 def qc(video: Path, job_dir: Path, target: tuple[int, int], size: tuple[int, int] = (1080, 1920)) -> list[str]:
     """Technical checks + a few still frames for human review."""
     probe = json.loads(subprocess.run(

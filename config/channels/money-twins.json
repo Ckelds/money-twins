@@ -1,0 +1,36 @@
+{
+  "id": "money-twins",
+  "format": "twins-long",
+  "channel_name": "Money Twins",
+  "language": "en",
+  "owner_disclosure": "Produced by Money Twins (independent, not a licensed financial adviser). I hold no positions in the funds mentioned.",
+  "target_seconds": [
+    300,
+    1260
+  ],
+  "voice": {
+    "engine": "kokoro",
+    "voice": "bm_fable",
+    "speed": 1.0
+  },
+  "music_styles": ["playful", "piano-pop", "funk"],
+  "llm": {
+    "backend": "auto",
+    "writer_model": "claude-opus-5-5",
+    "critic_model": "claude-sonnet-5-5",
+    "max_attempts": 3
+  },
+  "data": {
+    "provider": "eodhd",
+    "fixture": "twopaths-demo.json",
+    "invent_topics": true
+  },
+  "youtube": {
+    "enabled": true,
+    "auto_upload_private": false,
+    "category_id": "23",
+    "contains_synthetic_media": true,
+    "made_for_kids": false,
+    "default_language": "en"
+  }
+}

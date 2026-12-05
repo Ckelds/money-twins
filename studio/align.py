@@ -132,6 +132,8 @@ def refine(wav_path: Path, timings: dict) -> dict:
     for seg in timings["segments"]:
         i = seg["index"]
         seg_words = [w for w in timings["words"] if w["segment"] == i]
+        if not seg_words:  # a silent segment (title card)
+            continue
         pad = 0.1
         a = max(0.0, seg["start"] - pad)
         chunk = _to_16k(audio[int(a * sr):int((seg["end"] + pad) * sr)], sr)

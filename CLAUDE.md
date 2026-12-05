@@ -6,7 +6,17 @@ they make very different choices in life. One spends money on his choice every m
 coffee, a new phone every year, ...), the other takes the cheaper path and puts the difference into an S&P 500 index
 fund. Twenty years later we see where each of them stands. American names and US prices.
 
-- Format `two-paths` (`studio/twopaths.py`, composition `TwoPaths`): Claude invents a new topic for every video
+- Main format `twins-long` (channel `money-twins`, `studio/twinslong.py`, composition `TwinsLong`, 1920x1080,
+  5-20 min, Monday/Wednesday/Friday): one money decision followed from 25 to 45 in chapters. Facts are computed in
+  code: every birthday, calendar-year returns, the biggest fall and the months back to the old high, and "what if"
+  versions (started at 30, sold at the bottom, paused during the fall, the spender switched at 35); number cards
+  (`cards`) put those on screen. Writing: an outline (cold open max ~20 s, 4-9 chapters, ending with a callback;
+  Claude picks the length from the material, ~140 words a minute), chapters written in parallel as beats (one
+  picture per 6-10 s: `scene` split screen with Max left and Sam right, `chart`, `ledger`, `card`), then only the
+  chapters with problems are rewritten. Description gets chapter timestamps; `Thumbnail` (1280x720) is uploaded too
+  (needs a phone-verified channel). Small subtitles are burned in.
+- Old Shorts format `two-paths` (`studio/twopaths.py`, composition `TwoPaths`, channel `two-paths`, no longer
+  scheduled). Topics for both formats: Claude invents a new topic for every video
   (`invent_scenario`: it picks the items, prices and how often; code computes the monthly amounts and writes the
   assumption sentences; a second pass checks the prices are realistic and the topic is kind). Invented topics are kept
   in `history/two-paths/invented.json` so they are not repeated. The story bank `config/scenarios.json` is the
@@ -30,8 +40,8 @@ fund. Twenty years later we see where each of them stands. American names and US
 
 ```bash
 bash scripts/setup.sh && . .venv/bin/activate
-python -m studio run two-paths --demo                   # fictional fund prices (watermarked DEMO)
-EODHD_API_KEY=... python -m studio run two-paths [--topic coffee]
+python -m studio run money-twins --demo --no-render      # fictional fund prices (watermarked DEMO), script only
+EODHD_API_KEY=... python -m studio run money-twins [--topic coffee]
 python -m studio queue | approve <job_id> [--publish-at ...] | reject <job_id> --reason "..."
 python -m studio auth youtube                           # once, for this channel's own YouTube account
 ```
@@ -56,14 +66,16 @@ python -m studio auth youtube                           # once, for this channel
 - `config/channels/two-paths.json`, `config/scenarios.json` (add stories here: id, icon, labels, monthly amounts,
   assumptions).
 - `video/`: Remotion project (1080x1920, 30 fps). `src/`:
-  - `TwoPaths.tsx`: composition (paper-slide cuts, split "Meanwhile" screens, counters, age ruler, chart, captions).
+  - `TwinsLong.tsx`: the long 16:9 composition and `Thumbnail`. `Branding.tsx`: channel avatar and banner.
+  - `TwoPaths.tsx`: the old Shorts composition (paper-slide cuts, split "Meanwhile" screens, counters, age ruler, chart, captions).
   - `theme.tsx`: palette, boil/grain filters, ink text, tags. `fonts.ts` + `public/fonts/` (licences included).
   - `Character.tsx`: Max and Sam, the 16 actions of `ACTIONS` in `studio/twopaths.py`, ageing.
   - `Places.tsx`: the 11 places of `SCENES` in `studio/twopaths.py`. `Objects.tsx`: every scenario `icon` plus props.
   - `Sheets.tsx`: contact sheets (`CastSheet`, `PlacesSheet`, `ObjectsSheet`) for checking drawings by eye.
   - The value lists in `studio/twopaths.py` (SCENES, ACTIONS) and the icons in `config/scenarios.json` must match the
     arrays exported in `video/src`. Update both when adding a drawing.
-- `.github/workflows/two-paths.yml`: daily run, uploads as private for review.
+- `.github/workflows/two-paths.yml`: Money Twins long videos, Monday/Wednesday/Friday, uploads as private for
+  review. Paused until the owner approves the first long video; artifacts kept 3 days.
 
 ## Public repository
 
@@ -74,7 +86,7 @@ videos before the owner approves them, or the owner's personal details. Don't pr
 
 ## When changing code
 
-- After changing prompts or checks: `python -m studio run two-paths --demo --no-render` and read `out/<job>/REVIEW.md`.
+- After changing prompts or checks: `python -m studio run money-twins --demo --no-render` and read `out/<job>/REVIEW.md`.
 - After changing `video/src`: `cd video && npx tsc -p .` and render stills to look at
   (`npx remotion still src/index.ts CastSheet /tmp/cast.png`, also `PlacesSheet`, `ObjectsSheet`, or `TwoPaths`
   with `--props=out/<job>/props.json --frame=N`).

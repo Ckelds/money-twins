@@ -10,7 +10,7 @@ from . import tts
 from .config import OUT_DIR, read_json, write_json
 from .llm import LLMError
 
-FORMATS = {"two-paths": "twopaths"}  # config "format" -> module in studio/
+FORMATS = {"two-paths": "twopaths", "twins-long": "twinslong"}  # config "format" -> module in studio/
 
 
 def get_format(name: str):
@@ -90,27 +90,30 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
         write_json(job_dir / "script.json", script)
         if not snapshot.get("is_demo"):
             fmt.archive_script(snapshot, script)
-        metadata = {"title": script["title"][:100], "description": fmt.build_description(script, snapshot, channel_cfg),
-                    "tags": script["tags"][:15], "is_demo": bool(snapshot.get("is_demo"))}
-        write_json(job_dir / "metadata.json", metadata)
         try:  # measured word times for captions; the estimate stays if this fails
             from . import align
             timings = align.refine(job_dir / "voice.wav", timings)
         except Exception as e:
             print(f"  ! Whisper word timing failed ({type(e).__name__}: {e}); using estimated timings")
         write_json(job_dir / "timings.json", timings)
-        mix_music(job_dir / "voice.wav", job_id)
+        metadata = {"title": script["title"][:100],
+                    "description": fmt.build_description(script, snapshot, channel_cfg, timings),
+                    "tags": script["tags"][:15], "is_demo": bool(snapshot.get("is_demo"))}
+        write_json(job_dir / "metadata.json", metadata)
+        mix_music(job_dir / "voice.wav", job_id, styles=channel_cfg.get("music_styles"))
         if not render_video:
-            write_review_sheet(job_dir, script, metadata, status, fmt.CHECKLIST)
+            write_review_sheet(job_dir, script, metadata, status, fmt.CHECKLIST, getattr(fmt, "review_lines", None))
             save_status("script_ready")
             return job_id
         print("5/6 rendering video ...")
         props = fmt.build_props(job_id, snapshot, script, timings, channel_cfg)
         video = rd.render(job_dir, props, job_id, fmt.COMPOSITION)
+        if getattr(fmt, "THUMBNAIL", None):
+            rd.still(job_dir, props, fmt.THUMBNAIL, job_dir / "thumbnail.png")
         print("6/6 quality checks ...")
-        qc_problems = rd.qc(video, job_dir, target)
+        qc_problems = rd.qc(video, job_dir, target, getattr(fmt, "SIZE", (1080, 1920)))
         status["qc"] = qc_problems
-        write_review_sheet(job_dir, script, metadata, status, fmt.CHECKLIST)
+        write_review_sheet(job_dir, script, metadata, status, fmt.CHECKLIST, getattr(fmt, "review_lines", None))
         save_status("needs_attention" if qc_problems else "ready_for_review")
     except (LLMError, Exception) as e:  # keep the job folder for debugging
         save_status("failed", error=f"{type(e).__name__}: {e}", trace=traceback.format_exc()[-3000:])
@@ -118,7 +121,7 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
     return job_id
 
 
-def mix_music(voice_wav, seed: str, level: float = 0.09) -> None:
+def mix_music(voice_wav, seed: str, level: float = 0.09, styles: list[str] | None = None) -> None:
     """Lay a quiet music bed (made in code, studio/music.py) under the narration, after word timing."""
     import numpy as np
     import soundfile as sf
@@ -126,7 +129,7 @@ def mix_music(voice_wav, seed: str, level: float = 0.09) -> None:
     voice, sr = sf.read(str(voice_wav))
     if voice.ndim == 1:
         voice = np.stack([voice, voice], axis=1)
-    bed = music.synthesize(len(voice) / sr, seed, energy=0.55)
+    bed = music.synthesize(len(voice) / sr, seed, energy=0.55, styles=styles)
     if sr != music.SR:  # Kokoro writes 24 kHz; resample the bed by linear interpolation
         x = np.linspace(0, len(bed) - 1, len(voice))
         bed = np.stack([np.interp(x, np.arange(len(bed)), bed[:, ch]) for ch in range(2)], axis=1)
@@ -136,13 +139,16 @@ def mix_music(voice_wav, seed: str, level: float = 0.09) -> None:
     sf.write(str(voice_wav), out / max(1.0, np.abs(out).max()), sr)
 
 
-def write_review_sheet(job_dir, script, metadata, status, checklist) -> None:
+def write_review_sheet(job_dir, script, metadata, status, checklist, review_lines=None) -> None:
     lines = [f"# Review: {metadata['title']}", ""]
     if metadata["is_demo"]:
         lines += ["> **DEMO DATA. Do not publish.**", ""]
     lines += ["## Checklist before approving", *checklist, "", "## Narration", ""]
-    lines += [f"**{s['kind']}** (age {s.get('age', '')}; {s.get('saver_scene', '')}/{s.get('spender_scene', '')}): "
-              f"{s['narration']}" for s in script["segments"]]
+    if review_lines:
+        lines += review_lines(script)
+    else:
+        lines += [f"**{s['kind']}** (age {s.get('age', '')}; {s.get('saver_scene', '')}/{s.get('spender_scene', '')}): "
+                  f"{s['narration']}" for s in script["segments"]]
     lines += ["", "## Automated checks", ""]
     for a in status["attempts"]:
         lines.append(f"- Attempt {a['attempt']}: {'passed' if not a['problems'] else '; '.join(a['problems'])}")

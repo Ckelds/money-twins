@@ -50,9 +50,15 @@ def _upload_youtube(job_id: str, cfg: dict, privacy: str, publish_at: str | None
     meta = read_json(OUT_DIR / job_id / "metadata.json")
     vid = youtube.upload(OUT_DIR / job_id / "final.mp4", meta, cfg["youtube"], privacy, publish_at)
     st.setdefault("youtube", {}).update(video_id=vid, privacy=privacy, publish_at=publish_at)
+    thumb = OUT_DIR / job_id / "thumbnail.png"
+    if thumb.exists():
+        try:
+            youtube.set_thumbnail(vid, thumb)
+        except Exception as e:  # e.g. the channel is not phone-verified yet; the video stays uploaded
+            print(f"  ! thumbnail not set ({type(e).__name__}: {e})")
     st["state"] = "uploaded_private" if privacy == "private" and not publish_at else "published"
     write_json(path, st)
-    print(f"YouTube: https://youtube.com/shorts/{vid} ({st['state']})")
+    print(f"YouTube: https://youtu.be/{vid} ({st['state']})")
 
 
 def cmd_queue(a):
@@ -83,7 +89,7 @@ def cmd_approve(a):
         st["state"] = "published"
         st["youtube"].update(privacy="public", publish_at=a.publish_at)
         write_json(path, st)
-        print(f"YouTube: https://youtube.com/shorts/{vid} is now {'scheduled' if a.publish_at else 'public'}")
+        print(f"YouTube: https://youtu.be/{vid} is now {'scheduled' if a.publish_at else 'public'}")
     else:
         _upload_youtube(a.job_id, cfg, "public", a.publish_at)
 

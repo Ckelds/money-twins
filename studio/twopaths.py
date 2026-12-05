@@ -143,7 +143,8 @@ def scenario_from_topic(t: dict) -> dict:
         second = f"the same {_per_month(invest)} a month goes into the fund"
     return {"id": t["id"], "icon": t["icon"], "spend_label": t["spend_label"], "spend_monthly": spend,
             "save_label": t["save_label"], "invest_monthly": invest, "habit_scene": t["habit_scene"],
-            "assumptions": [line(t["spend"], spend), second], "invented": True}
+            "assumptions": [line(t["spend"], spend), second], "invented": True,
+            "unit": t["spend"]["item"], "units_per_month": t["spend"]["times"] * PER_MONTH[t["spend"]["per"]]}
 
 
 def check_topic(t: dict, scn: dict, pool: list[dict]) -> list[str]:
@@ -477,7 +478,7 @@ def check_script(script: dict, snap: dict, cfg: dict) -> list[str]:
 
 # ---------------------------------------------------------------- output
 
-def build_description(script: dict, snap: dict, cfg: dict) -> str:
+def build_description(script: dict, snap: dict, cfg: dict, timings: dict | None = None) -> str:
     return "\n".join([
         script["description"],
         "",

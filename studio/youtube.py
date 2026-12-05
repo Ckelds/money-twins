@@ -97,6 +97,13 @@ def upload(video: Path, metadata: dict, yt_cfg: dict, privacy: str = "private",
     return response["id"]
 
 
+def set_thumbnail(video_id: str, image: Path) -> None:
+    """Custom thumbnail (the channel must be phone-verified, or YouTube refuses it)."""
+    from googleapiclient.http import MediaFileUpload
+
+    _service().thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(image), mimetype="image/png")).execute()
+
+
 def set_visibility(video_id: str, privacy: str = "public", publish_at: str | None = None) -> None:
     yt = _service()
     current = yt.videos().list(part="status", id=video_id).execute()["items"][0]["status"]
