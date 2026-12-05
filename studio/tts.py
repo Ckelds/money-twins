@@ -76,9 +76,19 @@ def _spoken_dates(t: str) -> str:
 
 
 
+# Words the voice gets wrong, spelled the way it should say them (shared with the owner's other channels).
+SAY_AS = {"pokémon": "Pokemon"}
+
+
+def _say_as(t: str) -> str:
+    for word, said in SAY_AS.items():
+        t = re.sub(rf"\b{re.escape(word)}\b", said, t, flags=re.I)
+    return t
+
+
 def speakable(text: str) -> str:
     """Make numbers and symbols read naturally."""
-    t = _spoken_dates(text)
+    t = _spoken_dates(_say_as(text))
     # "$3.6 million" / "$3.6M" -> "3.6 million dollars" (the amount first, then "dollars")
     scale = {"k": "thousand", "m": "million", "b": "billion", "bn": "billion", "t": "trillion"}
     t = re.sub(r"\$(\d[\d,]*(?:\.\d+)?)\s?(thousand|million|billion|trillion|bn|[KMBT])\b",

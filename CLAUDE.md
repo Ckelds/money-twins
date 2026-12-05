@@ -40,6 +40,12 @@ fund. Twenty years later we see where each of them stands. American names and US
   (`"invent_topics": false` in the channel config) scenarios rotate: never-used first, then the one used longest ago
   (`history/two-paths/used.json`).
 
+## The studio (all channels)
+
+This channel is one of the owner's channels; shared rules and a change log are kept in the owner's private repos
+(STUDIO.md), and the coordinator session keeps this repo in step. Pronunciation fixes go in `SAY_AS` in
+`studio/tts.py` (shared with the other channels).
+
 ## Commands
 
 ```bash
