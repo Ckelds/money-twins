@@ -67,6 +67,12 @@ const atAge = (p: TwinsLongProps, age: number, k: "v" | "p" | "s") => {
   return p.series[Math.min(p.series.length - 1, m - 1)][k];
 };
 
+/** The calendar year of the month the twins reach `age` (the data month, so the tag matches the numbers). */
+const yearAt = (p: TwinsLongProps, age: number) => {
+  const m = Math.round((age - p.startAge) * 12);
+  return m <= 0 ? p.startYear : Number(p.series[Math.min(p.series.length - 1, m - 1)].d.slice(0, 4));
+};
+
 /** Paper with slowly turning rays, 1920x1080. */
 const Rays: React.FC<{ t: number; color: string; cx?: number; cy?: number }> = ({ t, color, cx = LW / 2, cy = LH / 2 }) => (
   <g>
@@ -168,7 +174,7 @@ const SceneBeat: React.FC<{ p: TwinsLongProps; b: Beat; prevAge: number; i: numb
             icon={saver ? "fund" : p.icon} s={0.92 + 0.08 * pop(t, 0.05, 0.35)} />
         );
       }) : null}
-      <AgeTag age={age} year={p.startYear + Math.round(age - p.startAge)} s={pop(t, 0, 0.3)} />
+      <AgeTag age={age} year={yearAt(p, age)} s={pop(t, 0, 0.3)} />
     </g>
   );
 };
@@ -192,8 +198,12 @@ const ChartBeat: React.FC<{ p: TwinsLongProps; b: Beat; prevAge: number; t: numb
   const months = (a: number) => Math.max(1, Math.min(n, Math.round((a - p.startAge) * 12)));
   const from = months(Math.min(prevAge, b.age)), to = months(b.age);
   const upto = Math.max(1, Math.round(from + (to - from) * ease((t - 0.2) / 1.6))) - 1;
-  const yMax = Math.max(p.final.valueNum, p.final.spentNum) * 1.08;
-  const px = (j: number) => X0 + ((X1 - X0) * j) / (n - 1);
+  // zoom on the years so far (at least 3), so an early chart is not a dot in a corner
+  const span = Math.min(n, Math.max(36, Math.round(to * 1.12)));
+  let top = 1;
+  for (let j = 0; j < span; j++) top = Math.max(top, p.series[j].v, p.series[j].s);
+  const yMax = top * 1.12;
+  const px = (j: number) => X0 + ((X1 - X0) * j) / (span - 1);
   const py = (v: number) => Y1 - ((Y1 - Y0) * v) / yMax;
   const line = (k: "v" | "p" | "s") => {
     let d = "";
@@ -202,7 +212,9 @@ const ChartBeat: React.FC<{ p: TwinsLongProps; b: Beat; prevAge: number; t: numb
   };
   const ink = { fill: "none", stroke: C.ink, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const pt = p.series[upto];
-  const ticks = Array.from({ length: 5 }, (_, k) => Math.min(n - 1, Math.round((k * (n - 1)) / 4)));
+  const yearStarts = Array.from({ length: span }, (_, j) => j).filter((j) => j === 0 || p.series[j].d.slice(0, 4) !== p.series[j - 1].d.slice(0, 4));
+  const step = Math.ceil(yearStarts.length / 6);
+  const ticks = yearStarts.filter((_, k) => k % step === 0);
   const fallX = p.fall ? p.series.findIndex((s) => s.d >= p.fall!.date) : -1;
   return (
     <g>
@@ -245,7 +257,7 @@ const ChartBeat: React.FC<{ p: TwinsLongProps; b: Beat; prevAge: number; t: numb
           <text x={1004} y={196} fill={C.inkSoft}>what {p.saver} put in</text>
         </g>
       </g>
-      <AgeTag age={b.age} year={p.startYear + (b.age - p.startAge)} s={1} />
+      <AgeTag age={b.age} year={yearAt(p, b.age)} s={1} />
     </g>
   );
 };
@@ -280,7 +292,7 @@ const LedgerBeat: React.FC<{ p: TwinsLongProps; b: Beat; t: number }> = ({ p, b,
           </g>
         );
       })}
-      <AgeTag age={b.age} year={p.startYear + (b.age - p.startAge)} s={1} />
+      <AgeTag age={b.age} year={yearAt(p, b.age)} s={1} />
     </g>
   );
 };

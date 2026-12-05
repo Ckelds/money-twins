@@ -162,7 +162,9 @@ def cards(snap: dict) -> dict:
         c["whatif_paused_in_fall"] = {"label": f"if {s} had paused during the fall", "value": w["saver_paused_during_the_fall"]["money_at_45"], "tone": "neutral", "icon": "piggy"}
     u = snap.get("habit_units_in_20_years")
     if u:
-        c["habit_units"] = {"label": re.sub(r"^(a|an|the)\s+", "", u["item"]) + f" in {YEARS} years", "value": f"{u['count']:,}", "tone": "habit", "icon": snap["_icon"]}
+        item = re.sub(r"^(a|an|the)\s+", "", u["item"])
+        plural = item if item.endswith("s") else item + "s"
+        c["habit_units"] = {"label": f"{plural} in {YEARS} years", "value": f"{u['count']:,}", "tone": "habit", "icon": snap["_icon"]}
     return c
 
 
