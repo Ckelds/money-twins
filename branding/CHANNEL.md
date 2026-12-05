@@ -12,19 +12,21 @@ Made in code: `video/src/Branding.tsx` (stills `ChannelAvatar`, `ChannelBanner`)
 
 ## Description
 
-Max and Sam are twins. Same house, same pay, same start at 25. Then one spends a bit every month on something he
-loves, and the other puts the same money into an S&P 500 index fund. Twenty years later, we check in on both.
+Max and Sam are twins. Same house, same pay, same start in life. Then they start making different money decisions.
 
-The fund numbers come from real price history (dividends reinvested). The twins, their lives and the prices of their
-habits are made up, and we always say so. Past results don't predict future ones. Nothing here is financial advice.
+One rents a place downtown, the other finds a roommate. One leases a new car, the other drives a used one. One gets
+the newest phone every year, one eats out every night, one never misses a vacation. The other twin takes the cheaper
+path and invests the difference. Each video follows one decision for twenty years and shows where it leaves them.
 
-Scripts are written with help from AI, the voice is synthetic, and every video is checked by a person before it goes
-out.
+The fund numbers come from real price history. The twins, their lives and the prices are made up, and we say so
+every time. Past results don't predict future ones, and nothing here is financial advice.
+
+Scripts are written with help from AI, the voice is synthetic, and a person checks every video before it goes out.
 
 ## Keywords
 
 personal finance, money twins, index fund, S&P 500, compound interest, saving money, investing for beginners,
-budgeting, money habits, cartoon, shorts
+budgeting, money decisions, rent vs roommate, new car vs used car, cartoon, shorts
 
 ## Settings worth setting
 
