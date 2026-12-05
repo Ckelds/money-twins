@@ -1,4 +1,4 @@
-// "Two Paths": Bob and Ib, two cartoon friends, followed from 25 to 45. One spends on a habit every month, the
+// "Two Paths": Max and Sam, cartoon twin brothers, followed from 25 to 45. One spends on a habit every month, the
 // other puts the money into an S&P 500 index fund. The story is a run of quick scenes chosen by the script: each
 // segment has a place and an action for each friend; when the places differ the screen splits ("Meanwhile").
 // Each scene comes in on a paper slide over the last one, lines "boil" like hand-drawn animation, the camera
@@ -49,7 +49,7 @@ export type TwoPathsProps = {
 const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
 const SLIDE = 0.3; // seconds a new scene takes to slide in over the last one
 const CARD = 1.5; // seconds the "years later" card stays at the start of the reveal
-const FRIEND: Record<string, string> = { Bob: C.blue, Ib: C.mustard };
+const FRIEND: Record<string, string> = { Max: C.blue, Sam: C.mustard };
 const SYMBOL: Partial<Record<Action, string>> = { shock: "!?", cheer: "!", facepalm: "...", worry: "?!", shrug: "?", count: "$" };
 
 /** The friends' money and age at local time `local` of segment i: counters roll from the last scene's age. */
@@ -101,7 +101,7 @@ const Rain: React.FC<{ t: number; kind: "confetti" | "money"; x0?: number; x1?: 
 const World: React.FC<{ props: TwoPathsProps; i: number; local: number; ageFrac: number }> = ({ props, i, local, ageFrac }) => {
   const seg = props.segments[i];
   const dur = Math.max(0.5, seg.end - seg.start);
-  const saverLeft = props.saver === "Bob";
+  const saverLeft = props.saver === "Max";
   const saverX = saverLeft ? 270 : 810;
   const spenderX = saverLeft ? 810 : 270;
   const split = seg.saverScene !== seg.spenderScene;
@@ -347,7 +347,7 @@ export const TwoPaths: React.FC<TwoPathsProps> = (raw) => {
   const now = story(si, local);
   const year = props.startYear + Math.round(now.age - props.startAge);
 
-  const saverLeft = props.saver === "Bob";
+  const saverLeft = props.saver === "Max";
   const saverX = saverLeft ? 270 : 810;
   const spenderX = saverLeft ? 810 : 270;
   const isKind = (k: string) => seg.kind === k;

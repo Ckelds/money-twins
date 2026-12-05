@@ -1,7 +1,7 @@
 name: two-paths
 
-# One Bob & Ib story a day: two friends, two money habits, real S&P 500 index fund history.
-# The story rotates through config/scenarios.json (studio/twopaths.py).
+# One Money Twins story a day: twin brothers, two choices in life, real S&P 500 index fund history.
+# Claude invents a new topic each day (studio/twopaths.py); config/scenarios.json is the fallback and --topic list.
 on:
   schedule:
     - cron: "47 15 * * *"
@@ -51,7 +51,7 @@ jobs:
       - name: Setup
         run: SKIP_REFERENCES=1 bash scripts/setup.sh
 
-      # Which stories have been told (the rotation), carried between runs.
+      # Which stories have been told (the rotation and the invented topics), carried between runs.
       - name: Restore topic rotation
         uses: actions/cache/restore@v6
         with:

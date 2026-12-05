@@ -1,4 +1,4 @@
-// Objects for Bob & Ib, centred on (0,0), drawn in a 300x300 box and scaled to `size`.
+// Objects for Money Twins, centred on (0,0), drawn in a 300x300 box and scaled to `size`.
 // Same technique as Odd Footnotes' objects (flat fill, shade crescent, gloss streak, ink outline), redrawn for
 // money stories. Every `icon` in config/scenarios.json (coffee, party, phone, car, food, tv, ticket, bag, game,
 // plane) plus the fund and a few props must be in OBJECT_KINDS. Generic things only: no brands or logos.

@@ -11,7 +11,7 @@ const fromDuration = <T extends { durationSec: number }>(): CalculateMetadataFun
 });
 
 const defaults: TwoPathsProps = {
-  channelName: "Bob & Ib",
+  channelName: "Money Twins",
   isDemo: true,
   hookText: "Same salary. Different coffee.",
   audioSrc: "",
@@ -31,8 +31,8 @@ const defaults: TwoPathsProps = {
     saverAction: saverAction as Action, spenderAction: spenderAction as Action,
   })),
   captions: [],
-  saver: "Bob",
-  spender: "Ib",
+  saver: "Max",
+  spender: "Sam",
   icon: "coffee",
   spendLabel: "Takeaway coffee every workday",
   saveLabel: "Coffee at home, invests the difference",

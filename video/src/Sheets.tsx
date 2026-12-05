@@ -54,8 +54,8 @@ export const CastSheet: React.FC<{ t?: number }> = ({ t = 1 }) => {
         {ACTIONS.map((a, i) => (
           <g key={a} transform={`translate(${(i % 4) * 270 + 135}, ${Math.floor(i / 4) * 480 + 400})`}>
             <g filter="url(#boil)">
-              <g transform="translate(-62, 0) scale(0.4)"><Character name="Bob" action={a} age={(i % 4) / 3} t={t + frame / FPS} cup="party" /></g>
-              <g transform="translate(66, 0) scale(0.4)"><Character name="Ib" action={a} age={(i % 4) / 3} t={t + frame / FPS} facing={-1} /></g>
+              <g transform="translate(-62, 0) scale(0.4)"><Character name="Max" action={a} age={(i % 4) / 3} t={t + frame / FPS} cup="party" /></g>
+              <g transform="translate(66, 0) scale(0.4)"><Character name="Sam" action={a} age={(i % 4) / 3} t={t + frame / FPS} facing={-1} /></g>
             </g>
             <Label x={0} y={40} text={`${a} · age ${25 + Math.round(((i % 4) / 3) * 20)}`} />
           </g>

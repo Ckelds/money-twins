@@ -1,7 +1,9 @@
-"""Format "two-paths": Bob and Ib start at 25 with the same money. One spends it on a habit every month, the other
+"""Format "two-paths": Max and Sam start at 25 with the same money. One spends it on a habit every month, the other
 puts it into an S&P 500 index fund. Twenty years later we see where each of them stands.
 
-The habit and its price are assumptions from the story bank (config/scenarios.json), said out loud as assumptions.
+The habit and its price are assumptions, said out loud as assumptions. By default Claude invents a new pair of life
+choices for every video (invent_scenario; code computes the amounts), with the story bank (config/scenarios.json) as
+the fallback and for --topic.
 Everything else is computed here: the fund is bought on the first trading day of every month at EODHD's split- and
 dividend-adjusted SPY price (dividends reinvested), so the pot, the total put in, the total spent and the fund's
 biggest fall along the way are real history. Claude writes a light, funny narration around those numbers; code
@@ -24,7 +26,7 @@ FUND = "SPY.US"
 FUND_NAME = "an S&P 500 index fund"
 YEARS = 20
 START_AGE = 25
-NAMES = ("Bob", "Ib")
+NAMES = ("Max", "Sam")
 SCENARIOS = CONFIG_DIR.parent / "scenarios.json"
 USED = HISTORY_DIR / "two-paths" / "used.json"
 
@@ -42,16 +44,151 @@ def _per_month(x: float) -> str:
 # ---------------------------------------------------------------- data
 
 def pick_scenario(cfg: dict) -> dict:
-    pool = read_json(SCENARIOS)["scenarios"]
+    pool = read_json(SCENARIOS)["scenarios"] + _invented()
     wanted = cfg["data"].get("topic")
     if wanted:
         match = [s for s in pool if s["id"] == wanted]
         if not match:
             raise SystemExit(f"Unknown scenario {wanted}; see config/scenarios.json")
         return match[0]
+    if cfg["data"].get("invent_topics"):
+        try:
+            return invent_scenario(cfg, pool)
+        except llm.LLMError as e:
+            print(f"  ! could not invent a new topic ({e}); using the story bank")
     used = read_json(USED) if USED.exists() else {}
     rng = random.Random(dt.date.today().isoformat())
     return min(pool, key=lambda s: (used.get(s["id"], "0000"), rng.random()))  # never used first, then the oldest
+
+
+# ---------------------------------------------------------------- new topics, invented by Claude
+# Claude only picks the choice, the item and its price; code works out the monthly amounts and writes the assumption
+# sentences, so the arithmetic on screen is always right. A second pass checks that the prices are realistic.
+
+INVENTED = HISTORY_DIR / "two-paths" / "invented.json"
+TOPIC_ICONS = ["coffee", "party", "phone", "car", "food", "tv", "ticket", "bag", "game", "plane", "mug", "pan",
+               "laptop", "calendar"]
+PER_MONTH = {"day": 30, "workday": 21, "week": 52 / 12, "month": 1, "year": 1 / 12}
+PER_TEXT = {"day": "a day", "workday": "every workday", "week": "a week", "month": "a month", "year": "a year"}
+TIMES_TEXT = {1: "once", 2: "twice"}
+
+_COST = {"type": "object", "properties": {
+    "item": {"type": "string", "description": "what is bought, singular with an article, e.g. 'a takeaway coffee'"},
+    "price": {"type": "number", "description": "US dollars for one item, a realistic typical price today"},
+    "times": {"type": "integer", "description": "how many items per period"},
+    "per": {"type": "string", "enum": list(PER_MONTH)}},
+    "required": ["item", "price", "times", "per"], "additionalProperties": False}
+
+TOPIC_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "id": {"type": "string", "description": "short kebab-case id, e.g. 'downtown-apartment'"},
+        "icon": {"type": "string", "enum": TOPIC_ICONS},
+        "habit_scene": {"type": "string", "enum": [s for s in ("apartment", "office", "cafe", "bar", "shop", "street",
+                                                             "kitchen", "beach", "park")]},
+        "spend_label": {"type": "string", "description": "the spender's choice for the screen, max 40 characters"},
+        "save_label": {"type": "string", "description": "the saver's choice for the screen, max 40 characters"},
+        "spend": _COST,
+        "save_cost": {**_COST, "description": "what the saver's cheaper path costs; price 0 if it costs nothing"},
+    },
+    "required": ["id", "icon", "habit_scene", "spend_label", "save_label", "spend", "save_cost"],
+    "additionalProperties": False,
+}
+
+TOPIC_SYSTEM = """You invent the next story for "{channel}", a funny but factual YouTube Shorts channel about twin brothers, Max and Sam. At 25 they have the same kind of job and the same pay. Then they make very different choices in life. One choice costs money every month; the other twin picks a cheaper path and puts the difference into an S&P 500 index fund every month. Twenty years later we see where each of them stands.
+
+Invent ONE new pair of choices. Think wider than small habits: where they live, how they get around, how they eat, upgrades, hobbies, holidays, pets, gadgets, going out, memberships, collecting things. Both paths must be normal, legal and likeable: the spender enjoys his choice and is not stupid for it. No health shaming, no addictions, nothing about groups of people, no real brands, shops or products.
+
+Rules
+- It must be clearly different from every topic in ALREADY USED.
+- spend: the spender's item, its price and how often. save_cost: the saver's cheaper version (price 0 if it is free). Use realistic, typical US prices today; round prices (e.g. 5.50, 15, 1200). The spender's choice should come to roughly $40 to $1,000 a month, and the saver must keep at least $25 a month for the fund.
+- Use per "year" with times 1 for things bought once a year or less often written as a yearly cost.
+- If both twins need the thing anyway (a home, a car, food), spend is only the EXTRA the spender pays for his upgrade (e.g. "the extra rent for a studio of his own" at $600 a month, or "the extra cost of a new-car lease over a used car") and save_cost has price 0. The video says how much he spent in total, so that total must be the extra, not the whole rent.
+- spend_label and save_label are short and concrete, like "Takeaway coffee every workday" and "Coffee at home, invests the difference". Max 40 characters each.
+- icon: the drawing that best shows the spender's choice. habit_scene: where the spending happens."""
+
+TOPIC_CRITIC = """You check a story idea for a kind, factual personal-finance Short. Mark an issue "high" if:
+- a price is not a realistic typical US price today, or the saver's cheaper version is not realistic;
+- the topic mocks a group of people, shames health or looks, involves an addiction, something illegal, gambling as a good idea, or names a real brand, shop or product;
+- the topic is basically the same as one in ALREADY USED;
+- the labels do not match the items;
+- spend counts something both twins pay anyway (the whole rent, the whole car, all food) instead of only the extra.
+Mark "low" for anything else. verdict = "revise" only if there is at least one high issue."""
+
+
+def _invented() -> list[dict]:
+    return read_json(INVENTED)["scenarios"] if INVENTED.exists() else []
+
+
+def _cost_text(c: dict) -> str:
+    times = TIMES_TEXT.get(c["times"], f"{c['times']} times")
+    if c["times"] == 1 and c["per"] in ("month", "year"):
+        return f"{c['item']} at {_per_month(c['price'])} {PER_TEXT[c['per']]}"
+    if c["per"] == "workday":
+        return f"{c['item']} at {_per_month(c['price'])} every workday (21 a month)"
+    return f"{c['item']} at {_per_month(c['price'])}, {times} {PER_TEXT[c['per']]}"
+
+
+def scenario_from_topic(t: dict) -> dict:
+    """Turn Claude's idea into a story-bank scenario: amounts and assumption sentences are computed here."""
+    monthly = lambda c: round(c["price"] * c["times"] * PER_MONTH[c["per"]], 2)  # noqa: E731
+    spend, alt = monthly(t["spend"]), monthly(t["save_cost"])
+    invest = round(spend - alt, 2)
+    def line(c: dict, total: float) -> str:
+        monthly_already = c["times"] == 1 and c["per"] == "month"
+        return _cost_text(c) if monthly_already else f"{_cost_text(c)} = {_per_month(total)} a month"
+    if t["save_cost"]["price"] > 0:
+        second = f"{line(t['save_cost'], alt)}, so {_per_month(invest)} a month goes into the fund"
+    else:
+        second = f"the same {_per_month(invest)} a month goes into the fund"
+    return {"id": t["id"], "icon": t["icon"], "spend_label": t["spend_label"], "spend_monthly": spend,
+            "save_label": t["save_label"], "invest_monthly": invest, "habit_scene": t["habit_scene"],
+            "assumptions": [line(t["spend"], spend), second], "invented": True}
+
+
+def check_topic(t: dict, scn: dict, pool: list[dict]) -> list[str]:
+    problems = []
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", t["id"]) or t["id"] in {s["id"] for s in pool}:
+        problems.append(f"id '{t['id']}' must be new and in kebab-case")
+    for key in ("spend_label", "save_label"):
+        if len(t[key]) > 42:
+            problems.append(f"{key} is {len(t[key])} characters; max 40")
+    for key in ("spend", "save_cost"):
+        if t[key]["price"] < 0 or t[key]["times"] < 1:
+            problems.append(f"{key}: price must be 0 or more and times at least 1")
+    if t["spend"]["price"] <= 0:
+        problems.append("spend.price must be more than 0")
+    if not 40 <= scn["spend_monthly"] <= 1000:
+        problems.append(f"The spender's choice is {_per_month(scn['spend_monthly'])} a month; keep it between $40 and "
+                        "$1,000 (for a home, car or food, count only the extra cost of his upgrade)")
+    if scn["invest_monthly"] < 25:
+        problems.append(f"The saver only keeps {_per_month(scn['invest_monthly'])} a month; make the gap at least $25")
+    return problems
+
+
+def invent_scenario(cfg: dict, pool: list[dict]) -> dict:
+    used = "\n".join(f"- {s['id']}: {s['spend_label']} / {s['save_label']}" for s in pool) or "- (none yet)"
+    system = TOPIC_SYSTEM.format(channel=cfg["channel_name"])
+    feedback: list[str] = []
+    for attempt in range(1, cfg["llm"]["max_attempts"] + 1):
+        print(f"   inventing a topic (attempt {attempt}) ...")
+        fb = ("\nYOUR PREVIOUS IDEA WAS REJECTED. Fix these problems:\n- " + "\n- ".join(feedback) + "\n") if feedback else ""
+        t = llm.structured(system=system, prompt=f"ALREADY USED:\n{used}\n{fb}\nInvent the next topic now.",
+                           schema=TOPIC_SCHEMA, model=cfg["llm"]["writer_model"], backend=cfg["llm"]["backend"],
+                           effort="medium")
+        scn = scenario_from_topic(t)
+        feedback = check_topic(t, scn, pool)
+        if not feedback:
+            review = llm.structured(system=TOPIC_CRITIC,
+                                    prompt=f"ALREADY USED:\n{used}\n\nIDEA:\n{json.dumps(scn, indent=1)}",
+                                    schema=CRITIC_SCHEMA, model=cfg["llm"]["critic_model"],
+                                    backend=cfg["llm"]["backend"], effort="medium")
+            feedback = [f"Editor: {i['problem']}" for i in review["issues"] if i["severity"] == "high"]
+        if not feedback:
+            print(f"   new topic: {scn['spend_label']} / {scn['save_label']}")
+            return scn
+        print("   rejected:", *feedback, sep="\n   - ")
+    raise llm.LLMError("no topic passed the checks")
 
 
 def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
@@ -129,6 +266,7 @@ def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
         "_series": series,
         "_values": {"value": value, "put_in": put_in, "spent": spent},
         "_icon": scn["icon"],
+        "_scenario": scn,
     }
 
 
@@ -166,7 +304,7 @@ SCHEMA = {
         "hook_text": {"type": "string", "description": "On-screen line for the first seconds, max 8 words"},
         "segments": {"type": "array", "items": {"type": "object", "properties": {
             "kind": {"type": "string", "enum": KINDS},
-            "age": {"type": "integer", "description": "Bob and Ib's age in this scene"},
+            "age": {"type": "integer", "description": "Max and Sam's age in this scene"},
             "saver_scene": {"type": "string", "enum": SCENES},
             "spender_scene": {"type": "string", "enum": SCENES},
             "saver_action": {"type": "string", "enum": ACTIONS},
@@ -181,16 +319,16 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-WRITER_SYSTEM = """You write a short animated story for "{channel}", a funny but factual YouTube Shorts channel. Two cartoon best friends, Bob and Ib, start at 25 with the same job and the same pay. One of them (the spender in DATA) spends money on a habit every month. The other (the saver) puts that money into an S&P 500 index fund every month. We follow them for twenty years and see where each one ends up. The fund numbers are real history; the friends and their lives are made up.
+WRITER_SYSTEM = """You write a short animated story for "{channel}", a funny but factual YouTube Shorts channel. Max and Sam are twin brothers: they grew up in the same house and start at 25 with the same kind of job and the same pay. One of them (the spender in DATA) makes a choice in life that costs money every month (spender_habit). The other (the saver) puts that money into an S&P 500 index fund every month. We follow them for twenty years and see where each one ends up. The fund numbers are real history; the twins and their lives are made up.
 
-The video is a series of quick scenes, like a cartoon. Every scene has its own place and its own action for each friend, and the picture changes with every scene, so write it so there is always something to see.
+The video is a series of quick scenes, like a cartoon. Every scene has its own place and its own action for each twin, and the picture changes with every scene, so write it so there is always something to see.
 
 HOW IT SHOULD FEEL
 - A warm, dry storyteller with good timing. Funny through small, specific details ("his fourth 'limited edition' hoodie this month"), not through insults. Never mean, never about groups of people.
-- Short sentences, made to be heard. Use "Meanwhile, ..." cuts to jump between the friends.
+- Short sentences, made to be heard. Use "Meanwhile, ..." cuts to jump between the twins. Use the twin thing now and then (same birthday, people mixing them up, Mom calling them both), lightly.
 - Plant a small running gag early (a habit quirk, a catchphrase, an object) and pay it off in the punchline.
 - Give them small life moments between the money beats: a first apartment, a promotion, a terrible haircut at 30, a dog, a back that starts to hurt at 40. Keep them light and made up; no real people, brands or places.
-- Both friends are likeable. The spender has fun; the story is not a lecture.
+- Both twins are likeable. The spender has fun; the story is not a lecture.
 
 STRUCTURE (a draft that breaks a rule is rejected automatically)
 1. Segments in this order: hook, setup, choices, then 3 to 6 life segments, reveal, punchline. If fund_biggest_fall is not null, add exactly one crash segment among the life segments, in age order. 9 to 12 segments in total, 185 to 230 words in total, at most 30 words per segment.
@@ -201,12 +339,12 @@ STRUCTURE (a draft that breaks a rule is rejected automatically)
    - crash (age = fund_biggest_fall.age): the fund fell fund_fall_pct% between from_label and to_label; the saver kept putting money in anyway. Make it a funny, nervous moment, not a scary one.
    - reveal (age 45): the saver's fund_value and put_in, and the spender's spent, said plainly.
    - punchline (age 45): pay off the running gag. A joke, not a lesson.
-2. Scenes: pick each friend's place from the scene list: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park. Use the same place for both when they are together, and different places for a "Meanwhile" split screen (at least two splits). Change the places from one segment to the next. Put the spender in habit_scene when the habit happens. Use "storm" for the crash (for the saver at least) and "stage" for the reveal.
-3. Actions: pick each friend's action from: idle, walk, sip, dance, phone, shop, cook, work, sleep, cheer, shock, facepalm, shrug, count, worry, relax. It must match what the narration says they do. Vary it.
+2. Scenes: pick each twin's place from the scene list: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park. Use the same place for both when they are together, and different places for a "Meanwhile" split screen (at least two splits). Change the places from one segment to the next. Put the spender in habit_scene when the habit happens. Use "storm" for the crash (for the saver at least) and "stage" for the reveal.
+3. Actions: pick each twin's action from: idle, walk, sip, dance, phone, shop, cook, work, sleep, cheer, shock, facepalm, shrug, count, worry, relax. It must match what the narration says they do. Vary it.
 4. Every number must come from DATA, written as in DATA (money strings exactly). Do not compute new numbers. Ages and years from DATA are fine.
 5. No advice or predictions: never "you should", "start investing", "will grow", "guaranteed", "get rich". Past results only.
 6. Say "an S&P 500 index fund" or "the fund", never a ticker or a brand of fund.
-7. title: max 70 characters, curious and specific, e.g. "Bob bought coffee. Ib bought the S&P 500. 20 years later..." No emoji.
+7. title: max 70 characters, curious and specific, e.g. "Max bought coffee. Sam bought the S&P 500. 20 years later..." No emoji.
 8. hook_text: max 8 words for the screen, e.g. "Same salary. Different coffee."
 9. description: 2-3 sentences that repeat the result and say the habit price is an assumption.
 10. tags: 5-8 plain words (personal finance, compound interest, index fund, the habit, ...).
@@ -220,7 +358,7 @@ RECENT TITLES:
 {feedback}
 Write it now."""
 
-CRITIC_SYSTEM = """You are the accuracy and tone editor for a funny personal-finance Short with two fictional friends.
+CRITIC_SYSTEM = """You are the accuracy and tone editor for a funny personal-finance Short with two fictional twin brothers.
 Check the TEXT against DATA. Mark an issue "high" if:
 - a number, date, age or result is not in DATA, or the saver/spender roles are swapped;
 - the habit price is presented as a fact instead of an assumption;
@@ -298,7 +436,7 @@ def _check_structure(segs: list[dict], snap: dict) -> list[str]:
         if (a_["saver_scene"], a_["spender_scene"]) == (b_["saver_scene"], b_["spender_scene"]) and a_["kind"] != "reveal":
             out.append(f"Change the scene between the {a_['kind']} and {b_['kind']} segments")
     if sum(1 for x in segs if x["saver_scene"] != x["spender_scene"]) < 2:
-        out.append("Use at least two 'Meanwhile' split scenes (different places for the two friends)")
+        out.append("Use at least two 'Meanwhile' split scenes (different places for the two twins)")
     return out
 
 
@@ -346,7 +484,7 @@ def build_description(script: dict, snap: dict, cfg: dict) -> str:
         "Assumptions: " + "; ".join(snap["assumptions"]) + ".",
         f"Fund: {'EODHD' if snap['provider'] == 'eodhd' else 'DEMO'} end-of-day prices for an S&P 500 index fund (SPY), "
         f"{snap['start_month']} to {snap['end_date']}. " + snap["basis"],
-        "Bob and Ib are fictional. Past performance does not predict future results.",
+        "Max and Sam are fictional twins. Past performance does not predict future results.",
         "",
         cfg["owner_disclosure"],
         "Script drafted with AI assistance (Claude) from the data above and reviewed by a human before publishing. "
@@ -406,3 +544,6 @@ def archive_script(snap: dict, script: dict) -> None:
     used = read_json(USED) if USED.exists() else {}
     used[snap["scenario"]] = dt.date.today().isoformat()
     write_json(USED, used)
+    scn = snap["_scenario"]
+    if scn.get("invented") and scn["id"] not in {s["id"] for s in _invented()}:
+        write_json(INVENTED, {"scenarios": _invented() + [scn]})

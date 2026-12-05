@@ -1,6 +1,6 @@
-// Bob and Ib, two fictional friends drawn in the paper-and-ink cartoon style. Feet at (0, 0), about 540 px tall.
-// Bob: glasses, side-parted brown hair, blue sweater. Ib: curly dark hair, yellow hoodie, a beard that grows.
-// `action` sets the pose, the face and what is in their hands; `age` (0 at 25, 1 at 45) greys the hair, grows Ib's
+// Max and Sam, two fictional twin brothers drawn in the paper-and-ink cartoon style. Feet at (0, 0), about 540 px tall.
+// Max: glasses, side-parted brown hair, blue sweater. Sam: curly dark hair, yellow hoodie, a beard that grows.
+// `action` sets the pose, the face and what is in their hands; `age` (0 at 25, 1 at 45) greys the hair, grows Sam's
 // beard and adds laugh lines. Both blink; on the phone the mouth moves.
 import React from "react";
 import { C, STROKE, InkText, clamp, mix, rand } from "./theme";
@@ -12,8 +12,8 @@ export type Action = (typeof ACTIONS)[number];
 
 type Look = { top: string; legs: string; shoes: string; hair: string; skin: string };
 const LOOKS: Record<string, Look> = {
-  Bob: { top: C.blue, legs: C.navy, shoes: "#5A3A22", hair: "#7A4A2A", skin: C.skin[0] },
-  Ib: { top: C.mustard, legs: "#5E5242", shoes: C.white, hair: "#2A221C", skin: C.skin[1] },
+  Max: { top: C.blue, legs: C.navy, shoes: "#5A3A22", hair: "#7A4A2A", skin: C.skin[0] },
+  Sam: { top: C.mustard, legs: "#5E5242", shoes: C.white, hair: "#2A221C", skin: C.skin[1] },
 };
 const GREY = "#CACDC4";
 
@@ -127,7 +127,7 @@ const Face: React.FC<{ expression: string; t: number; seed: number; talking: boo
   );
 };
 
-/** Ib's curls: a ring of outlined circles over the top of the head, with the inner outlines hidden. */
+/** Sam's curls: a ring of outlined circles over the top of the head, with the inner outlines hidden. */
 const Curls: React.FC<{ color: string }> = ({ color }) => {
   const pts = Array.from({ length: 9 }, (_, i) => {
     const a = ((196 + i * 18.5) * Math.PI) / 180;
@@ -146,9 +146,9 @@ const Curls: React.FC<{ color: string }> = ({ color }) => {
 export const Character: React.FC<{
   name: string; action?: Action; age?: number; t: number; facing?: number; cup?: string; talking?: boolean;
 }> = ({ name, action = "idle", age = 0, t, facing = 1, cup = "coffee", talking }) => {
-  const isIb = name === "Ib";
-  const look = LOOKS[name] ?? LOOKS.Bob;
-  const seed = isIb ? 23 : 7;
+  const isSam = name === "Sam";
+  const look = LOOKS[name] ?? LOOKS.Max;
+  const seed = isSam ? 23 : 7;
   const act: Action = (ACTIONS as readonly string[]).includes(action) ? action : "idle";
   const p = pose(act, t, seed);
   const expression = EXPR[act];
@@ -157,9 +157,9 @@ export const Character: React.FC<{
   const jitter = p.shake ? Math.sin(t * 60) * p.shake : 0;
   const back = armGeom(-72, -312, p.arms[0], p.arms[1], -1);
   const front = armGeom(72, -312, p.arms[2], p.arms[3], 1);
-  const beard = isIb ? clamp(age * 1.15) : 0;
+  const beard = isSam ? clamp(age * 1.15) : 0;
   const wrinkles = clamp((age - 0.55) * 2.2);
-  const recede = isIb ? 0 : age * 14;
+  const recede = isSam ? 0 : age * 14;
 
   // things in the hands, drawn upright at the hand and covered by the hand
   const held = (side: "back" | "front"): React.ReactNode => {
@@ -188,7 +188,7 @@ export const Character: React.FC<{
             <g key={i} transform={`rotate(${a}, ${x}, -150)`}>
               <rect x={x - 24} y={-160} width={48} height={150} rx={18} fill={look.legs} {...O} />
               <path d={`M ${x - 28} -16 L ${x + 34} -16 Q ${x + 42} 4 ${x + 26} 6 L ${x - 28} 6 Z`} fill={look.shoes} {...O} />
-              {isIb ? <path d={`M ${x - 28} -2 L ${x + 36} -2`} stroke={C.ink} strokeWidth={4} /> : null}
+              {isSam ? <path d={`M ${x - 28} -2 L ${x + 36} -2`} stroke={C.ink} strokeWidth={4} /> : null}
             </g>
           ))}
           <g transform={`rotate(${p.lean}, 0, -150)`}>
@@ -197,9 +197,9 @@ export const Character: React.FC<{
             <Hand x={back.hx} y={back.hy} skin={skin} />
             {p.frontBehind ? <><Arm pts={front.pts} color={look.top} /><Hand x={front.hx} y={front.hy} skin={skin} /></> : null}
             {/* body */}
-            {isIb ? <path d="M -70 -332 Q -40 -370 0 -360 Q 40 -370 70 -332 Z" fill={mix(look.top, C.ink, 0.2)} {...O} /> : null}
+            {isSam ? <path d="M -70 -332 Q -40 -370 0 -360 Q 40 -370 70 -332 Z" fill={mix(look.top, C.ink, 0.2)} {...O} /> : null}
             <path d="M -78 -335 Q -94 -240 -86 -150 L 86 -150 Q 94 -240 78 -335 Q 0 -352 -78 -335 Z" fill={look.top} {...O} />
-            {isIb ? (
+            {isSam ? (
               <>
                 <path d="M -50 -230 L 50 -230 L 60 -170 L -60 -170 Z" fill="none" {...O} strokeWidth={5} />
                 <path d="M -16 -338 L -20 -276 M 16 -338 L 20 -276" stroke={C.white} strokeWidth={6} strokeLinecap="round" />
@@ -236,7 +236,7 @@ export const Character: React.FC<{
             <Face expression={expression} t={t} seed={seed} talking={talking ?? act === "phone"} skin={skin} />
             {beard >= 0.55 ? <path d="M -46 -390 Q -24 -406 0 -394 Q 24 -406 46 -390 Q 30 -380 0 -386 Q -30 -380 -46 -390 Z" fill={hair} {...O} strokeWidth={5} /> : null}
             <ellipse cx={4} cy={-405} rx={13} ry={10} fill={skin} stroke={C.ink} strokeWidth={4} />
-            {isIb ? (
+            {isSam ? (
               <>
                 <path d="M -96 -440 L -92 -392 L -78 -398 L -80 -440 Z M 96 -440 L 92 -392 L 78 -398 L 80 -440 Z" fill={hair} />
                 <Curls color={hair} />

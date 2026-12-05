@@ -12,3 +12,4 @@ history/
 models
 video/node_modules
 *.mp4
+youtube_token.json

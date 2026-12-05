@@ -1,4 +1,4 @@
-"""Background music made in code for the music-only formats (and the quiet bed under Bob & Ib's narration).
+"""Background music made in code for the music-only formats (and the quiet bed under Money Twins's narration).
 
 Every track is synthesised here from a seed, so there is no licence to track and nothing for Content ID to match.
 There are several styles (`STYLES`, 16 of them: electro-pop, trap, synthwave, cinematic,

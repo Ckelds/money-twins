@@ -1,4 +1,4 @@
-// Backdrops (1080x1920) for Bob & Ib, in the paper-and-ink style (helpers copied from Odd Footnotes' Places).
+// Backdrops (1080x1920) for Money Twins, in the paper-and-ink style (helpers copied from Odd Footnotes' Places).
 // Layout contract: feet line FLOOR = 1250, the wall meets the floor at WALL = 1150; the friends stand at x 270 and
 // 810, and in a "Meanwhile" split each half shows the middle 540 px of its place (x 270..810), so every place keeps
 // something to look at in its middle. The top 0..560 sits under the age tag and captions, so it stays calm.

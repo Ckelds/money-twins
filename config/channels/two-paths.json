@@ -1,10 +1,10 @@
 {
   "id": "two-paths",
   "format": "two-paths",
-  "channel_name": "Bob & Ib",
+  "channel_name": "Money Twins",
   "show_name": "Two Paths",
   "language": "en",
-  "owner_disclosure": "Produced by Bob & Ib (independent, not a licensed financial adviser). I hold no positions in the funds mentioned.",
+  "owner_disclosure": "Produced by Money Twins (independent, not a licensed financial adviser). I hold no positions in the funds mentioned.",
   "target_seconds": [
     70,
     100
@@ -22,7 +22,8 @@
   },
   "data": {
     "provider": "eodhd",
-    "fixture": "twopaths-demo.json"
+    "fixture": "twopaths-demo.json",
+    "invent_topics": true
   },
   "youtube": {
     "enabled": true,

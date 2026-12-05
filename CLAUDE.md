@@ -1,25 +1,30 @@
-# Bob & Ib (money-twins)
+# Money Twins (money-twins)
 
 A semi-autonomous pipeline for a second YouTube Shorts channel, separate from Market Rewind (shorts-studio).
-Funny but factual personal-finance stories: two cartoon friends, Bob and Ib, start at 25 with the same pay. One
-spends money on a habit every month (takeaway coffee, nights out, a new phone every year, ...), the other puts that
-money into an S&P 500 index fund. Twenty years later we see where each of them stands.
+Funny but factual personal-finance stories: cartoon twin brothers, Max and Sam, start at 25 with the same pay. Then
+they make very different choices in life. One spends money on his choice every month (a downtown apartment, takeaway
+coffee, a new phone every year, ...), the other takes the cheaper path and puts the difference into an S&P 500 index
+fund. Twenty years later we see where each of them stands. American names and US prices.
 
-- Format `two-paths` (`studio/twopaths.py`, composition `TwoPaths`): the habit and its price come from the story bank
-  `config/scenarios.json` and are always said as assumptions. The fund is computed in code from EODHD's split- and
+- Format `two-paths` (`studio/twopaths.py`, composition `TwoPaths`): Claude invents a new topic for every video
+  (`invent_scenario`: it picks the items, prices and how often; code computes the monthly amounts and writes the
+  assumption sentences; a second pass checks the prices are realistic and the topic is kind). Invented topics are kept
+  in `history/two-paths/invented.json` so they are not repeated. The story bank `config/scenarios.json` is the
+  fallback and what `--topic` picks from. Prices are always said as assumptions. The fund is computed in code from EODHD's split- and
   dividend-adjusted SPY prices, bought on the first trading day of every month (dividends reinvested): pot value,
   total put in, total spent, checkpoints every 5 years and the fund's biggest fall along the way.
 - Claude writes a light, funny narration (hook, setup, choices, years, reveal, punchline); code checks every number
   against DATA, and a second Claude pass checks facts, the "assumption" wording and that no joke is mean.
 - Everything on screen is drawn in code in a paper-and-ink cartoon style (the technique comes from our own Odd
-  Footnotes channel; Bob & Ib keeps its own palette): ink outlines, flat fills, a hand-drawn line "boil", paper grain,
-  scenes that slide in like paper sheets, big word-by-word captions. The friends age (hair greys, Ib's beard grows,
+  Footnotes channel; Money Twins keeps its own palette): ink outlines, flat fills, a hand-drawn line "boil", paper grain,
+  scenes that slide in like paper sheets, big word-by-word captions. The twins age (hair greys, Sam's beard grows,
   laugh lines), blink, react at the reveal; counters climb, an age ruler fills, the reveal opens with a "years later"
   card and draws the chart. Voice: Kokoro `bm_fable`.
 - Palette (`video/src/theme.tsx`): ledger-green paper `#EEF1DD`, green-black ink `#1F2B25`, money green `#2E9E6A`
-  (the fund), coral `#EC6A48` (the habit), Bob blue `#3E7BD0`, Ib yellow `#F3B73F`. Fonts: Lilita One + Nunito (OFL).
-- Which friend saves is random per video, so neither is always "the bad one". Scenarios rotate: never-used first,
-  then the one used longest ago (`history/two-paths/used.json`).
+  (the fund), coral `#EC6A48` (the habit), Max blue `#3E7BD0`, Sam yellow `#F3B73F`. Fonts: Lilita One + Nunito (OFL).
+- Which twin saves is random per video, so neither is always "the bad one". Without invented topics
+  (`"invent_topics": false` in the channel config) scenarios rotate: never-used first, then the one used longest ago
+  (`history/two-paths/used.json`).
 
 ## Commands
 
@@ -37,7 +42,7 @@ python -m studio auth youtube                           # once, for this channel
    said as assumptions ("say", "let's assume") on screen, in the narration and in the description.
 2. No investment advice, predictions or promises ("you should", "will grow", "guaranteed", "get rich"). The story
    shows what happened in the past with one hypothetical plan. Not a recommendation of any specific fund.
-3. Bob and Ib are fictional. No real people, brands, logos or copyrighted clips. Jokes stay kind.
+3. Max and Sam are fictional twins. No real people, brands, logos or copyrighted clips. Jokes stay kind.
 4. A human approves every video before it goes public. Automated uploads are private only.
 5. Disclose AI assistance and the synthetic voice (description + `containsSyntheticMedia`).
 6. Never publish a video made from demo/fixture data (`approve` refuses it).
@@ -53,7 +58,7 @@ python -m studio auth youtube                           # once, for this channel
 - `video/`: Remotion project (1080x1920, 30 fps). `src/`:
   - `TwoPaths.tsx`: composition (paper-slide cuts, split "Meanwhile" screens, counters, age ruler, chart, captions).
   - `theme.tsx`: palette, boil/grain filters, ink text, tags. `fonts.ts` + `public/fonts/` (licences included).
-  - `Character.tsx`: Bob and Ib, the 16 actions of `ACTIONS` in `studio/twopaths.py`, ageing.
+  - `Character.tsx`: Max and Sam, the 16 actions of `ACTIONS` in `studio/twopaths.py`, ageing.
   - `Places.tsx`: the 11 places of `SCENES` in `studio/twopaths.py`. `Objects.tsx`: every scenario `icon` plus props.
   - `Sheets.tsx`: contact sheets (`CastSheet`, `PlacesSheet`, `ObjectsSheet`) for checking drawings by eye.
   - The value lists in `studio/twopaths.py` (SCENES, ACTIONS) and the icons in `config/scenarios.json` must match the

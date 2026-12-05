@@ -1,6 +1,6 @@
-// Shared look for Bob & Ib: paper and ink, flat fills, a light hand-drawn "boil" on the lines.
-// The paper-and-ink technique comes from our Odd Footnotes channel; the palette is Bob & Ib's own:
-// pale ledger-green paper, green-black ink, money green for the fund, coral for the habit, Bob blue, Ib yellow.
+// Shared look for Money Twins: paper and ink, flat fills, a light hand-drawn "boil" on the lines.
+// The paper-and-ink technique comes from our Odd Footnotes channel; the palette is Money Twins's own:
+// pale ledger-green paper, green-black ink, money green for the fund, coral for the habit, Max blue, Sam yellow.
 import React from "react";
 import { interpolate, Easing } from "remotion";
 
@@ -16,8 +16,8 @@ export const C = {
   inkSoft: "#4E5E55",
   green: "#2E9E6A", // the fund, saving
   red: "#EC6A48", // the habit, spending (coral)
-  blue: "#3E7BD0", // Bob
-  mustard: "#F3B73F", // Ib
+  blue: "#3E7BD0", // Max
+  mustard: "#F3B73F", // Sam
   teal: "#35A7A0",
   navy: "#24405E",
   sage: "#9CCB94", // banknotes
