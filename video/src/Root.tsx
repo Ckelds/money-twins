@@ -2,6 +2,7 @@ import React from "react";
 import { CalculateMetadataFunction, Composition, Still } from "remotion";
 import type { Action } from "./Character";
 import { ChannelAvatar, ChannelBanner } from "./Branding";
+import { ScenePanels, SceneTogether, ThumbBigNumber, ThumbChart, ThumbVersus } from "./StyleOptions";
 import { CastSheet, ObjectsSheet, PlacesSheet } from "./Sheets";
 import { TwoPaths, type TwoPathsProps } from "./TwoPaths";
 import { LH, LW, Thumbnail, TwinsLong, type TwinsLongProps } from "./TwinsLong";
@@ -91,6 +92,11 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="TwinsLong" component={TwinsLong} durationInFrames={24 * FPS} fps={FPS} width={LW} height={LH}
     defaultProps={longDefaults} calculateMetadata={fromDuration<TwinsLongProps>()} />
   <Still id="Thumbnail" component={Thumbnail} width={1280} height={720} defaultProps={longDefaults} />
+  <Still id="ScenePanels" component={ScenePanels} width={LW} height={LH} defaultProps={longDefaults} />
+  <Still id="SceneTogether" component={SceneTogether} width={LW} height={LH} defaultProps={longDefaults} />
+  <Still id="ThumbBigNumber" component={ThumbBigNumber} width={1280} height={720} defaultProps={longDefaults} />
+  <Still id="ThumbVersus" component={ThumbVersus} width={1280} height={720} defaultProps={longDefaults} />
+  <Still id="ThumbChart" component={ThumbChart} width={1280} height={720} defaultProps={longDefaults} />
   <Still id="CastSheet" component={CastSheet} width={1080} height={1920} defaultProps={{ t: 1 }} />
   <Still id="PlacesSheet" component={PlacesSheet} width={1080} height={1920} defaultProps={{ t: 1.5 }} />
   <Still id="ObjectsSheet" component={ObjectsSheet} width={1080} height={1920} defaultProps={{ t: 1 }} />

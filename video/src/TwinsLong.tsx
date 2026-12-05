@@ -57,24 +57,24 @@ export type TwinsLongProps = {
 
 const SLIDE = 0.35;
 const BANNER = 3.2;
-const TWIN: Record<string, string> = { Max: C.blue, Sam: C.mustard };
+export const TWIN: Record<string, string> = { Max: C.blue, Sam: C.mustard };
 const TONE = { fund: C.green, habit: C.red, neutral: C.navy };
-const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
+export const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
 
-const atAge = (p: TwinsLongProps, age: number, k: "v" | "p" | "s") => {
+export const atAge = (p: TwinsLongProps, age: number, k: "v" | "p" | "s") => {
   const m = Math.round((age - p.startAge) * 12);
   if (m <= 0) return 0;
   return p.series[Math.min(p.series.length - 1, m - 1)][k];
 };
 
 /** The calendar year of the month the twins reach `age` (the data month, so the tag matches the numbers). */
-const yearAt = (p: TwinsLongProps, age: number) => {
+export const yearAt = (p: TwinsLongProps, age: number) => {
   const m = Math.round((age - p.startAge) * 12);
   return m <= 0 ? p.startYear : Number(p.series[Math.min(p.series.length - 1, m - 1)].d.slice(0, 4));
 };
 
 /** Paper with slowly turning rays, 1920x1080. */
-const Rays: React.FC<{ t: number; color: string; cx?: number; cy?: number }> = ({ t, color, cx = LW / 2, cy = LH / 2 }) => (
+export const Rays: React.FC<{ t: number; color: string; cx?: number; cy?: number }> = ({ t, color, cx = LW / 2, cy = LH / 2 }) => (
   <g>
     <rect width={LW} height={LH} fill={color} />
     <g transform={`translate(${cx}, ${cy}) rotate(${t * 5})`}>
@@ -87,7 +87,7 @@ const Rays: React.FC<{ t: number; color: string; cx?: number; cy?: number }> = (
 );
 
 /** A ledger of lines on paper, the backdrop of the chart and ledger beats. */
-const Ledger: React.FC = () => (
+export const Ledger: React.FC = () => (
   <g>
     <rect width={LW} height={LH} fill={C.paper} />
     {Array.from({ length: 20 }, (_, i) => <line key={i} x1={0} x2={LW} y1={i * 56} y2={i * 56} stroke={C.paperShade} strokeWidth={2} opacity={0.55} />)}
@@ -97,7 +97,7 @@ const Ledger: React.FC = () => (
 );
 
 /** One twin in his own half: place, character, name tag. */
-const Half: React.FC<{ name: string; x0: number; place: string; action: Action; ageFrac: number; t: number; i: number }> = (
+export const Half: React.FC<{ name: string; x0: number; place: string; action: Action; ageFrac: number; t: number; i: number }> = (
   { name, x0, place, action, ageFrac, t, i }) => {
   const left = x0 === 0;
   const dx = action === "walk" ? Math.sin(t * 1.3 + (left ? 0 : 2)) * 40 : 0;
@@ -116,7 +116,7 @@ const Half: React.FC<{ name: string; x0: number; place: string; action: Action; 
   );
 };
 
-const NameTag: React.FC<{ name: string; x: number; y: number; s: number; rot: number }> = ({ name, x, y, s, rot }) => (
+export const NameTag: React.FC<{ name: string; x: number; y: number; s: number; rot: number }> = ({ name, x, y, s, rot }) => (
   <g transform={`translate(${x}, ${y}) rotate(${rot}) scale(${s})`}>
     <rect x={-90} y={-34} width={180} height={68} rx={20} fill={C.ink} opacity={0.35} transform="translate(5, 7)" />
     <rect x={-90} y={-34} width={180} height={68} rx={20} fill={C.white} stroke={C.ink} strokeWidth={6} />
@@ -125,7 +125,7 @@ const NameTag: React.FC<{ name: string; x: number; y: number; s: number; rot: nu
 );
 
 /** Money chip in a top corner of a half: what this twin has in the fund, or has spent, at this age. */
-const Chip: React.FC<{ x: number; anchor: "start" | "end"; role: "fund" | "habit"; amount: string; label: string; icon: string; s: number }> = (
+export const Chip: React.FC<{ x: number; anchor: "start" | "end"; role: "fund" | "habit"; amount: string; label: string; icon: string; s: number }> = (
   { x, anchor, role, amount, label, icon, s }) => {
   const w = Math.max(300, amount.length * 34 + 170);
   const x0 = anchor === "start" ? x : x - w;
@@ -179,7 +179,7 @@ const SceneBeat: React.FC<{ p: TwinsLongProps; b: Beat; prevAge: number; i: numb
   );
 };
 
-const AgeTag: React.FC<{ age: number; year: number; s: number }> = ({ age, year, s }) => {
+export const AgeTag: React.FC<{ age: number; year: number; s: number }> = ({ age, year, s }) => {
   const text = `${year} · AGE ${Math.round(age)}`;
   return (
     <g transform={`translate(${LW / 2}, 74) rotate(-1.5) scale(${0.9 + 0.1 * s})`}>
@@ -485,7 +485,7 @@ export const Thumbnail: React.FC<TwinsLongProps> = (p) => {
   );
 };
 
-function wrap(text: string, max: number): string[] {
+export function wrap(text: string, max: number): string[] {
   const lines: string[] = [];
   for (const w of text.split(/\s+/)) {
     const last = lines[lines.length - 1];
