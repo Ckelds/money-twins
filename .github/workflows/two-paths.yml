@@ -84,18 +84,12 @@ jobs:
           path: history/two-paths
           key: history-two-paths-${{ github.run_id }}
 
-      - name: Show the review sheet in the log
-        if: always()
-        run: d=$(ls -td out/*/ 2>/dev/null | head -1); [ -n "$d" ] && cat "${d}REVIEW.md" || true
-
       - name: Keep the output for review
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.pick.outputs.channel }}-${{ github.run_id }}
-          path: |
-            out/*/final.mp4
-            out/*/REVIEW.md
-            out/*/*.json
-            out/*/frames/
+          # The repo is public, so anyone can download artifacts and read logs: keep only the review sheet.
+          # The video is reviewed in YouTube Studio (uploaded private); fund prices (EODHD) are never shared.
+          path: out/*/REVIEW.md
           retention-days: 14

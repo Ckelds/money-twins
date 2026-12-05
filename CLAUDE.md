@@ -60,6 +60,13 @@ python -m studio auth youtube                           # once, for this channel
     arrays exported in `video/src`. Update both when adding a drawing.
 - `.github/workflows/two-paths.yml`: daily run, uploads as private for review.
 
+## Public repository
+
+This repo is public (free GitHub Actions minutes). Never commit or upload as an artifact: API keys or tokens,
+fund price data from EODHD (`out/` and `history/` stay out of git; artifacts hold only `REVIEW.md`), rendered
+videos before the owner approves them, or the owner's personal details. Don't print price series in logs.
+`fixtures/twopaths-demo.json` is synthetic demo data.
+
 ## When changing code
 
 - After changing prompts or checks: `python -m studio run two-paths --demo --no-render` and read `out/<job>/REVIEW.md`.
