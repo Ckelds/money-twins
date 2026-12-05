@@ -141,6 +141,20 @@ export const Chip: React.FC<{ x: number; anchor: "start" | "end"; role: "fund" |
   );
 };
 
+/** Thought bubble with one twin's money, for scenes where both are in the same place. */
+const Bubble: React.FC<{ x: number; saver: boolean; tail: 1 | -1; amount: string; icon: string; s: number; t: number }> = ({ x, saver, tail, amount, icon, s, t }) => (
+  <g transform={`translate(${x}, ${210 + Math.sin(t * 2 + x) * 5}) scale(${s})`}>
+    <circle cx={70 * tail} cy={150} r={12} fill={C.white} stroke={C.ink} strokeWidth={5} />
+    <circle cx={40 * tail} cy={118} r={18} fill={C.white} stroke={C.ink} strokeWidth={5} />
+    <path d="M -190 0 Q -210 -80 -110 -96 Q -60 -140 10 -110 Q 90 -140 150 -90 Q 230 -60 200 10 Q 220 80 130 92 Q 60 120 -10 96 Q -110 120 -160 70 Q -230 50 -190 0 Z"
+      fill={C.white} stroke={C.ink} strokeWidth={7} strokeLinejoin="round" />
+    <g transform="translate(-120, -6)"><Obj kind={saver ? "fund" : icon} size={100} color={saver ? C.green : undefined} /></g>
+    <text x={-50} y={-20} fontSize={26} fontFamily={body} fontWeight={800} fill={C.inkSoft}>{saver ? "in the fund" : "spent so far"}</text>
+    <text x={-54} y={32} fontSize={58} fontFamily={display} fill={saver ? C.green : C.red} stroke={C.ink} strokeWidth={3} paintOrder="stroke"
+      style={{ fontVariantNumeric: "tabular-nums" }}>{amount}</text>
+  </g>
+);
+
 /** The twins side by side; the saver's fund and the spender's spending roll up to this beat's age. */
 const SceneBeat: React.FC<{ p: TwinsLongProps; b: Beat; prevAge: number; i: number; t: number }> = ({ p, b, prevAge, i, t }) => {
   const roll = ease((t - 0.1) / 1.0);
@@ -151,6 +165,29 @@ const SceneBeat: React.FC<{ p: TwinsLongProps; b: Beat; prevAge: number; i: numb
   const val = (k: "v" | "s") => atAge(p, prevAge, k) + (atAge(p, b.age, k) - atAge(p, prevAge, k)) * roll;
   const twins = [{ name: "Max", x0: 0, place: b.maxPlace, action: b.maxAction }, { name: "Sam", x0: LW / 2, place: b.samPlace, action: b.samAction }];
   const showMoney = b.kind !== "cold_open" && b.age > p.startAge;
+  if (b.maxPlace === b.samPlace) {
+    // together: one shared place across the frame, money in thought bubbles
+    return (
+      <g>
+        <g transform={`translate(${LW / 2}, ${LH * 0.55}) scale(${push}) translate(${-LW / 2}, ${-LH * 0.55})`} filter="url(#boil)">
+          <g transform="translate(0, -1180) scale(1.7778)"><Place kind={b.maxPlace} t={t} /></g>
+          {twins.map((tw, k) => {
+            const dx = tw.action === "walk" ? Math.sin(t * 1.3 + k * 2) * 40 : 0;
+            return (
+              <g key={tw.name} transform={`translate(${(k ? 1280 : 640) + dx}, 955) scale(${0.95 + 0.03 * pop(t, 0.05, 0.4)})`}>
+                <Character name={tw.name} action={tw.action} age={ageFrac} t={t + k * 1.3} facing={k ? -1 : 1} cup={p.icon === "party" ? "party" : "coffee"} />
+              </g>
+            );
+          })}
+        </g>
+        {showMoney ? twins.map((tw, k) => {
+          const saver = tw.name === p.saver;
+          return <Bubble key={tw.name} x={k ? 1520 : 400} tail={k ? -1 : 1} saver={saver} amount={usd(val(saver ? "v" : "s"))} icon={p.icon} s={pop(t, 0.2 + k * 0.15, 0.4)} t={t} />;
+        }) : twins.map((tw, k) => <NameTag key={tw.name} name={tw.name} x={k ? 1280 : 640} y={430} s={pop(t, 0.15 + k * 0.12, 0.4)} rot={k ? 3 : -3} />)}
+        <AgeTag age={age} year={yearAt(p, age)} s={pop(t, 0, 0.3)} />
+      </g>
+    );
+  }
   return (
     <g>
       <g transform={`translate(${LW / 2}, ${LH * 0.55}) scale(${push}) translate(${-LW / 2}, ${-LH * 0.55})`}>
@@ -348,12 +385,14 @@ const TitleBeat: React.FC<{ p: TwinsLongProps; t: number }> = ({ p, t }) => {
 };
 
 /** Paper banner with the chapter's number and title, at the start of each chapter. */
-const ChapterBanner: React.FC<{ b: Beat; t: number; number: number }> = ({ b, t, number }) => {
+const ChapterBanner: React.FC<{ p: TwinsLongProps; b: Beat; t: number; number: number }> = ({ p, b, t, number }) => {
   if (t > BANNER) return null;
   const inn = ease(t / 0.4), out = ease((t - BANNER + 0.4) / 0.4);
   const y = -200 + 440 * inn - 440 * out;
   const head = b.kind === "ending" ? "THE RESULT" : `CHAPTER ${number}`;
-  const w = Math.max(700, b.chapterTitle.length * 34 + 160);
+  const score = b.age > p.startAge
+    ? `${p.saver}'s fund ${usd(atAge(p, b.age, "v"))} · ${p.spender} spent ${usd(atAge(p, b.age, "s"))}` : "";
+  const w = Math.max(760, b.chapterTitle.length * 34 + 160, score.length * 17 + 120);
   return (
     <g transform={`translate(${LW / 2}, ${y}) rotate(-1.5)`}>
       <rect x={-w / 2 + 8} y={-80} width={w} height={170} rx={26} fill={C.ink} opacity={0.35} />
@@ -361,6 +400,28 @@ const ChapterBanner: React.FC<{ b: Beat; t: number; number: number }> = ({ b, t,
       <rect x={-w / 2 + 20} y={-70} width={w - 40} height={130} rx={18} fill="none" stroke={C.green} strokeWidth={5} strokeDasharray="24 10" />
       <text y={-28} fontSize={34} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.green} letterSpacing={6}>{head}</text>
       <text y={44} fontSize={66} fontFamily={display} textAnchor="middle" fill={C.ink}>{b.chapterTitle}</text>
+      {score ? (
+        <g transform="translate(0, 118)">
+          <rect x={-(score.length * 17 + 60) / 2} y={-30} width={score.length * 17 + 60} height={56} rx={16} fill={C.ink} />
+          <text y={9} fontSize={30} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.white} style={{ fontVariantNumeric: "tabular-nums" }}>{score}</text>
+        </g>
+      ) : null}
+    </g>
+  );
+};
+
+/** Thin age ruler along the bottom edge: 25 to 45, filled up to the current age. */
+const Progress: React.FC<{ p: TwinsLongProps; age: number }> = ({ p, age }) => {
+  const X0 = 60, X1 = LW - 60, y = LH - 10;
+  const px = (a: number) => X0 + ((X1 - X0) * (a - p.startAge)) / (p.endAge - p.startAge);
+  return (
+    <g>
+      <line x1={X0} x2={X1} y1={y} y2={y} stroke={C.ink} strokeWidth={12} strokeLinecap="round" opacity={0.55} />
+      <line x1={X0} x2={px(age)} y1={y} y2={y} stroke={C.green} strokeWidth={8} strokeLinecap="round" />
+      {Array.from({ length: (p.endAge - p.startAge) / 5 + 1 }, (_, k) => (
+        <circle key={k} cx={px(p.startAge + k * 5)} cy={y} r={5} fill={C.white} stroke={C.ink} strokeWidth={2} />
+      ))}
+      <circle cx={px(age)} cy={y} r={10} fill={C.mustard} stroke={C.ink} strokeWidth={4} />
     </g>
   );
 };
@@ -423,7 +484,10 @@ export const TwinsLong: React.FC<TwinsLongProps> = (p) => {
           );
         })}
         {chapterStart && chapterStart.kind !== "cold_open" && chapterStart.kind !== "title" ? (
-          <ChapterBanner b={chapterStart} t={time - chapterStart.start} number={chapterNumber(chapterStart)} />
+          <ChapterBanner p={p} b={chapterStart} t={time - chapterStart.start} number={chapterNumber(chapterStart)} />
+        ) : null}
+        {segs[si].kind !== "title" && segs[si].kind !== "cold_open" ? (
+          <Progress p={p} age={prevAge(si) + (segs[si].age - prevAge(si)) * ease((time - segs[si].start - 0.1) / 1.0)} />
         ) : null}
         <text x={34} y={LH - 40} fontSize={22} fontFamily={body} fontWeight={800} fill={C.white} opacity={0.85} stroke={C.ink} strokeWidth={5} paintOrder="stroke">
           {p.channelName.toUpperCase()}</text>
@@ -437,50 +501,6 @@ export const TwinsLong: React.FC<TwinsLongProps> = (p) => {
             padding: "10px 50px", borderRadius: 24 }}>DEMO DATA</div>
         </AbsoluteFill>
       ) : null}
-    </AbsoluteFill>
-  );
-};
-
-/** YouTube thumbnail, 1280x720: the twins split, the topic in a few words, the two results. */
-export const Thumbnail: React.FC<TwinsLongProps> = (p) => {
-  const spenderLeft = p.spender === "Max";
-  const habit = p.habitScene ?? "cafe";
-  const places = { Max: spenderLeft ? habit : "park", Sam: spenderLeft ? "park" : habit };
-  const lines = wrap(p.thumbText.toUpperCase(), 14);
-  const chip = (x: number, color: string, label: string, value: string) => (
-    <g transform={`translate(${x}, 600) rotate(${x < 640 ? -3 : 3})`}>
-      <rect x={-250} y={-70} width={500} height={140} rx={26} fill={C.ink} opacity={0.4} transform="translate(8, 10)" />
-      <rect x={-250} y={-70} width={500} height={140} rx={26} fill={C.white} stroke={C.ink} strokeWidth={8} />
-      <text y={-22} fontSize={30} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.inkSoft}>{label}</text>
-      <text y={50} fontSize={78} fontFamily={display} textAnchor="middle" fill={color} stroke={C.ink} strokeWidth={4} paintOrder="stroke">{value}</text>
-    </g>
-  );
-  return (
-    <AbsoluteFill style={{ background: C.ink }}>
-      <svg width={1280} height={720}>
-        <Defs frame={0} />
-        <g transform="scale(0.6667)">
-          <g filter="url(#boil)">
-            {(["Max", "Sam"] as const).map((name, k) => (
-              <g key={name}>
-                <defs><clipPath id={`tc${k}`}><rect x={k * 960} y={0} width={960} height={1080} /></clipPath></defs>
-                <g clipPath={`url(#tc${k})`}><g transform={`translate(${k * 960 - 60}, -330)`}>
-                  <Place kind={places[name]} t={1} />
-                  <g transform={`translate(540, ${FLOOR}) scale(1.15)`}>
-                    <Character name={name} action={name === p.saver ? "cheer" : "shock"} age={1} t={0.4} facing={k ? -1 : 1} cup={p.icon === "party" ? "party" : "coffee"} />
-                  </g>
-                </g></g>
-              </g>
-            ))}
-            <path d={`M 960 -20 ${Array.from({ length: 24 }, (_, k) => `L ${960 + (k % 2 ? 10 : -10)} ${k * 48}`).join(" ")} L 960 1100`} fill="none" stroke={C.ink} strokeWidth={26} />
-            <path d={`M 960 -20 ${Array.from({ length: 24 }, (_, k) => `L ${960 + (k % 2 ? 10 : -10)} ${k * 48}`).join(" ")} L 960 1100`} fill="none" stroke={C.white} strokeWidth={12} />
-          </g>
-        </g>
-        {lines.map((l, k) => <InkText key={k} x={640} y={118 + k * 104} size={108} fill={k === lines.length - 1 ? C.mustard : C.white} stroke={18}>{l}</InkText>)}
-        {chip(spenderLeft ? 330 : 950, C.red, `${p.spender} spent`, p.final.spent)}
-        {chip(spenderLeft ? 950 : 330, C.green, `${p.saver}'s fund`, p.final.value)}
-        {p.isDemo ? <text x={640} y={400} fontSize={90} fontFamily={display} textAnchor="middle" fill="rgba(236,106,72,0.5)">DEMO</text> : null}
-      </svg>
     </AbsoluteFill>
   );
 };

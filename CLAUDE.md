@@ -13,8 +13,12 @@ fund. Twenty years later we see where each of them stands. American names and US
   (`cards`) put those on screen. Writing: an outline (cold open max ~20 s, 4-9 chapters, ending with a callback;
   Claude picks the length from the material, ~140 words a minute), chapters written in parallel as beats (one
   picture per 6-10 s: `scene` split screen with Max left and Sam right, `chart`, `ledger`, `card`), then only the
-  chapters with problems are rewritten. Description gets chapter timestamps; `Thumbnail` (1280x720) is uploaded too
-  (needs a phone-verified channel). Small subtitles are burned in.
+  chapters with problems are rewritten. Twins in the same place are shown together in one wide place (money in
+  thought bubbles); in different places the screen splits. 2-3 "mirror moments" (same action at a turning point);
+  each chapter banner shows the score; a thin age ruler runs along the bottom. Description gets chapter timestamps.
+  Thumbnails (`video/src/Thumbnails.tsx`, 1280x720): `Thumbnail` (the chart) is uploaded with the video (needs a
+  phone-verified channel); `ThumbBigNumber` and `ThumbVersus` are rendered next to it for YouTube Studio's
+  "Test & compare". Small subtitles are burned in.
 - Old Shorts format `two-paths` (`studio/twopaths.py`, composition `TwoPaths`, channel `two-paths`, no longer
   scheduled). Topics for both formats: Claude invents a new topic for every video
   (`invent_scenario`: it picks the items, prices and how often; code computes the monthly amounts and writes the
@@ -66,7 +70,7 @@ python -m studio auth youtube                           # once, for this channel
 - `config/channels/two-paths.json`, `config/scenarios.json` (add stories here: id, icon, labels, monthly amounts,
   assumptions).
 - `video/`: Remotion project (1080x1920, 30 fps). `src/`:
-  - `TwinsLong.tsx`: the long 16:9 composition and `Thumbnail`. `Branding.tsx`: channel avatar and banner.
+  - `TwinsLong.tsx`: the long 16:9 composition. `Thumbnails.tsx`: the thumbnails. `Branding.tsx`: channel avatar and banner.
   - `TwoPaths.tsx`: the old Shorts composition (paper-slide cuts, split "Meanwhile" screens, counters, age ruler, chart, captions).
   - `theme.tsx`: palette, boil/grain filters, ink text, tags. `fonts.ts` + `public/fonts/` (licences included).
   - `Character.tsx`: Max and Sam, the 16 actions of `ACTIONS` in `studio/twopaths.py`, ageing.

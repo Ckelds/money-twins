@@ -110,6 +110,8 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
         video = rd.render(job_dir, props, job_id, fmt.COMPOSITION)
         if getattr(fmt, "THUMBNAIL", None):
             rd.still(job_dir, props, fmt.THUMBNAIL, job_dir / "thumbnail.png")
+            for comp, name in getattr(fmt, "EXTRA_THUMBNAILS", {}).items():
+                rd.still(job_dir, props, comp, job_dir / name)
         print("6/6 quality checks ...")
         qc_problems = rd.qc(video, job_dir, target, getattr(fmt, "SIZE", (1080, 1920)))
         status["qc"] = qc_problems

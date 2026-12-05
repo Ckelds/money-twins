@@ -27,6 +27,7 @@ from .tts import caption_groups
 
 COMPOSITION = "TwinsLong"
 THUMBNAIL = "Thumbnail"
+EXTRA_THUMBNAILS = {"ThumbBigNumber": "thumbnail-b.png", "ThumbVersus": "thumbnail-c.png"}  # for "Test & compare"
 SIZE = (1920, 1080)
 NAMES = tp.NAMES
 START_AGE, YEARS = tp.START_AGE, tp.YEARS
@@ -252,7 +253,10 @@ OUTLINE_SYSTEM = BASE + """
 YOUR JOB NOW: plan the video.
 - minutes: pick 5 to 20 from how much good material DATA really has. A thin story gets 5-7 minutes; never stretch. Narration runs about 140 words a minute, so the chapters' words must add up to about minutes x 140.
 - chapters: first a cold_open (age_from = age_to = 25 is not required; it can flash forward), max 45 words: start with the strongest fact or image, no greeting, the hook lands in the first sentence. Then 4 to 9 chapters in age order covering 25 to 45, then one ending (age 45) with the reveal (fund value, put in, spent) and a callback to the cold open.
-- Each chapter: its own opening hook, real material from DATA (by_age rows, the fall, calendar years, what_if versions, card_keys), and it ends with an open question that pulls into the next one. Vary how chapters are built: not every chapter is "a year passes, here is the number".
+- Each chapter: its own opening hook, real material from DATA (by_age rows, the fall, calendar years, what_if versions, card_keys), and an ending that pulls into the next one.
+- No template feel (YouTube does not pay for repetitive, mass-produced videos): build the chapters differently. One can be a what-if game, one a flash-forward, one a single day in each twin's life, one a race against the clock of the fall. Endings vary too: an open question at most twice in the whole video; otherwise a twist, a reveal of a number, a cut to the other twin, a line of dialogue.
+- Plan 2 or 3 mirror moments at real turning points (the fall, a big year, the reveal): both twins doing exactly the same thing at the same moment, twins being twins. Write them into those chapters' plans.
+- Plan when the twins are together (birthdays, family dinners, helping each other move) and when they are apart; the picture changes with it.
 - title: max 70 characters, curious and specific. thumbnail_text: 2-4 words. description: 3-5 plain sentences that say the result and that the prices are assumptions. tags: 6-10 plain words.
 - Vary against RECENT TITLES."""
 
@@ -265,9 +269,12 @@ YOUR JOB NOW: write one chapter of the planned video as beats. A beat is one pic
   - "chart": the fund and the spending drawn up to this beat's age. Use it when the narration talks about how the money grew or fell.
   - "ledger": the two twins' totals at this beat's age (the by_age row). Only for an age that has a by_age row.
   - "card": one big number from card_keys; set card to its key. The narration must say that number.
+  Same place for both twins = they are together, shown side by side in one shared place (birthdays, family dinners, a walk); different places = a split screen of two lives. Use both, following the story.
+  A mirror moment (if the plan has one): a scene beat where both twins have the same action; say it in the narration.
   Set card to "none" unless visual is "card". Fill the place and action fields for every beat (they are ignored for non-scene beats).
 - age: the twins' age in that beat; rising through the chapter, within the chapter's ages. A money number in a scene or ledger beat must be from the by_age row for that age (or a card key, or the fall).
 - Mix the visuals: mostly scenes, a chart, ledger or card every few beats; never three of the same non-scene visual in a row. Change places or actions from one scene beat to the next.
+- Do not reuse a joke line or a sentence pattern from earlier in the plan; no "At N, X's fund is $Y" line in every chapter.
 - Hit the chapter's planned words within about 15 percent. Start with the chapter's opening hook; end with its open question (the ending: the callback)."""
 
 
