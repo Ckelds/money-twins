@@ -64,6 +64,9 @@ export type TwinsLongProps = {
     back_to_peak_label?: string; months_from_bottom_to_peak?: number } | null;
   footer: string;
   envelope?: string;
+  /** inside a vertical Short: no subtitles, chapter tag, end card, ruler or watermark here (TwinsShort draws its own) */
+  short?: boolean;
+  topText?: string;
 };
 
 export const TWIN: Record<string, string> = { Max: C.blue, Sam: C.mustard };
@@ -1012,15 +1015,15 @@ export const TwinsLong: React.FC<TwinsLongProps> = (p) => {
             </Transition>
           );
         })}
-        {activeCh ? <ChapterTag ch={activeCh} n={chapterNo(activeCh)} p={p}
+        {activeCh && !p.short ? <ChapterTag ch={activeCh} n={chapterNo(activeCh)} p={p}
           k={time < activeCh.start + 4 ? (time - activeCh.start + 0.1) / 0.5 : (activeCh.start + 4.5 - time) / 0.5} /> : null}
-        {time > lastEnd + 0.1 ? <rect width={LW} height={LH} fill={C.ink} opacity={0.4 * clamp((time - lastEnd) / 0.6)} /> : null}
-        {time > lastEnd + 0.1 ? <EndCard k={(time - lastEnd - 0.1) / 0.6} p={p} /> : null}
-        {cur.type !== "title" ? <AgeRuler age={cur.age} /> : null}
+        {time > lastEnd + 0.1 && !p.short ? <rect width={LW} height={LH} fill={C.ink} opacity={0.4 * clamp((time - lastEnd) / 0.6)} /> : null}
+        {time > lastEnd + 0.1 && !p.short ? <EndCard k={(time - lastEnd - 0.1) / 0.6} p={p} /> : null}
+        {cur.type !== "title" && !p.short ? <AgeRuler age={cur.age} /> : null}
         <rect width={LW} height={LH} fill="url(#vignette)" opacity={0.6} />
       </svg>
-      <Subtitles groups={p.captions} time={time} />
-      {p.isDemo ? (
+      {!p.short ? <Subtitles groups={p.captions} time={time} /> : null}
+      {p.isDemo && !p.short ? (
         <div style={{ position: "absolute", right: 30, top: 34, fontFamily: display, fontSize: 30, color: C.white, background: "rgba(236,106,72,0.85)",
           padding: "4px 16px", borderRadius: 10, rotate: "3deg" }}>DEMO DATA · NOT FOR PUBLISHING</div>
       ) : null}

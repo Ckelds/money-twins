@@ -10,7 +10,7 @@ from . import tts
 from .config import OUT_DIR, read_json, write_json
 from .llm import LLMError
 
-FORMATS = {"two-paths": "twopaths", "twins-long": "twinslong"}  # config "format" -> module in studio/
+FORMATS = {"two-paths": "twopaths", "twins-long": "twinslong", "twins-short": "twinsshort"}  # config "format" -> module in studio/
 
 
 def get_format(name: str):

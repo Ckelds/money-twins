@@ -7,6 +7,7 @@ import { CastSheet, FamilySheet, ObjectsSheet, PlacesSheet } from "./Sheets";
 import { CharTest } from "./CharTest";
 import { TwoPaths, type TwoPathsProps } from "./TwoPaths";
 import { LH, LW, TwinsLong, type TwinsLongProps } from "./TwinsLong";
+import { TwinsShort } from "./TwinsShort";
 
 const FPS = 30;
 
@@ -92,6 +93,8 @@ export const RemotionRoot: React.FC = () => (
     calculateMetadata={fromDuration<TwoPathsProps>()}
   />
   <Composition id="CharTest" component={CharTest} durationInFrames={22 * FPS} fps={FPS} width={1920} height={1080} />
+  <Composition id="TwinsShort" component={TwinsShort} durationInFrames={20 * FPS} fps={FPS} width={1080} height={1920}
+    defaultProps={{ ...longDefaults, short: true, topText: "Coffee or the fund?" }} calculateMetadata={fromDuration<TwinsLongProps>()} />
   <Composition id="TwinsLong" component={TwinsLong} durationInFrames={24 * FPS} fps={FPS} width={LW} height={LH}
     defaultProps={longDefaults} calculateMetadata={fromDuration<TwinsLongProps>()} />
   <Still id="Thumbnail" component={Thumbnail} width={1280} height={720} defaultProps={longDefaults} />
