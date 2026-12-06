@@ -145,12 +145,21 @@ const Curls: React.FC<{ color: string }> = ({ color }) => {
 
 export const Character: React.FC<{
   name: string; action?: Action; age?: number; t: number; facing?: number; cup?: string; talking?: boolean;
-}> = ({ name, action = "idle", age = 0, t, facing = 1, cup = "coffee", talking }) => {
+  /** Pose the twin is coming from, and how far (0..1) he has moved into `action`: smooth changes of pose. */
+  from?: Action; blend?: number;
+}> = ({ name, action = "idle", age = 0, t, facing = 1, cup = "coffee", talking, from, blend = 1 }) => {
   const isSam = name === "Sam";
   const look = LOOKS[name] ?? LOOKS.Max;
   const seed = isSam ? 23 : 7;
-  const act: Action = (ACTIONS as readonly string[]).includes(action) ? action : "idle";
-  const p = pose(act, t, seed);
+  const valid = (a?: string): Action => ((ACTIONS as readonly string[]).includes(a ?? "") ? a : "idle") as Action;
+  const k = from ? clamp(blend) : 1;
+  const act: Action = k < 0.5 ? valid(from) : valid(action);
+  const p1 = pose(valid(action), t, seed);
+  const p0 = from ? pose(valid(from), t, seed) : p1;
+  const lerp = (a: number, b: number) => a + (b - a) * k;
+  const p: Pose = { arms: p1.arms.map((v, i) => lerp(p0.arms[i], v)) as Pose["arms"], lean: lerp(p0.lean, p1.lean),
+    bob: lerp(p0.bob, p1.bob), legs: lerp(p0.legs, p1.legs), shake: lerp(p0.shake, p1.shake),
+    frontBehind: (k < 0.5 ? p0 : p1).frontBehind };
   const expression = EXPR[act];
   const hair = mix(look.hair, GREY, clamp(age * 0.85));
   const skin = look.skin;

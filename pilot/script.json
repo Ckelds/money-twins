@@ -1,0 +1,129 @@
+{
+ "_comment": "Pilot for the new long-video style: cold open + chapter 1 of the business-class story, on DEMO prices. Each shot is one narration segment; cues name a word in it (first match) whose spoken time drives an event in the shot.",
+ "title": "Left Turn, Right Turn",
+ "shots": [
+  {
+   "type": "fork",
+   "age": 0,
+   "transition": "cut",
+   "text": "Same gate, same flight, same face. Then Max turns left, into business class. Sam turns right, into economy.",
+   "cues": {
+    "left": "left,",
+    "right": "right,"
+   },
+   "pause": 0.4
+  },
+  {
+   "type": "bignumber",
+   "age": 1,
+   "transition": "whip",
+   "text": "Twenty years later, one twin has a fund worth $210,569. The other has some very nice memories.",
+   "cues": {
+    "number": "$210,569.",
+    "memories": "memories."
+   },
+   "pause": 0.7
+  },
+  {
+   "type": "title",
+   "age": 0,
+   "transition": "iris",
+   "text": "Rewind. This is Money Twins.",
+   "cues": {
+    "rewind": "Rewind.",
+    "stamp": "Money"
+   },
+   "pause": 0.5
+  },
+  {
+   "type": "pricetag",
+   "age": 0,
+   "transition": "paper",
+   "text": "Let's say business class costs Max about $250 a month more than economy. He pays it, happily.",
+   "cues": {
+    "say": "say",
+    "tag": "$250",
+    "happy": "happily."
+   },
+   "pause": 0.3
+  },
+  {
+   "type": "jar",
+   "age": 0,
+   "transition": "whip",
+   "text": "Sam flies economy and puts that same $250 into an S&P 500 index fund, every month, starting January 2007.",
+   "cues": {
+    "coin": "$250",
+    "every": "every",
+    "start": "January"
+   },
+   "pause": 0.3
+  },
+  {
+   "type": "race",
+   "age": 0.05,
+   "transition": "cut",
+   "upto": "2007-12",
+   "text": "By December 2007, Max has spent $3,000 on legroom. Sam has put in $3,000, and his fund shows $3,462.",
+   "cues": {
+    "spent": "$3,000",
+    "putin": "in",
+    "fund": "$3,462."
+   },
+   "pause": 0.5
+  },
+  {
+   "type": "react",
+   "age": 0.05,
+   "transition": "cut",
+   "text": "Basically a tie. Max calls it a win, and raises a glass. Sam's fund can't pour champagne.",
+   "cues": {
+    "win": "win,",
+    "sam": "Sam's",
+    "pour": "champagne."
+   },
+   "pause": 0.4
+  },
+  {
+   "type": "chart",
+   "age": 0.1,
+   "transition": "paper",
+   "from": "2007-01",
+   "to": "2009-05",
+   "text": "Then the fund starts to fall. From January 2008 to May 2009, it drops 60% from the top.",
+   "cues": {
+    "fall": "fall.",
+    "top": "January",
+    "bottom": "May",
+    "drop": "60%"
+   },
+   "pause": 0.6
+  },
+  {
+   "type": "mirror",
+   "age": 0.1,
+   "transition": "whip",
+   "text": "Max, on a beach, reads the news. Sam, at his desk, reads the same news. Same face.",
+   "cues": {
+    "max": "Max,",
+    "sam": "Sam,",
+    "face": "face."
+   },
+   "pause": 0.6
+  },
+  {
+   "type": "cliff",
+   "age": 0.1,
+   "transition": "cut",
+   "at": "2009-02",
+   "text": "February 2009. Sam has put in $6,500, and the fund shows $3,699. Does he keep going, $250 at a time, all the way down?",
+   "cues": {
+    "putin": "$6,500,",
+    "shows": "$3,699.",
+    "coin": "$250",
+    "down": "down?"
+   },
+   "pause": 0
+  }
+ ]
+}

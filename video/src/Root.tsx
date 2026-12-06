@@ -6,6 +6,7 @@ import { ThumbBigNumber, ThumbVersus, Thumbnail } from "./Thumbnails";
 import { CastSheet, ObjectsSheet, PlacesSheet } from "./Sheets";
 import { TwoPaths, type TwoPathsProps } from "./TwoPaths";
 import { LH, LW, TwinsLong, type TwinsLongProps } from "./TwinsLong";
+import { Pilot, type PilotProps } from "./Pilot";
 
 const FPS = 30;
 
@@ -89,6 +90,8 @@ export const RemotionRoot: React.FC = () => (
     defaultProps={defaults}
     calculateMetadata={fromDuration<TwoPathsProps>()}
   />
+  <Composition id="Pilot" component={Pilot} durationInFrames={80 * FPS} fps={FPS} width={LW} height={LH}
+      defaultProps={{ shots: [], series: [], prices: [], captions: [] } as unknown as PilotProps} calculateMetadata={fromDuration<PilotProps>()} />
   <Composition id="TwinsLong" component={TwinsLong} durationInFrames={24 * FPS} fps={FPS} width={LW} height={LH}
     defaultProps={longDefaults} calculateMetadata={fromDuration<TwinsLongProps>()} />
   <Still id="Thumbnail" component={Thumbnail} width={1280} height={720} defaultProps={longDefaults} />
