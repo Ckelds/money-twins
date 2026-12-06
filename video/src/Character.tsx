@@ -315,13 +315,13 @@ export const Character: React.FC<{
   const open = props.mouth !== undefined ? clamp(props.mouth * 1.15)
     : props.talking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 9.5 + seed)) * Math.abs(Math.sin(t * 4.1))
       : act === "laugh" ? 0.4 + 0.4 * Math.abs(Math.sin(t * 11 + seed)) : 0;
-  const hair = mix(look.hair, GREY, clamp(age * 0.85));
+  const hair = mix(look.hair, GREY, clamp((age - 0.25) * 0.75)); // first grey around 30, salt-and-pepper at 45
   const skin = look.skin;
   const jitter = p.shake ? Math.sin(t * 60) * p.shake : 0;
   const shoulderLift = p.lift * 10;
   const back = limb(-64, SHOULDER_Y - shoulderLift, p.arms[0], p.arms[1], -1, 74, 70);
   const front = limb(64, SHOULDER_Y - shoulderLift, p.arms[2], p.arms[3], 1, 74, 70);
-  const beard = isSam ? clamp(age * 1.15) : 0;
+  const beard = isSam ? clamp(age * 1.0) : 0; // grows a little every year, never a long grey beard
   const wrinkles = clamp((age - 0.55) * 2.2);
   const recede = isSam ? 0 : age * 14;
   const breatheScale = 1 + idle(seed, t).breathe;
@@ -385,11 +385,11 @@ export const Character: React.FC<{
                 <circle cx={-HEAD_R + 2 + lookX * 14} cy={8} r={22} fill={skin} {...O} />
                 <circle cx={HEAD_R - 2 + lookX * 14} cy={8} r={22} fill={skin} {...O} />
                 <circle cx={0} cy={0} r={HEAD_R} fill={skin} {...O} />
-                {beard > 0 && beard < 0.3 ? (
+                {beard > 0 && beard < 0.22 ? (
                   <path d="M -100 4 Q -104 96 0 102 Q 104 96 100 4 Q 80 66 0 70 Q -80 66 -100 4 Z" fill={hair} opacity={0.12 + beard} />
                 ) : null}
-                {beard >= 0.3 ? (
-                  <path d={`M -106 -2 Q -112 ${96 + 44 * beard} 0 ${100 + 44 * beard} Q 112 ${96 + 44 * beard} 106 -2 Q 82 62 ${lookX * 20} 66 Q -82 62 -106 -2 Z`} fill={hair} {...O} />
+                {beard >= 0.22 ? (
+                  <path d={`M -106 -2 Q -112 ${86 + 22 * beard} 0 ${90 + 22 * beard} Q 112 ${86 + 22 * beard} 106 -2 Q 82 62 ${lookX * 20} 66 Q -82 62 -106 -2 Z`} fill={hair} {...O} />
                 ) : null}
                 <Face expression={expression} t={t} open={open} lid={lid} skin={skin} look={lookX} lookY={lk.y} isSam={isSam} wrinkles={wrinkles} />
                 {beard >= 0.55 ? <path d={`M ${-46 + lookX * 20} 36 Q ${-22 + lookX * 20} 20 ${lookX * 20} 32 Q ${24 + lookX * 20} 20 ${48 + lookX * 20} 36 Q ${30 + lookX * 20} 46 ${lookX * 20} 40 Q ${-30 + lookX * 20} 46 ${-46 + lookX * 20} 36 Z`} fill={hair} {...O} strokeWidth={5} /> : null}

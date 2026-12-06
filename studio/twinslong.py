@@ -247,6 +247,12 @@ def cards(snap: dict) -> dict:
         c["whatif_sold_at_bottom"] = {"label": f"if {s} had sold at the bottom", "value": w["saver_sold_everything_at_the_bottom"]["money_at_45_kept_as_cash"], "tone": "habit", "icon": "bill"}
     if "saver_paused_during_the_fall" in w:
         c["whatif_paused_in_fall"] = {"label": f"if {s} had paused during the fall", "value": w["saver_paused_during_the_fall"]["money_at_45"], "tone": "neutral", "icon": "piggy"}
+    notes = {"whatif_started_at_30": w["saver_started_at_30"]["put_in"], "whatif_spender_switched_at_35": w["spender_started_investing_at_35"]["put_in"],
+             "whatif_sold_at_bottom": w.get("saver_sold_everything_at_the_bottom", {}).get("put_in"),
+             "whatif_paused_in_fall": w.get("saver_paused_during_the_fall", {}).get("put_in")}
+    for key, put in notes.items():  # what went in, under a what-if's result, so "less than he put in" can be seen
+        if key in c and put:
+            c[key]["note"] = f"{put} put in"
     u = snap.get("habit_units_in_20_years")
     if u:
         item = re.sub(r"^(a|an|the)\s+", "", u["item"])

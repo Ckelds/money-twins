@@ -18,7 +18,7 @@ export const LH = 1080;
 
 type Word = { text: string; start: number; end: number };
 type Point = { d: string; v: number; p: number; s: number };
-type Card = { label: string; value: string; tone: "fund" | "habit" | "neutral"; icon: string };
+type Card = { label: string; value: string; tone: "fund" | "habit" | "neutral"; icon: string; note?: string };
 export type Shot = {
   type: string; start: number; end: number; chapter: number; chapterKind: string; first: boolean; transition: string;
   age: number; fromAge: number; twin: string; place: string; action: Action; react: Action; place2: string;
@@ -59,7 +59,8 @@ export type TwinsLongProps = {
   whatIfs: Record<string, number[]>;
   cards: Record<string, Card>;
   final: { value: string; putIn: string; spent: string; valueNum: number; spentNum: number };
-  fall: { fund_fall_pct: number; from: string; to: string; from_label: string; to_label: string; age: number } | null;
+  fall: { fund_fall_pct: number; from: string; to: string; from_label: string; to_label: string; age: number;
+    back_to_peak_label?: string; months_from_bottom_to_peak?: number } | null;
   footer: string;
   envelope?: string;
 };
@@ -236,10 +237,13 @@ const Coin: React.FC<{ x: number; y: number; r?: number; rot?: number }> = ({ x,
   </g>
 );
 
-/** A place from Places.tsx (drawn 1080x1920) blown up to fill the wide frame; floor at `floorY`. */
-const WidePlace: React.FC<{ kind: string; t: number; s?: number; floorY?: number; cx?: number }> = ({ kind, t, s = 1.8, floorY = 1250, cx = LW / 2 }) => (
-  <g transform={`translate(${cx - 540 * s}, ${floorY - 1250 * s}) scale(${s})`}><Place kind={kind} t={t} /></g>
-);
+/** A place from Places.tsx (drawn 1080x1920) blown up to fill the wide frame; floor at `floorY`. Never narrower than
+ *  the frame plus the camera's pan and shake margin, so no edge of the drawing ever shows. */
+const WidePlace: React.FC<{ kind: string; t: number; s?: number; floorY?: number; cx?: number; cover?: number }> = (
+  { kind, t, s = 1.8, floorY = 1250, cx = LW / 2, cover = LW + 360 }) => {
+  const k = Math.max(s, cover / 1080);
+  return <g transform={`translate(${cx - 540 * k}, ${floorY - 1250 * k}) scale(${k})`}><Place kind={kind} t={t} /></g>;
+};
 
 /** Arrow sign on a post (the fork). */
 const ArrowSign: React.FC<{ x: number; y: number; dir: 1 | -1; text: string; fill: string; wob: number; glow: number }> = ({ x, y, dir, text, fill, wob, glow }) => {
@@ -326,7 +330,7 @@ const PriceTag: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const x = key(t, [[0, 960], [T - 0.2, 960], [T + 0.3, tagX - 60], [H - 0.3, tagX - 60], [H + 0.3, 960]]);
   return (
     <Cam x={x} y={key(t, [[0, 540], [T + 0.3, 480], [H + 0.3, 540]])} z={z} t={t} shakeAt={[T + 0.1]}>
-      <WidePlace kind={s.place || p.habitScene || "street"} t={t} s={1.5} floorY={1180} />
+      <WidePlace kind={s.place || p.habitScene || "street"} t={t} s={2.1} floorY={1180} />
       <rect x={-1000} y={-1000} width={4000} height={3000} fill={C.paper} opacity={0.25} />
       <Twin name={p.spender} x={twinX} y={1000} t={t} age={s.age} action={s.react} from={s.action} at={H} facing={left ? 1 : -1} cup={cupFor(p)} />
       {t > H ? Array.from({ length: 7 }, (_, i) => {
@@ -416,39 +420,45 @@ const Race: React.FC<SP> = ({ t, cue, s, p, dur }) => {
           <Obj kind={p.icon} size={150} t={t} /></g> : null;
       })}
       {t > S - 0.6 ? <InkText x={spendX} y={890} size={110} fill={C.red} stroke={16}>{usd(row.s * k)}</InkText> : null}
-      <Twin name={p.spender} x={spenderLeft ? 820 : 1100} y={1090} s={0.7} t={t} age={s.age} action="cheer" facing={spenderLeft ? -1 : 1} cup={cupFor(p)} />
+      <Twin name={p.spender} x={spenderLeft ? 830 : 1090} y={1010} s={0.6} t={t} age={s.age} action="cheer" facing={spenderLeft ? -1 : 1} cup={cupFor(p)} />
       <Jar x={fundX} y={790} s={1.3} level={0.45 + 0.2 * ease((t - F) / 1)} t={t} />
       <Sticker x={fundX} y={860} text={`put in ${usd(row.p)}`} t={t} at={I} size={40} fill={C.white} rot={-2} />
       {t > F - 0.1 ? <InkText x={fundX} y={1000} size={110} fill={C.green} stroke={16}>{usd(lerp(row.p, row.v, ease((t - F + 0.1) / 1.0)))}</InkText> : null}
       <Sticker x={fundX + 280} y={420} text={`${row.v >= row.p ? "+" : "−"}${usd(Math.abs(row.v - row.p))}`} t={t} at={F + 1.0} size={52}
         fill={row.v >= row.p ? C.green : C.red} color={C.white} rot={8} />
-      <Twin name={p.saver} x={spenderLeft ? 1790 : 130} y={1090} s={0.7} t={t} age={s.age} action="count" facing={spenderLeft ? -1 : 1} />
+      <Twin name={p.saver} x={spenderLeft ? 1780 : 140} y={1010} s={0.6} t={t} age={s.age} action="count" facing={spenderLeft ? -1 : 1} />
     </Cam>
   );
 };
 
 const BigNumber: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const card = p.cards[s.card] ?? { label: "", value: s.sticker || "", tone: "neutral", icon: "fund" };
-  const N = cue("number", dur * 0.3), M = cue("react", -1);
+  const N0 = cue("number", dur * 0.3), M = cue("react", -1);
+  const N = Math.max(0.15, N0 - 1.0); // the count starts early and lands as the number is said
   const color = card.tone === "fund" ? C.green : card.tone === "habit" ? C.red : C.navy;
-  const hero = card.tone === "habit" ? p.spender : p.saver, other = hero === p.saver ? p.spender : p.saver;
-  const landed = t > N + 1.4;
+  const whatIf = s.card.startsWith("whatif_");
+  const hero = s.card === "whatif_spender_switched_at_35" || card.tone === "habit" ? p.spender : p.saver;
+  const other = hero === p.saver ? p.spender : p.saver;
+  const landed = t > N + 1.2;
+  const age = whatIf ? 45 : s.age; // a what-if is a flash-forward to 45
+  const kindReact = (a: Action): Action => (whatIf && ["cheer", "laugh", "dance", "point"].includes(a) ? "shrug" : a);
   const heroLeft = isMax(hero);
   const numX = M > 0 ? key(t, [[0, 960], [M - 0.1, 960], [M + 0.4, heroLeft ? 760 : 1160]]) : 960;
   return (
-    <Cam x={960} y={540} z={key(t, [[0, 1], [N, 1.08], [N + 1.4, 1.12], [dur, 1.05]])} t={t} shakeAt={[N + 1.4]}>
+    <Cam x={960} y={540} z={key(t, [[0, 1], [N, 1.03], [N + 1.2, 1.05], [dur, 1.03]])} t={t} shakeAt={[N + 1.2]}>
       <Rays t={t} color={color} />
-      <g transform={`translate(${numX}, 540) scale(${landed ? 1 + 0.12 * Math.max(0, 1 - (t - N - 1.4) / 0.3) : 1})`}>
+      <g transform={`translate(${numX}, 500) scale(${landed ? 1 + 0.12 * Math.max(0, 1 - (t - N - 1.2) / 0.3) : 1})`}>
         <rect x={-500} y={-150} width={1000} height={250} rx={36} fill={C.ink} opacity={0.3} transform="translate(10, 14)" />
         <rect x={-500} y={-150} width={1000} height={250} rx={36} fill={C.white} stroke={C.ink} strokeWidth={8} />
         <text y={-80} fontSize={card.label.length > 40 ? 30 : 38} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.inkSoft}>{card.label}</text>
-        <text y={50} fontSize={card.value.length > 9 ? 120 : 140} fontFamily={display} textAnchor="middle" fill={color}>{t < N ? "?" : rollText(card.value, ease((t - N) / 1.4))}</text>
+        <text y={50} fontSize={card.value.length > 9 ? 120 : 140} fontFamily={display} textAnchor="middle" fill={color}>{rollText(card.value, ease((t - N) / 1.2))}</text>
+        {card.note ? <text y={150} fontSize={38} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.white} stroke={C.ink} strokeWidth={6} paintOrder="stroke">{card.note}</text> : null}
       </g>
-      {t > N ? <Twin name={hero} x={heroLeft ? 260 : 1660} y={LH + 40 - 360 * pop(t, N, 0.45)} s={0.95} t={t} age={s.age}
-        action={landed ? "cheer" : "idle"} from="idle" at={N + 1.4} facing={heroLeft ? 1 : -1} /> : null}
+      <Twin name={hero} x={heroLeft ? 250 : 1670} y={1010 + 400 * (1 - pop(t, Math.max(0, N - 0.4), 0.45))} s={0.85} t={t} age={age}
+        action={whatIf ? "think" : card.tone === "fund" ? "cheer" : "shock"} from="idle" at={N + 1.2} facing={heroLeft ? 1 : -1} />
       {M > 0 && t > M - 0.2 ? <Twin name={other} x={lerp(heroLeft ? 2200 : -300, heroLeft ? 1640 : 280, ease((t - M + 0.2) / 0.5))} y={1000} s={0.9}
-        t={t} age={s.age} action={s.react} from={s.action} at={M + 0.3} facing={heroLeft ? -1 : 1} cup={cupFor(p)} /> : null}
-      <Sticker x={960} y={170} text={s.sticker} t={t} at={landed ? N + 1.5 : 99} size={50} fill={C.mustard} rot={-3} />
+        t={t} age={age} action={kindReact(s.react)} from={s.action} at={M + 0.3} facing={heroLeft ? -1 : 1} cup={cupFor(p)} /> : null}
+      <Sticker x={960} y={170} text={s.sticker} t={t} at={landed ? N + 1.3 : 99} size={50} fill={C.mustard} rot={-3} />
     </Cam>
   );
 };
@@ -473,11 +483,12 @@ const PriceChart: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const n = Math.max(1, Math.min(pr.length - 1, Math.floor(drawn)));
   const path = pr.slice(0, n + 1).map((r, i) => `${i ? "L" : "M"} ${X(i).toFixed(1)} ${Y(r.c).toFixed(1)}`).join(" ");
   const head = { x: X(n), y: Y(pr[n].c) };
-  const endZoom = hasFall ? D : HIT;
-  const zoomed = t < endZoom - 0.2;
-  const z = zoomed ? key(t, [[0, 1.0], [0.6, 1.0], [1.4, 1.3]]) : key(t, [[endZoom - 0.2, 1.3], [endZoom + 0.5, 1.0]]);
-  const cx = zoomed ? clamp(head.x, 600, 1320) : key(t, [[endZoom - 0.2, clamp(head.x, 600, 1320)], [endZoom + 0.5, 960]]);
-  const cy = zoomed ? clamp(head.y + 60, 340, 740) : key(t, [[endZoom - 0.2, clamp(head.y + 60, 340, 740)], [endZoom + 0.5, 540]]);
+  // the whole chart stays in frame: only a slow push, never a crop
+  const z = key(t, [[0, 1.0], [dur, 1.03]]);
+  const cx = 960, cy = 540;
+  const iRec = hasFall ? pr.findIndex((r, i) => i > iBot && r.c >= pr[iTop].c) : -1;
+  const topY = hasFall ? Y(pr[iTop].c) : 0, botY = hasFall ? Y(pr[iBot].c) : 0;
+  const bx = hasFall ? Math.min(X1 - 40, X(iBot) + 70) : 0;
   const years = Array.from(new Set(pr.map((r) => r.d.slice(0, 4))));
   const step = Math.ceil(years.length / 8);
   const ticks = years.filter((_, k) => k % step === 0).map((y) => ({ y, i: pr.findIndex((r) => r.d.startsWith(y)) }))
@@ -498,13 +509,27 @@ const PriceChart: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       {hasFall ? <>
         <Sticker x={X(iTop)} y={Y(pr[iTop].c) - 80} text={`TOP · ${f!.from_label.toUpperCase()}`} t={t} at={TOP} size={34} fill={C.white} rot={-4} />
         <Sticker x={X(iBot) + 40} y={Y(pr[iBot].c) + 80} text={`BOTTOM · ${f!.to_label.toUpperCase()}`} t={t} at={BOT} size={34} fill={C.white} rot={3} />
+        {t > TOP ? <line x1={X(iTop)} x2={X1} y1={topY} y2={topY} stroke={C.ink} strokeWidth={4} strokeDasharray="14 12" opacity={0.55 * clamp((t - TOP) / 0.4)} /> : null}
+        {t > TOP ? <text x={X1} y={topY - 14} fontSize={30} fontFamily={body} fontWeight={800} textAnchor="end" fill={C.inkSoft} opacity={clamp((t - TOP) / 0.4)}>the old high</text> : null}
         {t > D - 0.1 ? (
           <g>
-            <path d={`M ${X(iTop) + 30} ${Y(pr[iTop].c) + 30} Q ${(X(iTop) + X(iBot)) / 2 + 160} ${(Y(pr[iTop].c) + Y(pr[iBot].c)) / 2 - 40} ${X(iBot) - 10} ${Y(pr[iBot].c) - 40}`}
-              fill="none" stroke={C.red} strokeWidth={14} strokeLinecap="round" strokeDasharray="2000" strokeDashoffset={2000 * (1 - ease((t - D + 0.1) / 0.4))} />
-            <g transform={`translate(${Math.min(X1 - 200, (X(iTop) + X(iBot)) / 2 + 300)}, ${(Y(pr[iTop].c) + Y(pr[iBot].c)) / 2}) rotate(-8) scale(${pop(t, D + 0.15, 0.35)})`}>
-              <InkText x={0} y={40} size={170} fill={C.red} stroke={20}>−{f!.fund_fall_pct}%</InkText>
+            {/* the fall as a bracket from the old high down to the bottom */}
+            <line x1={bx} x2={bx} y1={topY} y2={lerp(topY, botY, ease((t - D + 0.1) / 0.4))} stroke={C.red} strokeWidth={12} strokeLinecap="round" />
+            <line x1={bx - 22} x2={bx + 22} y1={topY} y2={topY} stroke={C.red} strokeWidth={10} strokeLinecap="round" />
+            {t > D + 0.3 ? <path d={`M ${bx - 22} ${botY - 26} L ${bx} ${botY} L ${bx + 22} ${botY - 26}`} fill="none" stroke={C.red} strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" /> : null}
+            <g transform={`translate(${bx > X1 - 340 ? bx - 40 : bx + 40}, ${(topY + botY) / 2 + 50}) rotate(-6) scale(${pop(t, D + 0.15, 0.35)})`}>
+              <InkText x={0} y={0} size={150} anchor={bx > X1 - 340 ? "end" : "start"} fill={C.red} stroke={18}>−{f!.fund_fall_pct}%</InkText>
             </g>
+          </g>
+        ) : null}
+        {iRec > 0 && n >= iRec ? (
+          <g opacity={clamp((n - iRec) / 8)}>
+            <circle cx={X(iRec)} cy={Y(pr[iRec].c)} r={16} fill={C.green} stroke={C.ink} strokeWidth={6} />
+            <line x1={X(iBot)} x2={X(iRec)} y1={Y0 - 30} y2={Y0 - 30} stroke={C.navy} strokeWidth={8} strokeLinecap="round" />
+            <line x1={X(iBot)} x2={X(iBot)} y1={Y0 - 46} y2={Y0 - 14} stroke={C.navy} strokeWidth={8} strokeLinecap="round" />
+            <line x1={X(iRec)} x2={X(iRec)} y1={Y0 - 46} y2={Y0 - 14} stroke={C.navy} strokeWidth={8} strokeLinecap="round" />
+            {f!.months_from_bottom_to_peak ? <text x={(X(iBot) + X(iRec)) / 2} y={Y0 - 50} fontSize={34} fontFamily={display} textAnchor="middle" fill={C.navy}>
+              {`${f!.months_from_bottom_to_peak} MONTHS BACK TO THE OLD HIGH`}</text> : null}
           </g>
         ) : null}
       </> : <Sticker x={Math.min(X1 - 150, head.x)} y={head.y - 110} text={s.sticker} t={t} at={HIT}
@@ -553,7 +578,7 @@ const MoneyLines: React.FC<{ p: TwinsLongProps; m0: number; m1: number; upto: nu
       </g>
       {showSpent ? <g transform={`translate(${X(u) + 30}, ${Y(pt.s) + (Math.abs(Y(pt.s) - Y(pt.v)) < 90 ? 90 : 20)}) scale(${pop(t, labelsAt + 0.2)})`}>
         <InkText x={0} y={0} size={56} anchor="start" fill={C.red}>{usd(pt.s)}</InkText>
-        <text x={0} y={36} fontSize={28} fontFamily={body} fontWeight={800} fill={C.inkSoft}>{`${p.spender} spent`}</text>
+        <text x={0} y={36} fontSize={28} fontFamily={body} fontWeight={800} fill={C.inkSoft}>{Math.abs(pt.p - pt.s) < 1 ? `${p.spender} spent = ${p.saver} put in` : `${p.spender} spent`}</text>
       </g> : null}
       {ghost && ghostLabel ? <g transform={`translate(${X(g) + 30}, ${Y(ghost[g]) + (Math.abs(Y(ghost[g]) - Y(pt.v)) < 110 && g === u ? 110 : 10)}) scale(${pop(t, ghostAt)})`}>
         <InkText x={0} y={0} size={60} anchor="start" fill={C.navy}>{ghostLabel}</InkText>
@@ -635,7 +660,7 @@ const Together: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const money = s.chapterKind !== "cold_open" && s.age > 25 && s.sticker === "";
   return (
     <Cam x={960} y={key(t, [[0, 560], [dur, 540]])} z={key(t, [[0, 1.0], [dur, 1.05]])} t={t} shakeAt={H > 0 ? [H] : []}>
-      <g transform="translate(0, -1180) scale(1.7778)"><Place kind={s.place} t={t} /></g>
+      <WidePlace kind={s.place} t={t} s={2.1} floorY={1060} />
       <Twin name="Max" x={640} y={955} t={t} age={s.age} action={H > 0 ? s.react : s.action} from={H > 0 ? s.action : undefined} at={H} cup={cupFor(p)} />
       <Twin name="Sam" x={1280} y={955} t={t} age={s.age} action={H > 0 ? s.react2 : s.action2} from={H > 0 ? s.action2 : undefined} at={H + 0.08} facing={-1} cup={cupFor(p)} />
       {money ? (["Max", "Sam"] as const).map((n, k) => {
@@ -692,7 +717,7 @@ const Mirror: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const id = `mir${Math.round(s.start * 10)}`;
   const Panel: React.FC<{ name: string; place: string; cx: number }> = ({ name, place, cx }) => (
     <g>
-      <WidePlace kind={place} t={t} s={1.5} floorY={1150} cx={cx} />
+      <WidePlace kind={place} t={t} s={1.5} floorY={1150} cx={cx} cover={1300} />
       <Twin name={name} x={cx} y={1180} s={1.45} t={t} age={s.age} action={s.react} from={s.action} at={F} facing={isMax(name) ? 1 : -1} cup={cupFor(p)} />
       {hit ? <InkText x={cx + (isMax(name) ? -150 : 150)} y={330} size={150} fill={C.mustard} opacity={pop(t, F, 0.25)}>!</InkText> : null}
     </g>
@@ -715,7 +740,7 @@ const CalendarShot: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const H = cue("hit", dur * 0.85);
   const k = ease(t / Math.max(0.6, H));
   const age = lerp(s.fromAge, s.age, k);
-  const year = p.startYear + Math.floor(age - 25);
+  const year = Number(rowAt(p, Math.max(26, Math.floor(age))).d.slice(0, 4));
   const flipK = (age - Math.floor(age));
   return (
     <Cam x={960} y={540} z={key(t, [[0, 1.0], [H, 1.04], [H + 0.3, 1.0]])} t={t} shakeAt={[H]}>
@@ -744,7 +769,7 @@ const Reveal: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const spendX = spenderLeft ? 500 : 1420, fundX = spenderLeft ? 1420 : 500;
   return (
     <Cam x={960} y={540} z={key(t, [[0, 1.0], [F + 1.4, 1.06], [dur, 1.08]])} t={t} shakeAt={[SP_ + 1.2, F + 1.4]}>
-      <WidePlace kind="stage" t={t} s={1.7778} floorY={1150} />
+      <WidePlace kind="stage" t={t} s={2.1} floorY={1150} />
       <rect x={-500} y={-500} width={LW + 1000} height={LH + 1000} fill={C.ink} opacity={0.25} />
       {t > SP_ - 0.2 ? <g transform={`translate(${spendX}, 300) scale(${pop(t, SP_ - 0.2)})`}>
         <rect x={-380} y={-120} width={760} height={230} rx={30} fill={C.white} stroke={C.ink} strokeWidth={8} />
@@ -842,37 +867,38 @@ const Subtitles: React.FC<{ groups: TwinsLongProps["captions"]; time: number }> 
   const g = groups.find((c) => time >= c.start - 0.05 && time < c.end + 0.2);
   if (!g) return null;
   return (
-    <div style={{ position: "absolute", left: 240, right: 240, bottom: 38, display: "flex", justifyContent: "center" }}>
-      <div style={{ fontFamily: body, fontWeight: 800, fontSize: 36, lineHeight: 1.25, color: C.white, background: "rgba(31,43,37,0.72)",
-        borderRadius: 12, padding: "5px 20px", textAlign: "center" }}>{g.text}</div>
+    <div style={{ position: "absolute", left: 200, right: 200, bottom: 64, display: "flex", justifyContent: "center" }}>
+      <div style={{ fontFamily: body, fontWeight: 800, fontSize: 46, lineHeight: 1.2, color: C.white, background: "rgba(31,43,37,0.86)",
+        borderRadius: 14, padding: "6px 24px", textAlign: "center" }}>{g.text}</div>
     </div>
   );
 };
 
 const AgeRuler: React.FC<{ age: number }> = ({ age }) => {
-  const X0 = 60, X1 = LW - 60, y = LH - 10;
+  const X0 = 60, X1 = LW - 60, y = LH - 16;
   const px = X0 + (X1 - X0) * clamp((age - 25) / 20);
   return (
     <g>
-      <line x1={X0} x2={X1} y1={y} y2={y} stroke={C.ink} strokeWidth={10} strokeLinecap="round" opacity={0.45} />
-      <line x1={X0} x2={px} y1={y} y2={y} stroke={C.green} strokeWidth={6} strokeLinecap="round" />
-      {[25, 30, 35, 40, 45].map((a) => <circle key={a} cx={X0 + ((X1 - X0) * (a - 25)) / 20} cy={y} r={4} fill={C.white} stroke={C.ink} strokeWidth={2} />)}
-      <circle cx={px} cy={y} r={8} fill={C.mustard} stroke={C.ink} strokeWidth={3} />
+      <line x1={X0} x2={X1} y1={y} y2={y} stroke={C.ink} strokeWidth={14} strokeLinecap="round" opacity={0.5} />
+      <line x1={X0} x2={px} y1={y} y2={y} stroke={C.green} strokeWidth={9} strokeLinecap="round" />
+      {[25, 30, 35, 40, 45].map((a) => <g key={a}>
+        <circle cx={X0 + ((X1 - X0) * (a - 25)) / 20} cy={y} r={6} fill={C.white} stroke={C.ink} strokeWidth={3} />
+        <text x={X0 + ((X1 - X0) * (a - 25)) / 20} y={y - 14} fontSize={22} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.ink} opacity={0.7}>{a}</text>
+      </g>)}
+      <circle cx={px} cy={y} r={11} fill={C.mustard} stroke={C.ink} strokeWidth={4} />
     </g>
   );
 };
 
-const ChapterTag: React.FC<{ ch: Chapter; n: number; k: number; p: TwinsLongProps }> = ({ ch, n, k, p }) => {
-  const w = Math.max(ch.title.length * 23 + 150, ch.spent ? 560 : 0);
+const ChapterTag: React.FC<{ ch: Chapter; n: number; k: number; p: TwinsLongProps }> = ({ ch, n, k }) => {
+  const w = ch.title.length * 25 + 170;
   return (
-    <g transform={`translate(${lerp(-w - 60, 40, ease(k))}, 40)`}>
-      <rect x={0} y={0} width={w} height={ch.spent ? 112 : 64} rx={14} fill={C.ink} opacity={0.85} />
-      <circle cx={34} cy={32} r={20} fill={C.mustard} stroke={C.white} strokeWidth={3} />
-      <text x={34} y={42} fontSize={30} fontFamily={display} textAnchor="middle" fill={C.ink}>{n}</text>
-      <text x={70} y={44} fontSize={34} fontFamily={display} fill={C.white}>{ch.title.toUpperCase()}</text>
-      {ch.spent ? <text x={24} y={92} fontSize={28} fontFamily={body} fontWeight={800} fill={C.white}>
-        <tspan fill={C.red}>{`${p.spender} spent ${ch.spent}`}</tspan><tspan fill={C.white}>{"  ·  "}</tspan><tspan fill={C.sage}>{`${p.saver}'s fund ${ch.fund}`}</tspan>
-      </text> : null}
+    <g transform={`translate(${lerp(-w - 60, 44, ease(k))}, 44) rotate(-1.5)`}>
+      <rect x={6} y={8} width={w} height={76} rx={16} fill={C.ink} opacity={0.3} />
+      <rect x={0} y={0} width={w} height={76} rx={16} fill={C.white} stroke={C.ink} strokeWidth={6} />
+      <circle cx={42} cy={38} r={24} fill={C.mustard} stroke={C.ink} strokeWidth={5} />
+      <text x={42} y={50} fontSize={34} fontFamily={display} textAnchor="middle" fill={C.ink}>{n}</text>
+      <text x={84} y={52} fontSize={38} fontFamily={display} fill={C.ink}>{ch.title.toUpperCase()}</text>
     </g>
   );
 };
