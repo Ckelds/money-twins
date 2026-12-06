@@ -74,8 +74,12 @@ def _outline_from(out: dict) -> dict:
 def write_script(snap: dict, cfg: dict, history_titles: list[str], feedback: list[str] | None = None) -> dict:
     fb = ("\nYOUR PREVIOUS VERSION WAS REJECTED. Fix these problems and keep what worked:\n- " + "\n- ".join(feedback)
           + "\n") if feedback else ""
-    prompt = (f"DATA (JSON):\n{json.dumps(tl.llm_view(snap), indent=1)}\n\nRECENT TITLES (vary against them):\n"
-              + ("\n".join(f"- {t}" for t in history_titles[-15:]) or "- (none yet)") + f"\n{fb}\nWrite the Short now.")
+    from .originality import recent
+    past = recent(cfg["id"], 12)
+    shown = "\n".join(f"- {v['title']} | angle: {v.get('angle', '')} | opens: {v.get('hook', '')} | gag: {v.get('gag', '')}"
+                      for v in past) or "\n".join(f"- {t}" for t in history_titles[-15:]) or "- (none yet)"
+    prompt = (f"DATA (JSON):\n{json.dumps(tl.llm_view(snap), indent=1)}\n\nRECENT SHORTS (vary the angle, the opening "
+              f"and the joke against them):\n{shown}\n{fb}\nWrite the Short now.")
     system = SYSTEM.replace("{shots}", tl._shot_menu()).format(**tl._names(snap, cfg))
     out = llm.structured(system=system, prompt=prompt, schema=_schema(snap), model=cfg["llm"]["writer_model"],
                          backend=cfg["llm"]["backend"], effort="high")

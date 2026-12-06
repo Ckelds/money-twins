@@ -34,7 +34,14 @@ def entry(script: dict, snap: dict) -> dict:
     return {"date": dt.date.today().isoformat(), "title": script["title"], "hook": " ".join(_words(text)[:6]),
             "text": text, "structure": f"{snap.get('_plan', 'steady')}|{snap.get('start_year')}|{len(script['chapters'])} parts|"
                                        f"{kinds[0] if kinds else ''}>{kinds[-1] if kinds else ''}",
-            "angle": script.get("outline", {}).get("angle", "")}
+            "angle": script.get("outline", {}).get("angle", ""), "gag": script.get("outline", {}).get("running_gag", ""),
+            "whatifs": sorted({b["card"] for b in beats if b["card"].startswith("whatif_")}),
+            "shots": " ".join(kinds[:10]), "chapters": [c["title"] for c in script["chapters"]]}
+
+
+def recent(channel: str, n: int = 10) -> list[dict]:
+    """The last n videos of the channel, for the writer to vary against."""
+    return read_json(_path(channel))["videos"][-n:] if _path(channel).exists() else []
 
 
 def check(channel: str, script: dict, snap: dict) -> list[str]:
@@ -52,6 +59,12 @@ def check(channel: str, script: dict, snap: dict) -> list[str]:
             flags.append(f"title is {r:.0%} like '{o['title']}' ({o['date']})")
         if new["hook"] and new["hook"] == o["hook"]:
             flags.append(f"opens with the same six words as '{o['title']}' ({o['date']}): '{new['hook']}'")
+        if new["gag"] and o.get("gag") and difflib.SequenceMatcher(None, new["gag"].lower(), o["gag"].lower()).ratio() > 0.7:
+            flags.append(f"running gag is like the one in '{o['title']}' ({o['date']})")
+        if new["shots"] and new["shots"] == o.get("shots"):
+            flags.append(f"opens with the same ten shots as '{o['title']}' ({o['date']})")
+    if old and new["whatifs"] and new["whatifs"] == old[-1].get("whatifs"):
+        flags.append(f"uses the same what-ifs as the last video: {', '.join(new['whatifs'])}")
     last = [o["structure"] for o in old[-2:]]
     if len(last) == 2 and all(x == new["structure"] for x in last):
         flags.append(f"same structure three videos in a row: {new['structure']}")

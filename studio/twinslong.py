@@ -421,7 +421,7 @@ OUTLINE_SYSTEM = BASE + """
 
 YOUR JOB NOW: plan the video.
 - minutes: pick 5 to 9 from how much good material DATA really has. A thin story gets 5-6 minutes; never stretch. Narration runs about 118 words a minute with the pauses, so the chapters' words must add up to about minutes x 118.
-- angle: the specific question or surprise of this video, from its period and the saver's plan in DATA, different from RECENT TITLES. The cold open asks it, the ending answers it.
+- angle: the specific question or surprise of this video, from its period and the saver's plan in DATA, different from RECENT VIDEOS. The cold open asks it, the ending answers it.
 - spine first: the question the viewer waits on, the saver's crisis (when he nearly stops: the fall or the flattest stretch), the spender's pushback (when he argues back or nearly switches) and the insight: what happened, in one plain sentence (a fact of this story, never a lesson for the viewer). It comes from DATA, e.g. fund_biggest_fall.saver_back_to_even and saver_even_this_many_months_before_the_fund_regained_its_high, or a what-if's less_than_the_real_plan_by. Each chapter raises the stakes over the last.
 - cast: name everyone besides the twins who appears (partners, kids, Mom) once, here; the chapters keep them consistent (a partner who marries in stays in the story).
 - chapters: first a cold_open (max 45 words, it can flash forward): set up the bet (what the spender gets and what it costs, said as an assumption) and the scariest moment ahead, and end on the spine's question. NEVER the final fund value, the gain or any whole-story total there: the ending pays that off. No greeting. Then 4 to 7 chapters in age order covering 25 to 45, then one ending (age 45) with the reveal (fund value, put in, spent), the answer to the question and a callback to the cold open. The ending does not judge either choice as right.
@@ -436,7 +436,7 @@ YOUR JOB NOW: plan the video.
 - Plan when the twins are together (birthdays, family dinners, helping each other move) and when they are apart; the picture changes with it.
 - sign_spender / sign_saver: the two paths as signpost words (the fork shot shows them).
 - title: max 70 characters; says the two choices and the time span in plain words, no final number (e.g. "He Flew Business Every Year for 20 Years. His Twin Flew Economy."). thumbnail_text: 2-4 words that raise a question the title does not answer, never the final fund value (e.g. "$60,000 OF LEGROOM?"). description: 3-5 plain sentences that say the result and that the prices are assumptions. tags: 6-10 plain words.
-- Vary against RECENT TITLES."""
+- Vary against RECENT VIDEOS: a different angle, different chapter builds, a different running gag, other what-ifs."""
 
 CHAPTER_SYSTEM = BASE + """
 
@@ -470,8 +470,13 @@ def _plan_text(outline: dict) -> str:
 
 def _outline(snap: dict, cfg: dict, history: list[str], feedback: list[str]) -> dict:
     fb = ("\nYOUR PREVIOUS PLAN WAS REJECTED. Fix these problems:\n- " + "\n- ".join(feedback) + "\n") if feedback else ""
-    prompt = (f"DATA (JSON):\n{json.dumps(llm_view(snap), indent=1)}\n\nRECENT TITLES:\n"
-              + ("\n".join(f"- {t}" for t in history[-15:]) or "- (none yet)") + f"\n{fb}\nPlan the video now.")
+    from .originality import recent
+    past = recent(cfg["id"], 10)
+    shown = "\n".join(f"- {v['title']} | angle: {v.get('angle', '')} | {v.get('structure', '')} | gag: {v.get('gag', '')} | "
+                      f"what-ifs: {', '.join(v.get('whatifs', [])) or 'none'} | chapters: {' / '.join(v.get('chapters', []))}"
+                      for v in past) or "\n".join(f"- {t}" for t in history[-15:]) or "- (none yet)"
+    prompt = (f"DATA (JSON):\n{json.dumps(llm_view(snap), indent=1)}\n\nRECENT VIDEOS (vary the angle, structure, chapter "
+              f"builds, running gag and what-ifs against these):\n{shown}\n{fb}\nPlan the video now.")
     return llm.structured(system=OUTLINE_SYSTEM.format(**_names(snap, cfg)), prompt=prompt, schema=OUTLINE_SCHEMA,
                           model=cfg["llm"]["writer_model"], backend=cfg["llm"]["backend"], effort="high")
 
