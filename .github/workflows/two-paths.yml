@@ -22,7 +22,7 @@ on:
         default: false
 
 concurrency:
-  group: two-paths
+  group: money-twins-long
   cancel-in-progress: false
 
 jobs:
