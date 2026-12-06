@@ -64,7 +64,7 @@ jobs:
       - name: Restore topic rotation
         uses: actions/cache/restore@v6
         with:
-          path: history/two-paths
+          path: history
           key: history-two-paths-${{ github.run_id }}
           restore-keys: history-two-paths-
 
@@ -111,7 +111,7 @@ jobs:
         if: always()
         uses: actions/cache/save@v6
         with:
-          path: history/two-paths
+          path: history
           key: history-two-paths-${{ github.run_id }}
 
       - name: Keep the output for review

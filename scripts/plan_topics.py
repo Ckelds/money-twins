@@ -19,6 +19,25 @@ from studio import twopaths as tp  # noqa: E402
 from studio.config import read_json, write_json  # noqa: E402
 
 LONG_DAYS = {0, 2, 4}  # Monday, Wednesday, Friday
+# Every episode gets its own stretch of market history and its own saver's plan, so the outcome varies (YouTube does
+# not monetise "the same situation with the same outcome"): never the same plan twice in a row within a format, and
+# the long video and the Short of the same day differ. Windows start where 20 years of fund prices exist.
+PLAN_CYCLE = ["steady", "panic_sell", "late_start", "pause_in_fall"]
+PERIODS = ["2000-01", "2006-01", "1995-01", "2002-10", "1998-01", "2004-06", "1996-06", "2001-06", "1999-01", "2003-03", "2005-06", "1997-01"]
+
+
+def assign(plan: dict) -> None:
+    """Give every planned topic a saver's plan and a period, in rotation (idempotent)."""
+    for kind, offset in (("long", 0), ("short", 2)):
+        items = [x for x in plan["slots"] if x["format"] == kind] + [x for x in plan["buffer"] if x["format"] == kind]
+        long_plan = {x["date"]: x["scenario"]["plan"] for x in plan["slots"] if x["format"] == "long" and "plan" in x["scenario"]}
+        prev = None
+        for n, x in enumerate(items):
+            # rotate, but never the same plan as the one before, nor as the same day's long video
+            options = [PLAN_CYCLE[(n + offset + i) % len(PLAN_CYCLE)] for i in range(len(PLAN_CYCLE))]
+            pick = next(o for o in options if o != prev and (kind == "long" or o != long_plan.get(x["date"])))
+            x["scenario"]["plan"] = prev = pick
+            x["scenario"]["period_start"] = PERIODS[(n * 5 + offset * 3) % len(PERIODS)]
 LONG_AREAS = ["where they live", "how they get around", "holidays and travel", "home and furniture",
               "gifts and celebrations", "memberships and subscriptions", "food and drink", "sports and fitness",
               "learning and side projects", "clothes and looks", "convenience services", "pets"]
@@ -32,9 +51,18 @@ def main():
     ap.add_argument("--from", dest="start", default=dt.date.today().isoformat())
     ap.add_argument("--to", dest="end", default="2026-12-31")
     ap.add_argument("--buffer", type=int, default=3)
+    ap.add_argument("--assign-only", action="store_true", help="only (re)assign plans and periods to the topics there")
+    ap.add_argument("--redo", default="", help="comma-separated DATE:format slots to invent again (e.g. 2026-12-20:short)")
+    ap.add_argument("--avoid", default="", help="themes the new topics must stay away from (too many already)")
     a = ap.parse_args()
     cfg = read_json(tp.CONFIG_DIR / "two-paths.json")
     plan = read_json(tp.PLAN) if tp.PLAN.exists() else {"_comment": __doc__.strip().splitlines()[0], "slots": [], "buffer": []}
+    redo = {tuple(x.split(":")) for x in a.redo.split(",") if x}
+    plan["slots"] = [x for x in plan["slots"] if (x["date"], x["format"]) not in redo]
+    if a.assign_only:
+        assign(plan)
+        write_json(tp.PLAN, plan)
+        return
     have = {(x["date"], x["format"]) for x in plan["slots"]}
     pool = read_json(tp.SCENARIOS)["scenarios"] + tp._invented() + tp._planned()
     d, end = dt.date.fromisoformat(a.start), dt.date.fromisoformat(a.end)
@@ -51,13 +79,16 @@ def main():
         areas = LONG_AREAS if kind == "long" else tp.AREAS
         area = areas[(len(plan["slots"]) + len(plan["buffer"]) + n) % len(areas)]
         print(f"{date} {kind}: {area}")
-        scn = tp.invent_scenario(cfg, pool, area=area, hint=LONG_HINT if kind == "long" else SHORT_HINT)
+        avoid = f" The plan already has enough topics about: {a.avoid}; choose something clearly different." if a.avoid else ""
+        scn = tp.invent_scenario(cfg, pool, area=area, hint=(LONG_HINT if kind == "long" else SHORT_HINT) + avoid)
         scn["planned_for"] = date
         pool.append(scn)
         entry = {"date": date, "format": kind, "scenario": scn}
         (plan["buffer"] if date == "buffer" else plan["slots"]).append(entry)
         plan["slots"].sort(key=lambda x: (x["date"], x["format"]))
         write_json(tp.PLAN, plan)  # saved after every topic, so a stop loses nothing
+    assign(plan)
+    write_json(tp.PLAN, plan)
     print(f"{len(plan['slots'])} slots and {len(plan['buffer'])} in the buffer in {tp.PLAN}")
 
 

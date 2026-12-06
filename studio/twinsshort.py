@@ -35,6 +35,7 @@ SCHEMA_EXTRA = {
     "description": {"type": "string", "description": "2-3 plain sentences: the result, and that the prices are assumptions"},
     "tags": {"type": "array", "items": {"type": "string"}},
     "running_gag": {"type": "string"},
+    "angle": {"type": "string", "description": "the specific question or surprise of this Short, in one sentence, from its period and the saver's plan"},
     "sign_spender": {"type": "string", "description": "max 14 characters"},
     "sign_saver": {"type": "string", "description": "max 14 characters"},
     "mood": {"type": "string", "enum": ["light", "warm", "tense"]},
@@ -64,7 +65,7 @@ def _schema(snap: dict) -> dict:
 def _outline_from(out: dict) -> dict:
     words = sum(len(b["narration"].split()) for b in out["beats"])
     return {"title": out["title"], "thumbnail_text": out["top_text"], "minutes": 1, "why_this_length": "a Short",
-            "running_gag": out["running_gag"], "life": "", "spine": {}, "cast": [], "sign_spender": out["sign_spender"],
+            "running_gag": out["running_gag"], "angle": out["angle"], "life": "", "spine": {}, "cast": [], "sign_spender": out["sign_spender"],
             "sign_saver": out["sign_saver"], "description": out["description"], "tags": out["tags"],
             "chapters": [{"kind": "ending", "title": out["title"], "age_from": 25, "age_to": 45, "words": words,
                           "plan": "the whole Short", "opening_hook": "", "ends_with": "", "mood": out["mood"]}]}

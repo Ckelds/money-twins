@@ -89,8 +89,11 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
             return job_id
 
         write_json(job_dir / "script.json", script)
+        from . import originality  # flags repeats against the channel's last 50 videos (REVIEW.md)
+        status["originality"] = originality.check(cid, script, snapshot)
         if not snapshot.get("is_demo"):
             fmt.archive_script(snapshot, script)
+            originality.archive(cid, script, snapshot)
         try:  # measured word times for captions; the estimate stays if this fails
             from . import align
             timings = align.refine(job_dir / "voice.wav", timings)
@@ -174,6 +177,9 @@ def write_review_sheet(job_dir, script, metadata, status, checklist, review_line
         lines.append(f"- Attempt {a['attempt']}: {'passed' if not a['problems'] else '; '.join(a['problems'])}")
         for issue in a["critic"].get("issues", []):
             lines.append(f"  - editor ({issue['severity']}): {issue['problem']}")
+    if status.get("originality") is not None:
+        lines += ["", "## Originality (against the channel's last 50 videos)", ""]
+        lines += [f"- {f}" for f in status["originality"]] or ["- no repeats found"]
     if status.get("visual") is not None:
         lines += ["", "## Visual check (one frame per shot, in frames/)", ""]
         lines += [f"- shot {i['shot']} ({i['severity']}): {i['problem']}" for i in status["visual"]] or ["- no problems found"]

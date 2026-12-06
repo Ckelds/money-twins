@@ -22,7 +22,10 @@ fund. Twenty years later we see where each of them stands. American names and US
   subtitles. Description gets chapter timestamps. Thumbnails (`video/src/Thumbnails.tsx`, 1280x720): `Thumbnail`
   (the chart) is uploaded with the video (needs a phone-verified channel); `ThumbBigNumber` and `ThumbVersus` are
   rendered next to it for YouTube Studio's "Test & compare".
-- Shorts format `two-paths` (`studio/twopaths.py`, composition `TwoPaths`, channel `two-paths`): one Short a day
+- Shorts format `twins-short` (`studio/twinsshort.py`, composition `TwinsShort`, channel `two-paths`): one Short a day
+  in the long videos' style (same shots, twins, checks; the picture in the middle of a 9:16 frame, the topic on top,
+  word-by-word captions below; it ends with the answer and loops). The older `two-paths` format (`studio/twopaths.py`,
+  composition `TwoPaths`) is kept but no longer used. One Short a day
   (`.github/workflows/daily-short.yml`, 17:37 UTC), uploaded private and scheduled to go public 24 hours later
   (`--publish-in-hours 24`); the owner watches it in YouTube Studio and stops it there if needed. Owner's rules for
   every Short: it resolves what it sets up (the payoff in the voice-over and on screen); 60-90 s, longer when the story
@@ -44,6 +47,19 @@ fund. Twenty years later we see where each of them stands. American names and US
   card and draws the chart. Voice: Kokoro `am_michael` at speed 0.92 for the long videos (an American voice, ~144 words a minute, 0.3 s between shots).
 - Palette (`video/src/theme.tsx`): ledger-green paper `#EEF1DD`, green-black ink `#1F2B25`, money green `#2E9E6A`
   (the fund), coral `#EC6A48` (the habit), Max blue `#3E7BD0`, Sam yellow `#F3B73F`. Fonts: Lilita One + Nunito (OFL).
+- Episodes must not become a template (YouTube does not monetise "the same situation with the same outcome", templated
+  storylines, or AI personas giving financial advice). Each topic has its own stretch of market history
+  (`period_start`: 20 years from that month, where fund prices exist) and its own saver's plan (`plan`: steady,
+  panic_sell, late_start, pause_in_fall; `PLANS` in `studio/twopaths.py`), so the outcome differs: sometimes the careful
+  twin wins big, sometimes a panic or a late start costs him most of it, sometimes he ends with less than he put in.
+  `scripts/plan_topics.py` assigns them in rotation (never the same plan twice in a row, the day's Short differs from
+  its long video). Every video has an `angle` (its own question or surprise) that the narration asks and answers and
+  the critic checks. The twins are story characters: they never advise the viewer or present as experts (`ADVICE`
+  and `PERSONA` checks in `studio/twinslong.py`). `studio/originality.py` compares each video with the channel's
+  last 50 (history/<channel>/archive.json): narration 5-gram Jaccard over 0.30, title over 80 % alike, the same
+  six-word opening, the same structure three in a row; flags go into REVIEW.md.
+- Topics are planned ahead in `config/topic-plan.json` (made by `scripts/plan_topics.py`): the pipeline takes the next
+  unused topic for its format, so there is never a gap; inventing a topic and the story bank are fallbacks.
 - Which twin saves is random per video, so neither is always "the bad one". Without invented topics
   (`"invent_topics": false` in the channel config) scenarios rotate: never-used first, then the one used longest ago
   (`history/two-paths/used.json`).

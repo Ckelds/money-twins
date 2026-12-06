@@ -233,40 +233,81 @@ def invent_scenario(cfg: dict, pool: list[dict], area: str | None = None, hint: 
     raise llm.LLMError("no topic passed the checks")
 
 
+PLANS = {
+    "steady": "puts the money into the fund every month for the whole 20 years, whatever happens",
+    "panic_sell": "puts the money into the fund every month, but sells everything at the bottom of the fund's biggest fall and keeps every later month as cash",
+    "pause_in_fall": "puts the money into the fund every month, but stops buying while the fund falls (from its top to its bottom) and keeps those months as cash",
+    "late_start": "spends the money too for the first 5 years, and only starts putting it into the fund at 30",
+}
+
+
+def window(scn: dict, bars: list[dict]) -> tuple[dt.date, list[dict]]:
+    """The 240 months of the story: from the scenario's period_start ("YYYY-MM") if the data covers it, else the 240
+    months up to the latest price."""
+    end = dt.date.fromisoformat(bars[-1]["date"])
+    first = dt.date(end.year - YEARS + end.month // 12, end.month % 12 + 1, 1)
+    want = scn.get("period_start")
+    if want:
+        f = dt.date(int(want[:4]), int(want[5:7]), 1)
+        if bars[0]["date"] <= f.isoformat() and f <= first:
+            first = f
+        else:
+            print(f"  ! no price data for a 20-year story from {want}; using the latest 20 years")
+    last = dt.date(first.year + YEARS, first.month, 1)
+    rows = [b for b in bars if first.isoformat() <= b["date"] < last.isoformat()]
+    if not rows or rows[0]["date"][:7] != first.isoformat()[:7]:
+        raise SystemExit("Not enough price history for the full period")
+    return first, rows
+
+
 def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
     spender = NAMES[1] if saver == NAMES[0] else NAMES[0]
-    end = dt.date.fromisoformat(bars[-1]["date"])
-    first_month = dt.date(end.year - YEARS + end.month // 12, end.month % 12 + 1, 1)  # 240 months to this one
-    rows = [b for b in bars if b["date"] >= first_month.isoformat()]
-    if not rows or rows[0]["date"][:7] != first_month.isoformat()[:7]:
-        raise SystemExit("Not enough price history for the full period")
-    buys = [r for i, r in enumerate(rows) if i == 0 or r["date"][:7] != rows[i - 1]["date"][:7]]
-    months = len(buys)
-    series = []  # month-end values for the chart
-    shares, k = 0.0, 0
-    for i, r in enumerate(rows):
-        if k < len(buys) and r["date"] == buys[k]["date"]:
-            shares += scn["invest_monthly"] / r["adj"]
-            k += 1
-        if i == len(rows) - 1 or rows[i + 1]["date"][:7] != r["date"][:7]:
-            series.append({"d": r["date"], "v": round(shares * r["adj"], 2),
-                           "p": scn["invest_monthly"] * k, "s": scn["spend_monthly"] * k})
-    value = shares * rows[-1]["adj"]
-    put_in = scn["invest_monthly"] * months
-    spent = scn["spend_monthly"] * months
+    first_month, rows = window(scn, bars)
+    end = dt.date.fromisoformat(rows[-1]["date"])
+    plan = scn.get("plan", "steady") if scn.get("plan", "steady") in PLANS else "steady"
 
     # the fund's biggest fall along the way (daily adjusted prices)
     peak, best = rows[0], None
     for r in rows:
         if r["adj"] > peak["adj"]:
             peak = r
-        fall = 1 - r["adj"] / peak["adj"]
-        if best is None or fall > best[0]:
-            best = (fall, peak["date"], r["date"])
+        drop = 1 - r["adj"] / peak["adj"]
+        if best is None or drop > best[0]:
+            best = (drop, peak["date"], r["date"])
     fall = None
     if best and best[0] >= 0.2:
         fall = {"fund_fall_pct": round(best[0] * 100), "from": best[1], "to": best[2],
                 "from_label": f"{dt.date.fromisoformat(best[1]):%B %Y}", "to_label": f"{dt.date.fromisoformat(best[2]):%B %Y}"}
+    if plan in ("panic_sell", "pause_in_fall") and not fall:
+        plan = "steady"
+
+    # the saver's plan, month by month: buy, keep as cash, or not save at all (late start); a sale at the bottom
+    amt = scn["invest_monthly"]
+    buys = [r for i, r in enumerate(rows) if i == 0 or r["date"][:7] != rows[i - 1]["date"][:7]]
+    months = len(buys)
+    series = []  # month-end values for the chart
+    shares = cash = put = 0.0
+    sold, k = False, 0
+    for i, r in enumerate(rows):
+        if k < len(buys) and r["date"] == buys[k]["date"]:
+            month = r["date"][:7]
+            if plan == "late_start" and k < 60:
+                pass  # he spends it, like his twin
+            elif sold or (plan == "pause_in_fall" and fall["from"][:7] <= month <= fall["to"][:7]):
+                cash += amt
+                put += amt
+            else:
+                shares += amt / r["adj"]
+                put += amt
+            k += 1
+        if plan == "panic_sell" and not sold and r["date"] == fall["to"]:
+            cash += shares * r["adj"]
+            shares, sold = 0.0, True
+        if i == len(rows) - 1 or rows[i + 1]["date"][:7] != r["date"][:7]:
+            series.append({"d": r["date"], "v": round(shares * r["adj"] + cash, 2), "p": put, "s": scn["spend_monthly"] * k})
+    value = shares * rows[-1]["adj"] + cash
+    put_in = put
+    spent = scn["spend_monthly"] * months
 
     by_age = []  # one row per birthday; age counts the months since the first deposit at 25
     for i, p in enumerate(series):
@@ -297,7 +338,11 @@ def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
         "end_age": START_AGE + YEARS,
         f"{saver}_put_in": money(put_in),
         f"{saver}_fund_value": money(value),
-        f"{saver}_gain": money(value - put_in),
+        f"{saver}_gain": money(value - put_in) if value >= put_in else None,
+        f"{saver}_loss": money(put_in - value) if value < put_in else None,
+        "saver_plan": PLANS[plan],
+        "_plan": plan,
+        "_window": [rows[0]["date"], rows[-1]["date"]],
         f"{saver}_value_times_put_in": round(value / put_in, 1),
         f"{spender}_spent": money(spent),
         "fund_biggest_fall": fall,
