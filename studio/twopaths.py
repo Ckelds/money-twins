@@ -167,14 +167,23 @@ def check_topic(t: dict, scn: dict, pool: list[dict]) -> list[str]:
     return problems
 
 
+# One life area per day (picked by date and channel), so the first idea is not always the same one.
+AREAS = ["where they live", "how they get around", "food and drink", "phones, gadgets and screens", "holidays and travel",
+         "hobbies and collecting", "pets", "going out and nightlife", "clothes and looks", "memberships and subscriptions",
+         "home and furniture", "gifts and celebrations", "sports and fitness", "learning and side projects",
+         "convenience services", "music, games and entertainment"]
+
+
 def invent_scenario(cfg: dict, pool: list[dict]) -> dict:
+    area = random.Random(f"{dt.date.today()}-{cfg['id']}").choice(AREAS)
     used = "\n".join(f"- {s['id']}: {s['spend_label']} / {s['save_label']}" for s in pool) or "- (none yet)"
     system = TOPIC_SYSTEM.format(channel=cfg["channel_name"])
     feedback: list[str] = []
     for attempt in range(1, cfg["llm"]["max_attempts"] + 1):
         print(f"   inventing a topic (attempt {attempt}) ...")
         fb = ("\nYOUR PREVIOUS IDEA WAS REJECTED. Fix these problems:\n- " + "\n- ".join(feedback) + "\n") if feedback else ""
-        t = llm.structured(system=system, prompt=f"ALREADY USED:\n{used}\n{fb}\nInvent the next topic now.",
+        t = llm.structured(system=system, prompt=f"ALREADY USED:\n{used}\n\nAREA OF LIFE FOR THIS ONE: {area}\n{fb}\n"
+                           "Invent the next topic now.",
                            schema=TOPIC_SCHEMA, model=cfg["llm"]["writer_model"], backend=cfg["llm"]["backend"],
                            effort="medium")
         scn = scenario_from_topic(t)
