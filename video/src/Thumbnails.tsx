@@ -28,6 +28,7 @@ export const ThumbBigNumber: React.FC<TwinsLongProps> = (p) => {
         <rect x={-380} y={-110} width={760} height={200} rx={30} fill={C.white} stroke={C.ink} strokeWidth={9} />
         <text y={45} fontSize={150} fontFamily={display} textAnchor="middle" fill={C.green} stroke={C.ink} strokeWidth={6} paintOrder="stroke">{p.final.value}</text>
       </g>
+      <g transform="translate(470, 640) rotate(8)" filter="url(#boil)"><Obj kind={p.icon} size={150} t={0.4} /></g>
       <g transform="translate(850, 640)">
         <rect x={-260} y={-40} width={520} height={80} rx={20} fill={C.red} stroke={C.ink} strokeWidth={6} />
         <text y={16} fontSize={44} fontFamily={display} textAnchor="middle" fill={C.white}>{`vs. ${p.final.spent} spent`}</text>
@@ -91,6 +92,7 @@ export const Thumbnail: React.FC<TwinsLongProps> = (p) => {
       <g filter="url(#boil)">
         <g transform={`translate(1110, ${Y0 + 150}) scale(0.62)`}><Character name={p.saver} action="cheer" age={1} t={0.4} facing={-1} /></g>
         <g transform={`translate(1110, 720) scale(0.5)`}><Character name={p.spender} action="shrug" age={1} t={0.4} facing={-1} /></g>
+        <g transform="translate(960, 600) rotate(-8)"><Obj kind={p.icon} size={190} t={0.4} /></g>
       </g>
       <g transform={`translate(830, ${Y0 - 20}) rotate(-4)`}>
         <rect x={-190} y={-50} width={380} height={100} rx={22} fill={C.white} stroke={C.ink} strokeWidth={7} />
