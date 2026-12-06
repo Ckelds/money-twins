@@ -800,12 +800,15 @@ def write_script(snap: dict, cfg: dict, history_titles: list[str], feedback: lis
         m = re.search(r"\[chapter (\d+)\]", f)
         if m:
             tagged.setdefault(int(m.group(1)), []).append(f)
+    polish = bool(feedback) and all("(polish)" in f for f in feedback)
+    before = None
     if feedback and _STATE.get("outline") and (tagged or any("words" in f for f in feedback)):
         outline, chapters = _STATE["outline"], _STATE["chapters"]
+        before = [dict(c) for c in chapters]
         todo = tagged or {i: [f for f in feedback] for i in range(len(chapters)) if chapters[i]["kind"] == "chapter"}
     else:
         outline, problems, edited = None, list(feedback or []), False
-        _STATE.pop("polished", None)
+        _STATE.pop("critic_seen", None)
         for _ in range(cfg["llm"]["max_attempts"]):
             print("   outline ...")
             outline = _outline(snap, cfg, history_titles, problems)
@@ -835,6 +838,9 @@ def write_script(snap: dict, cfg: dict, history_titles: list[str], feedback: lis
         todo = {i: p for i, p in chapter_problems(script, snap).items() if i >= 0}
         if not todo:
             break
+    if polish and before and chapter_problems(_assemble(outline, chapters), snap):
+        print("   the polish broke a check; keeping the version that passed")
+        chapters = before
     _STATE.update(outline=outline, chapters=chapters)
     return _assemble(outline, chapters)
 
@@ -864,7 +870,7 @@ Check the TEXT against DATA. Mark an issue "high" if:
 - a joke is mean, or about a group of people;
 - a chapter repeats another chapter almost word for word, or the video feels like a template (every chapter built the same way);
 - a chapter reads like a ledger (numbers one after another with no story) or has no life moment of the twins at all;
-- three or more chapters share the same build; the cold open gives away the final result; a line sounds like a lesson or judges a choice as right ("that's why you...", "worth every penny of investing");
+- three or more chapters share the same build; the cold open gives away the final result; the narrator states a lesson to the viewer ("that's why you should...", "the lesson: start early"). A twin's own opinion about his choice, said in character, is fine (at most "low");
 - a shot's picture (shot type, place, sticker) cannot show what its narration says (e.g. a plane cabin moment drawn on a beach);
 - more than 3 jokes in a chapter do not land.
 Mark "low" for other style problems, single jokes that do not land (say how to fix them), stock AI phrasing and small picture mismatches. Give the chapter index of each issue (-1 for title or description). verdict = "revise" only if there is at least one high issue."""
@@ -886,8 +892,9 @@ def critic_review(snap: dict, script: dict, cfg: dict) -> dict:
             i["problem"] = f"[chapter {i['chapter']}] {i['problem']}"
     # once per video, the low notes on chapters count too: one polishing rewrite of those chapters
     lows = [i for i in r["issues"] if i["severity"] == "low" and i["chapter"] >= 0]
-    if lows and not any(i["severity"] == "high" for i in r["issues"]) and not _STATE.get("polished"):
-        _STATE["polished"] = True
+    first = not _STATE.get("critic_seen")
+    _STATE["critic_seen"] = True
+    if lows and first and not any(i["severity"] == "high" for i in r["issues"]):
         for i in lows:
             i["severity"] = "high"
             i["problem"] += " (polish)"
