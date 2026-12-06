@@ -387,7 +387,7 @@ const Race: React.FC<SP> = ({ t, cue, s, p, dur }) => {
         return q > 0 ? <g key={i} transform={`translate(${spendX - 225 + (i % 4) * 150}, ${700 - Math.floor(i / 4) * 140}) scale(${q}) rotate(${(i % 3 - 1) * 8})`}>
           <Obj kind={p.icon} size={150} t={t} /></g> : null;
       })}
-      <InkText x={spendX} y={890} size={110} fill={C.red} stroke={16}>{usd(row.s * k)}</InkText>
+      {t > S - 0.6 ? <InkText x={spendX} y={890} size={110} fill={C.red} stroke={16}>{usd(row.s * k)}</InkText> : null}
       <Twin name={p.spender} x={spenderLeft ? 820 : 1100} y={1090} s={0.7} t={t} age={s.age} action="cheer" facing={spenderLeft ? -1 : 1} cup={cupFor(p)} />
       <Jar x={fundX} y={790} s={1.3} level={0.45 + 0.2 * ease((t - F) / 1)} t={t} />
       <Sticker x={fundX} y={860} text={`put in ${usd(row.p)}`} t={t} at={I} size={40} fill={C.white} rot={-2} />
