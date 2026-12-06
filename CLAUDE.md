@@ -90,7 +90,10 @@ python -m studio auth youtube                           # once, for this channel
     follow-through, small moving holds, eye targets, blinks, a mouth from the voice envelope, nods on stressed words
     and walking locked to the ground. A gesture plays once on its key; nothing loops except dancing, sleeping and
     small busy hands (typing, stirring). `CharTest` is a short acted scene for checking the motion by eye.
-  - `Places.tsx`: the 11 places of `SCENES` in `studio/twopaths.py`. `Objects.tsx`: every scenario `icon` plus props.
+  - `Places.tsx`: the 15 places of `SCENES` in `studio/twopaths.py` (incl. plane cabin, restaurant, party, wedding).
+    `Objects.tsx`: every scenario `icon` plus story props (`PROPS` in `studio/twinslong.py`).
+  - Family who can appear in long videos (`GUESTS`, drawn in `Character.tsx` LOOKS): mom, each twin's partner and kid;
+    the plan's `cast` names them. `FamilySheet` shows them.
   - `Sheets.tsx`: contact sheets (`CastSheet`, `PlacesSheet`, `ObjectsSheet`) for checking drawings by eye.
   - The value lists in `studio/twopaths.py` (SCENES, ACTIONS) and the icons in `config/scenarios.json` must match the
     arrays exported in `video/src`. Update both when adding a drawing.

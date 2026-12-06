@@ -308,7 +308,8 @@ def llm_view(snap: dict) -> dict:
 # ---------------------------------------------------------------- writer
 
 KINDS = ["hook", "setup", "choices", "life", "crash", "reveal", "punchline"]
-SCENES = ["apartment", "office", "cafe", "bar", "shop", "street", "kitchen", "beach", "storm", "stage", "park"]
+SCENES = ["apartment", "office", "cafe", "bar", "shop", "street", "kitchen", "beach", "storm", "stage", "park",
+          "plane", "restaurant", "party", "wedding"]
 ACTIONS = ["idle", "walk", "sip", "dance", "phone", "shop", "cook", "work", "sleep", "cheer", "shock", "facepalm",
            "shrug", "count", "worry", "relax", "talk", "think", "point", "wave", "laugh"]
 

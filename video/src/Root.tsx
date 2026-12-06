@@ -3,7 +3,7 @@ import { CalculateMetadataFunction, Composition, Still } from "remotion";
 import type { Action } from "./Character";
 import { ChannelAvatar, ChannelBanner } from "./Branding";
 import { ThumbBigNumber, ThumbVersus, Thumbnail } from "./Thumbnails";
-import { CastSheet, ObjectsSheet, PlacesSheet } from "./Sheets";
+import { CastSheet, FamilySheet, ObjectsSheet, PlacesSheet } from "./Sheets";
 import { CharTest } from "./CharTest";
 import { TwoPaths, type TwoPathsProps } from "./TwoPaths";
 import { LH, LW, TwinsLong, type TwinsLongProps } from "./TwinsLong";
@@ -97,6 +97,7 @@ export const RemotionRoot: React.FC = () => (
   <Still id="Thumbnail" component={Thumbnail} width={1280} height={720} defaultProps={longDefaults} />
   <Still id="ThumbBigNumber" component={ThumbBigNumber} width={1280} height={720} defaultProps={longDefaults} />
   <Still id="ThumbVersus" component={ThumbVersus} width={1280} height={720} defaultProps={longDefaults} />
+  <Still id="FamilySheet" component={FamilySheet} width={1920} height={1080} defaultProps={{ t: 1 }} />
   <Still id="CastSheet" component={CastSheet} width={1080} height={1920} defaultProps={{ t: 1 }} />
   <Still id="PlacesSheet" component={PlacesSheet} width={1080} height={1920} defaultProps={{ t: 1.5 }} />
   <Still id="ObjectsSheet" component={ObjectsSheet} width={1080} height={1920} defaultProps={{ t: 1 }} />

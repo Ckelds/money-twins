@@ -60,6 +60,9 @@ SHOTS = {
     "reveal": dict(cues=["spent", "fund", "hit"], use="The final reveal at 45: on 'spent' the spender's total rolls up (coral), on 'fund' the saver's fund rolls up (green), on 'hit' the sticker pops. Only in the ending."),
 }
 SHOT_TYPES = list(SHOTS)
+PROPS = ["boarding_pass", "guitar", "binder", "gift", "suitcase", "ring", "book", "cookie", "house_key", "phone", "laptop",
+         "coffee", "party", "car", "food", "tv", "ticket", "bag", "game", "plane", "bill", "piggy", "calendar", "mug"]
+GUESTS = ["mom", "partner_max", "partner_sam", "kid_max", "kid_sam"]  # drawn in video/src/Character.tsx LOOKS
 CUE_EVENTS = sorted({c for v in SHOTS.values() for c in v["cues"]})
 TWO_TWINS = {"together", "split", "mirror"}
 money = tp.money
@@ -344,13 +347,15 @@ def _beat_schema(card_keys: list[str]) -> dict:
             "react2": {"type": "string", "enum": ACTIONS},
             "card": {"type": "string", "enum": ["none", *card_keys]},
             "sticker": {"type": "string", "description": "max 24 characters, or empty"},
+            "prop": {"type": "string", "enum": ["none", *PROPS], "description": "closeup/together/split: a thing the narration names, shown on screen"},
+            "guest": {"type": "string", "enum": ["none", *GUESTS], "description": "together/split: a family member from the cast on screen"},
             "cues": {"type": "array", "items": {"type": "object", "properties": {
                 "event": {"type": "string", "enum": CUE_EVENTS},
                 "word": {"type": "string", "description": "one word copied from this shot's narration"}},
                 "required": ["event", "word"], "additionalProperties": False}},
             "pause": {"type": "string", "enum": ["none", "short", "long"]}},
             "required": ["shot", "narration", "age", "from_age", "twin", "place", "action", "react", "place2", "action2",
-                         "react2", "card", "sticker", "cues", "pause"],
+                         "react2", "card", "sticker", "prop", "guest", "cues", "pause"],
             "additionalProperties": False}}},
         "required": ["draft", "beats"],
         "additionalProperties": False,
@@ -416,6 +421,7 @@ YOUR JOB NOW: write one chapter of the planned video, in two steps.
 - cues: pin the shot's events to words. Each cue is an event the shot has and one word copied exactly from this shot's narration (its first occurrence is used): the word on which it should happen, usually the number or the key word. Give the shot's first listed cues (they make it work); the others when they help.
 - age: the twins' age at the end of the shot; from_age: where a range starts (chart, money, whatif, calendar), else the same as age. Ages rise through the chapter. A money number in a shot must be from the by_age row for its age (or a card, or what_if).
 - twin, place, action, react, place2, action2, react2: who and what is on screen (see each shot). Places: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park; the spender is in habit_scene when his choice happens; "storm" for the fall, "stage" for the big reveal. Actions: idle, walk (standing; only the fork shot really walks), sip, dance, phone, shop, cook, work, sleep, cheer (one jump, then arms up), shock (a take), facepalm, shrug, count, worry, relax, talk, think, point, wave, laugh. Each gesture happens once on its cue and then holds, so pick the one the moment needs. react is the action after the 'hit' cue (same as action if nothing changes). A twin's line in quotes makes his mouth move with the voice; say who speaks just before the quote ("Max says, '...'"). Fill every field; unused ones are ignored.
+- Things the narration names must be on screen. place: plane (a cabin with business seats, a curtain, economy seats), restaurant, party (balloons, a cake), wedding (an arch, chairs) and the rest. prop: one object the narration names (boarding_pass, guitar, binder, gift, suitcase, ring, book, cookie, house_key, phone, laptop, coffee, ...), popping up on 'hit' (or from the start); in a split it shows in `twin`'s half. guest: one family member of the cast in together/split shots: mom, partner_max / partner_sam (the twin's partner), kid_max / kid_sam (the twin's kid); only after they arrive in the story. If a joke needs a thing no place or prop can show, rewrite it so it works with what can be shown or with sound only.
 - card: a card key for bignumber and whatif (whatif_* keys), else "none". The narration must say that number.
 - sticker: usually "". At most one shot in four gets one: a word that adds to the picture ("SAME FACE", a sign, a label), never one that explains the joke. Max 24 characters; numbers in it follow the same rules.
 - pause: "short" or "long" lets a picture land after a big number or a punchline; mostly "none".
@@ -580,6 +586,15 @@ def _check_chapter(ch: dict, plan: dict, snap: dict) -> list[str]:
             out.append(f"{name} is a mirror moment: react and react2 must be the same")
         if b["shot"] == "reveal" and plan["kind"] != "ending":
             out.append(f"{name}: the reveal shot belongs in the ending")
+        if b.get("guest", "none") != "none":
+            role, of = ("mom", "both") if b["guest"] == "mom" else (b["guest"].split("_")[0], b["guest"].split("_")[1].capitalize())
+            cast = [c for c in plan.get("_cast", []) if c["role"] == role and (role == "mom" or c["of"] == of)]
+            if not cast:
+                out.append(f"{name} shows guest {b['guest']}, who is not in the plan's cast")
+            elif b["age"] < cast[0]["from_age"]:
+                out.append(f"{name} shows {cast[0]['name']} at age {b['age']}, before they arrive at {cast[0]['from_age']}")
+            if b["shot"] not in ("together", "split"):
+                out.append(f"{name}: a guest can only be shown in together or split shots")
         if len(b["sticker"]) > 24:
             out.append(f"{name}: sticker is over 24 characters")
     if plan["kind"] != "cold_open":
@@ -717,7 +732,7 @@ def chapter_problems(script: dict, snap: dict) -> dict[int, list[str]]:
     probs: dict[int, list[str]] = {}
     for i, (ch, plan) in enumerate(zip(script["chapters"], script["outline"]["chapters"])):
         texts = [b["narration"] for b in ch["beats"]] + [b["sticker"] for b in ch["beats"] if b["sticker"]]
-        p = _check_chapter(ch, plan, snap) + _check_numbers(texts, snap) + _check_words(texts)
+        p = _check_chapter(ch, {**plan, "_cast": script["outline"].get("cast", [])}, snap) + _check_numbers(texts, snap) + _check_words(texts)
         if p:
             probs[i] = list(dict.fromkeys(p))
     whole = _check_numbers([script["title"], script["thumbnail_text"], script["description"]], snap)
@@ -1013,24 +1028,26 @@ def envelope(wav_path, fps: int = 30) -> str:
     return "".join(str(int(round(x * 9))) for x in lvl)
 
 
-def _talk(narration: str, ws: list[dict], default: str) -> list[dict]:
-    """Who speaks when: words inside quotes are a twin's line (the name said just before or after it, else `default`)."""
+def _talk(narration: str, ws: list[dict], default: str, who: dict[str, str] | None = None) -> list[dict]:
+    """Who speaks when: words inside quotes are a line of the person named just before or after it (a twin or the
+    cast, mapped to the drawn look by `who`), else `default`."""
+    who = who or {n: n for n in NAMES}
     words = narration.split()
-    out, inside, start, who = [], False, 0, default
+    out, inside, start, speaker = [], False, 0, default
     for k, w in enumerate(words):
         opens = w.startswith(("'", '"', "‘", "“"))
         closes = w.rstrip(".,!?;:").endswith(("'", '"', "’", "”")) and (len(w) > 1 or inside)
         if opens and not inside:
             inside, start = True, k
             near = [x.strip(".,!?;:'\"").capitalize() for x in words[max(0, k - 4):k]]
-            who = next((n for n in reversed(near) if n in NAMES), None)
+            speaker = next((who[n] for n in reversed(near) if n in who), None)
         if inside and (closes and (k > start or w.count("'") + w.count('"') >= 2)):
             inside = False
-            if who is None:
+            if speaker is None:
                 after = [x.strip(".,!?;:'\"").capitalize() for x in words[k + 1:k + 4]]
-                who = next((n for n in after if n in NAMES), default)
+                speaker = next((who[n] for n in after if n in who), default)
             if k < len(ws):
-                out.append({"who": who, "start": ws[start]["start"], "end": ws[k]["end"]})
+                out.append({"who": speaker, "start": ws[start]["start"], "end": ws[k]["end"]})
     return out
 
 
@@ -1043,6 +1060,10 @@ def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict)
     s, p = snap["saver"], snap["spender"]
     o = script["outline"]
     rows = {r["age"]: r for r in snap["by_age"]}
+    # names that can speak: the twins, and the cast by their drawn look
+    who = {n: n for n in NAMES}
+    for c in o.get("cast", []):
+        who[c["name"].split()[0].capitalize()] = "mom" if c["role"] == "mom" else f"{c['role']}_{('max' if c['of'] == 'Max' else 'sam')}"
     shots = []
     for n, i in enumerate(voiced):
         x, t = segs[i], seg_t[i]
@@ -1061,9 +1082,10 @@ def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict)
             "age": age, "fromAge": x.get("from_age", age), "twin": x.get("twin", s),
             "place": x.get("place", "park"), "action": x.get("action", "idle"), "react": x.get("react", "idle"),
             "place2": x.get("place2", "park"), "action2": x.get("action2", "idle"), "react2": x.get("react2", "idle"),
-            "card": x.get("card", "none"), "sticker": x.get("sticker", ""), "cueAt": cue_at,
+            "card": x.get("card", "none"), "sticker": x.get("sticker", ""), "prop": x.get("prop", "none"),
+            "guest": x.get("guest", "none"), "cueAt": cue_at,
             "words": [{"text": w["text"], "start": w["start"], "end": w["end"]} for w in ws],
-            "talk": _talk(x["narration"], ws, x.get("twin", s)) if x.get("shot") != "title" else [],
+            "talk": _talk(x["narration"], ws, x.get("twin", s), who) if x.get("shot") != "title" else [],
             "accents": _accents(ws),
         })
     for i in range(len(shots)):

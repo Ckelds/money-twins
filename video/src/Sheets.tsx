@@ -4,7 +4,7 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { C, Defs, FPS, H, W, body } from "./theme";
 import { Place, PLACE_KINDS } from "./Places";
 import { Obj, OBJECT_KINDS } from "./Objects";
-import { Character, ACTIONS } from "./Character";
+import { Character, ACTIONS, PEOPLE } from "./Character";
 
 const Label: React.FC<{ x: number; y: number; text: string; size?: number }> = ({ x, y, text, size = 22 }) => (
   <text x={x} y={y} fontSize={size} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.ink}>{text}</text>
@@ -35,9 +35,9 @@ export const ObjectsSheet: React.FC<{ t?: number }> = ({ t = 1 }) => {
       <svg width={W} height={H}>
         <Defs frame={frame} />
         {OBJECT_KINDS.map((k, i) => (
-          <g key={k} transform={`translate(${(i % 4) * 270 + 135}, ${Math.floor(i / 4) * 370 + 190})`}>
-            <g filter="url(#boil)"><Obj kind={k} size={230} t={t + frame / FPS} /></g>
-            <Label x={0} y={165} text={k} size={30} />
+          <g key={k} transform={`translate(${(i % 5) * 216 + 108}, ${Math.floor(i / 5) * 320 + 150})`}>
+            <g filter="url(#boil)"><Obj kind={k} size={180} t={t + frame / FPS} /></g>
+            <Label x={0} y={130} text={k} size={26} />
           </g>
         ))}
       </svg>
@@ -58,6 +58,24 @@ export const CastSheet: React.FC<{ t?: number }> = ({ t = 1 }) => {
               <g transform="translate(66, 0) scale(0.4)"><Character name="Sam" action={a} age={(i % 4) / 3} t={t + frame / FPS} facing={-1} /></g>
             </g>
             <Label x={0} y={40} text={`${a} · age ${25 + Math.round(((i % 4) / 3) * 20)}`} />
+          </g>
+        ))}
+      </svg>
+    </AbsoluteFill>
+  );
+};
+
+/** Everyone who can appear: the twins and the family (Mom, partners, kids), young and older. */
+export const FamilySheet: React.FC<{ t?: number }> = ({ t = 1 }) => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ background: C.paper }}>
+      <svg width={1920} height={1080}>
+        <Defs frame={frame} />
+        {PEOPLE.map((n, i) => (
+          <g key={n} transform={`translate(${i * 270 + 150}, 820)`}>
+            <g filter="url(#boil)"><Character name={n} action={i % 2 ? "talk" : "wave"} age={0.3} t={t + frame / FPS} /></g>
+            <text y={90} fontSize={34} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.ink}>{n}</text>
           </g>
         ))}
       </svg>

@@ -8,7 +8,8 @@ import { C, W, H, STROKE, wobble, rand, mix } from "./theme";
 export const FLOOR = 1250;
 const WALL = 1150;
 
-export const PLACE_KINDS = ["apartment", "office", "cafe", "bar", "shop", "street", "kitchen", "beach", "storm", "stage", "park"] as const;
+export const PLACE_KINDS = ["apartment", "office", "cafe", "bar", "shop", "street", "kitchen", "beach", "storm", "stage", "park",
+  "plane", "restaurant", "party", "wedding"] as const;
 
 const woodBase = mix(C.red, C.mustard, 0.3);
 const P = {
@@ -755,9 +756,140 @@ const Park: Scene = ({ t }) => (
   </>
 );
 
+
+// ---------- added for long-video stories: a plane cabin, a restaurant, a party, a wedding ----------
+const Plane: Scene = ({ t }) => {
+  const wall = mix(C.paper, C.sky, 0.55);
+  const seat = (x: number, w: number, color: string, big: boolean) => (
+    <g key={x}>
+      <rect x={x} y={big ? 760 : 820} width={w} height={big ? 330 : 270} rx={big ? 40 : 26} fill={color} {...K} />
+      <rect x={x + 12} y={big ? 772 : 832} width={w - 24} height={big ? 60 : 44} rx={18} fill={mix(color, C.white, 0.35)} {...K} strokeWidth={4} />
+      {big ? <rect x={x - 16} y={980} width={w + 32} height={40} rx={14} fill={mix(color, C.ink, 0.2)} {...K} /> : null}
+    </g>
+  );
+  return (
+    <>
+      <rect width={W} height={WALL} fill={wall} />
+      {/* overhead bins and a curved ceiling */}
+      <path d={`M 0 420 Q ${W / 2} 330 ${W} 420 L ${W} 560 L 0 560 Z`} fill={mix(wall, C.white, 0.5)} {...K} />
+      {range(5).map((i) => <line key={i} x1={i * 230 + 60} y1={420 - (i === 2 ? 30 : 15)} x2={i * 230 + 60} y2={560} {...T(0.3, 4)} />)}
+      {/* round windows with sky going by */}
+      {range(5).map((i) => (
+        <g key={i}>
+          <rect x={i * 220 + 40} y={620} width={100} height={130} rx={48} fill={mix(C.sky, C.white, 0.2)} {...K} />
+          <rect x={i * 220 + 60 + ((t * 30 + i * 40) % 60) - 20} y={660} width={46} height={18} rx={9} fill={C.white} opacity={0.9} />
+        </g>
+      ))}
+      {/* business on the left: wide seats; the curtain in the middle; economy on the right: narrow seats */}
+      {seat(40, 280, C.navy, true)}
+      {[620, 760, 900].map((x) => seat(x, 120, C.teal, false))}
+      <rect x={510} y={560} width={60} height={WALL - 560} fill={C.plum} {...K} />
+      {range(4).map((i) => <path key={i} d={`M ${516 + i * 14} 570 Q ${520 + i * 14 + Math.sin(t * 1.5 + i) * 4} 840 ${516 + i * 14} ${WALL - 10}`} {...T(0.35, 3)} />)}
+      <rect x={490} y={548} width={100} height={18} rx={9} fill={P.iron} {...K} />
+      <rect x={-10} y={WALL - 26} width={W + 20} height={26} fill={mix(wall, C.ink, 0.15)} {...K} />
+      <Floor y={WALL} fill={mix(C.navy, C.paperShade, 0.55)}>
+        <rect x={0} y={WALL + 40} width={W} height={30} fill={C.red} opacity={0.35} />
+      </Floor>
+    </>
+  );
+};
+
+const Restaurant: Scene = ({ t }) => {
+  const wall = mix(C.red, C.paper, 0.72);
+  const table = (x: number) => (
+    <g key={x}>
+      <path d={`M ${x - 150} 1020 L ${x + 150} 1020 L ${x + 170} 1110 L ${x - 170} 1110 Z`} fill={C.white} {...K} />
+      <rect x={x - 12} y={1110} width={24} height={110} fill={P.woodDark} {...K} />
+      <rect x={x - 8} y={960} width={16} height={60} fill={C.white} {...K} strokeWidth={4} />
+      <path d={`M ${x} ${948 + Math.sin(t * 9 + x) * 3} q -10 -18 0 -32 q 10 14 0 32 Z`} fill={C.mustard} {...K} strokeWidth={3} />
+    </g>
+  );
+  return (
+    <>
+      <rect width={W} height={WALL} fill={wall} />
+      <rect y={760} width={W} height={WALL - 760} fill={P.wood} {...K} />
+      {range(9).map((i) => <line key={i} x1={i * 130} y1={760} x2={i * 130} y2={WALL} {...T(0.25, 4)} />)}
+      {[180, 540, 900].map((x, i) => (
+        <g key={x}>
+          <line x1={x} y1={0} x2={x} y2={360} stroke={C.ink} strokeWidth={5} />
+          <path d={`M ${x - 70} 420 Q ${x} 330 ${x + 70} 420 Z`} fill={C.mustard} {...K} />
+          <circle cx={x} cy={440} r={80 + Math.sin(t * 2 + i) * 4} fill="url(#pl-glow)" />
+        </g>
+      ))}
+      <Picture x={420} y={560} w={240} h={150} frame={P.woodDark} />
+      {table(250)}
+      {table(830)}
+      <Floor y={WALL} fill={P.woodLight}><Checker y0={WALL} a={P.woodLight} b={mix(P.woodLight, C.ink, 0.12)} /></Floor>
+    </>
+  );
+};
+
+const Party: Scene = ({ t }) => {
+  const wall = mix(C.mustard, C.paper, 0.75);
+  const colors = [C.red, C.teal, C.mustard, C.plum, C.green, C.blue];
+  return (
+    <>
+      <rect width={W} height={WALL} fill={wall} />
+      {/* bunting */}
+      <path d="M -20 470 Q 270 560 540 480 Q 810 400 1100 490" fill="none" stroke={C.ink} strokeWidth={5} />
+      {range(10).map((i) => {
+        const x = i * 112 + 10, y = 470 + Math.sin((i / 9) * Math.PI * 2) * 40 + 30;
+        return <path key={i} d={`M ${x} ${y - 30} L ${x + 60} ${y - 30} L ${x + 30} ${y + 34} Z`} fill={colors[i % colors.length]} {...K} strokeWidth={4} />;
+      })}
+      {/* balloons */}
+      {[[120, 700, C.red], [210, 640, C.teal], [900, 660, C.plum], [990, 720, C.mustard]].map(([x, y, c], i) => (
+        <g key={i} transform={`translate(0, ${Math.sin(t * 1.4 + i) * 10})`}>
+          <path d={`M ${x} ${(y as number) + 70} Q ${(x as number) + 20} ${(y as number) + 200} ${x} ${WALL - 120}`} {...T(0.5, 3)} />
+          <ellipse cx={x as number} cy={y as number} rx={52} ry={66} fill={c as string} {...K} />
+          <ellipse cx={(x as number) - 16} cy={(y as number) - 22} rx={10} ry={16} fill={C.white} opacity={0.5} />
+        </g>
+      ))}
+      {/* the cake on a table */}
+      <rect x={380} y={1000} width={320} height={22} fill={P.woodDark} {...K} />
+      <rect x={400} y={1022} width={20} height={150} fill={P.woodDark} {...K} />
+      <rect x={660} y={1022} width={20} height={150} fill={P.woodDark} {...K} />
+      <rect x={440} y={910} width={200} height={90} rx={12} fill={C.white} {...K} />
+      <path d="M 440 930 Q 470 950 500 930 Q 530 950 560 930 Q 590 950 620 930 Q 640 940 640 930" fill="none" stroke={C.plum} strokeWidth={8} />
+      {[480, 540, 600].map((x, i) => (
+        <g key={x}><rect x={x - 5} y={870} width={10} height={40} fill={colors[i]} {...K} strokeWidth={3} />
+          <path d={`M ${x} ${862 + Math.sin(t * 10 + i) * 2} q -8 -14 0 -26 q 8 12 0 26 Z`} fill={C.mustard} {...K} strokeWidth={3} /></g>
+      ))}
+      <Floor y={WALL} fill={mix(C.sky, C.paperShade, 0.5)}><Converge y0={WALL} gap={120} o={0.18} /></Floor>
+    </>
+  );
+};
+
+const Wedding: Scene = ({ t }) => (
+  <>
+    <Sky id="wed" top={P.skyTop} bottom={P.skyLow} />
+    <Clouds t={t} list={[[120, 260, 220], [760, 200, 260]]} v={6} />
+    <Tree x={80} y={WALL} s={1.1} />
+    <Tree x={1010} y={WALL} s={1.2} />
+    {/* the arch, with flowers */}
+    <path d="M 330 1150 L 330 640 Q 540 380 750 640 L 750 1150" fill="none" stroke={C.ink} strokeWidth={46} strokeLinecap="round" />
+    <path d="M 330 1150 L 330 640 Q 540 380 750 640 L 750 1150" fill="none" stroke={C.white} strokeWidth={30} strokeLinecap="round" />
+    {range(14).map((i) => {
+      const a = Math.PI * (i / 13);
+      const x = 540 - Math.cos(a) * 215, y = 600 - Math.sin(a) * 175;
+      return <circle key={i} cx={x} cy={y} r={22} fill={[C.red, C.mustard, C.plum, C.white][i % 4]} {...K} strokeWidth={4} />;
+    })}
+    {/* chairs and petals */}
+    {[80, 200, 880, 1000].map((x) => (
+      <g key={x}><rect x={x - 40} y={1060} width={80} height={16} fill={C.white} {...K} strokeWidth={4} />
+        <rect x={x - 40} y={980} width={14} height={160} fill={C.white} {...K} strokeWidth={4} /></g>
+    ))}
+    {range(12).map((i) => {
+      const k = ((t * 0.15 + rand(i) ) % 1);
+      return <ellipse key={i} cx={(rand(i + 7) * W + t * 20) % W} cy={300 + k * 900} rx={9} ry={5} fill={C.red} opacity={0.7} transform={`rotate(${i * 40 + t * 60}, ${(rand(i + 7) * W + t * 20) % W}, ${300 + k * 900})`} />;
+    })}
+    <Floor y={WALL} fill={P.grass}><Tufts n={14} seed={5} /></Floor>
+    <rect x={460} y={WALL} width={160} height={H - WALL} fill={mix(C.white, C.red, 0.15)} opacity={0.9} />
+  </>
+);
+
 const SCENES: Record<string, Scene> = {
   apartment: Apartment, office: Office, cafe: Cafe, bar: Bar, shop: Shop, street: Street, kitchen: Kitchen,
-  beach: Beach, storm: Storm, stage: Stage, park: Park,
+  beach: Beach, storm: Storm, stage: Stage, park: Park, plane: Plane, restaurant: Restaurant, party: Party, wedding: Wedding,
 };
 
 export const Place: React.FC<{ kind: string; t: number }> = ({ kind, t }) => {

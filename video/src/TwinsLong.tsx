@@ -23,6 +23,7 @@ export type Shot = {
   type: string; start: number; end: number; chapter: number; chapterKind: string; first: boolean; transition: string;
   age: number; fromAge: number; twin: string; place: string; action: Action; react: Action; place2: string;
   action2: Action; react2: Action; card: string; sticker: string; cueAt: Record<string, number>; words: Word[];
+  prop?: string; guest?: string;
   talk?: { who: string; start: number; end: number }[];
   accents?: number[];
 };
@@ -153,10 +154,18 @@ const Twin: React.FC<{ name: string; x: number; y: number; s?: number; t: number
   if (from !== undefined && from !== action) looks.push({ at: at + 0.12, x: 0, y: 0 }, { at: at + 1.4, x: look, y: 0 });
   for (const l of ctx.talk.filter((l) => l.who !== name)) looks.push({ at: l.start - ctx.shotStart + 0.13, x: 0.8, y: 0 });
   looks.sort((a, b) => a.at - b.at);
+  const bubble = speaking ? clamp((t - speaking.start + 0.05) / 0.2) * clamp((speaking.end + 0.25 - t) / 0.2) : 0;
   return (
     <g transform={`translate(${x}, ${y}) scale(${s})`}>
       <Character name={name} t={t} age={ageFrac(age)} facing={facing} cup={cup} keys={keys} looks={looks}
         mouth={mouth} accents={accents} travel={travel} land={land} />
+      {bubble > 0 ? (
+        <g transform={`translate(${facing * 150}, ${name.startsWith("kid") ? -420 : -640}) scale(${bubble})`}>
+          <path d={`M -90 -50 Q -90 -90 -40 -90 L 50 -90 Q 100 -90 100 -50 Q 100 -10 50 -10 L ${-facing * 10 - 10} -10 L ${-facing * 60} 30 L ${-facing * 30 - 20} -10 L -40 -10 Q -90 -10 -90 -50 Z`}
+            fill={C.white} stroke={C.ink} strokeWidth={7} strokeLinejoin="round" />
+          {[-40, 5, 50].map((dx, i) => <circle key={dx} cx={dx} cy={-50 - Math.max(0, Math.sin(t * 9 - i)) * 8} r={10} fill={C.ink} />)}
+        </g>
+      ) : null}
     </g>
   );
 };
@@ -636,8 +645,22 @@ const Closeup: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       <WidePlace kind={s.place} t={t} />
       <Twin name={name} x={960} y={1250} s={1.8} t={t} age={s.age} action={H > 0 ? s.react : s.action} from={H > 0 ? s.action : undefined} at={H}
         facing={isMax(name) ? 1 : -1} cup={cupFor(p)} />
-      {H > 0 ? <Burst x={isMax(name) ? 1450 : 470} y={330} text={s.sticker} t={t} at={H} /> : null}
+      <PropPop kind={s.prop} x={isMax(name) ? 1430 : 490} y={640} t={t} at={H > 0 ? H : 0.3} size={300} />
+      {H > 0 ? <Burst x={isMax(name) ? 1450 : 470} y={s.prop && s.prop !== "none" ? 260 : 330} text={s.sticker} t={t} at={H} /> : null}
     </Cam>
+  );
+};
+
+/** A thing the narration names, popping in on `at` (or from the start), with a little bob. */
+const PropPop: React.FC<{ kind?: string; x: number; y: number; t: number; at: number; size?: number }> = ({ kind, x, y, t, at, size = 220 }) => {
+  if (!kind || kind === "none") return null;
+  const k = pop(t, Math.max(0, at), 0.35);
+  if (k <= 0) return null;
+  return (
+    <g transform={`translate(${x}, ${y + Math.sin(t * 2) * 6}) scale(${k}) rotate(${Math.sin(t * 1.3) * 3})`}>
+      <ellipse cx={0} cy={size * 0.55} rx={size * 0.4} ry={size * 0.07} fill={C.ink} opacity={0.15} />
+      <Obj kind={kind} size={size} t={t} />
+    </g>
   );
 };
 
@@ -663,7 +686,12 @@ const Together: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       <WidePlace kind={s.place} t={t} s={2.1} floorY={1060} />
       <Twin name="Max" x={640} y={955} t={t} age={s.age} action={H > 0 ? s.react : s.action} from={H > 0 ? s.action : undefined} at={H} cup={cupFor(p)} />
       <Twin name="Sam" x={1280} y={955} t={t} age={s.age} action={H > 0 ? s.react2 : s.action2} from={H > 0 ? s.action2 : undefined} at={H + 0.08} facing={-1} cup={cupFor(p)} />
-      {money ? (["Max", "Sam"] as const).map((n, k) => {
+      {s.guest && s.guest !== "none" ? (
+        <Twin name={s.guest} x={s.guest.endsWith("_sam") ? 1560 : s.guest.endsWith("_max") ? 360 : 960} y={s.guest === "mom" ? 930 : 955} s={0.92} t={t} age={s.age}
+          action={H > 0 ? "cheer" : "idle"} from={H > 0 ? "idle" : undefined} at={H + 0.15} facing={s.guest.endsWith("_sam") ? -1 : 1} look={0.6} />
+      ) : null}
+      <PropPop kind={s.prop} x={960} y={s.guest === "mom" ? 420 : 640} t={t} at={H > 0 ? H : 0.3} size={210} />
+      {money && (!s.guest || s.guest === "none") ? (["Max", "Sam"] as const).map((n, k) => {
         const saver = n === p.saver;
         return <Bubble key={n} x={k ? 1540 : 380} tail={k ? -1 : 1} saver={saver} amount={usd(saver ? row.v : row.s)} icon={p.icon} s={pop(t, 0.4 + k * 0.15, 0.4)} t={t} />;
       }) : null}
@@ -672,8 +700,8 @@ const Together: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   );
 };
 
-const Half: React.FC<{ name: string; x0: number; place: string; action: Action; react: Action; at: number; age: number; t: number; id: string; cup: string }> = (
-  { name, x0, place, action, react, at, age, t, id, cup }) => {
+const Half: React.FC<{ name: string; x0: number; place: string; action: Action; react: Action; at: number; age: number; t: number; id: string; cup: string;
+  guest?: string; prop?: string }> = ({ name, x0, place, action, react, at, age, t, id, cup, guest, prop }) => {
   const left = x0 === 0;
   return (
     <g>
@@ -681,7 +709,9 @@ const Half: React.FC<{ name: string; x0: number; place: string; action: Action; 
       <g clipPath={`url(#${id})`}>
         <g transform={`translate(${x0 - 60}, -400)`}>
           <Place kind={place} t={t + (left ? 0 : 7)} />
-          <Twin name={name} x={540} y={1250} t={t} age={age} action={at > 0 ? react : action} from={at > 0 ? action : undefined} at={at} facing={left ? 1 : -1} cup={cup} />
+          <Twin name={name} x={guest ? (left ? 420 : 660) : 540} y={1250} t={t} age={age} action={at > 0 ? react : action} from={at > 0 ? action : undefined} at={at} facing={left ? 1 : -1} cup={cup} />
+          {guest ? <Twin name={guest} x={left ? 760 : 320} y={1250} s={0.92} t={t} age={age} action="idle" facing={left ? -1 : 1} look={0.6} /> : null}
+          <PropPop kind={prop} x={left ? 800 : 280} y={880} t={t} at={at > 0 ? at : 0.3} size={190} />
         </g>
       </g>
     </g>
@@ -695,8 +725,10 @@ const Split: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const showMoney = s.chapterKind !== "cold_open" && s.age > 25;
   return (
     <Cam x={960} y={key(t, [[0, 560], [dur, 540]])} z={key(t, [[0, 1.0], [dur, 1.05]])} t={t} shakeAt={H > 0 ? [H] : []}>
-      <Half name="Max" x0={0} place={s.place} action={s.action} react={s.react} at={H} age={s.age} t={t} id={`spl${Math.round(s.start * 10)}l`} cup={cupFor(p)} />
-      <Half name="Sam" x0={LW / 2} place={s.place2} action={s.action2} react={s.react2} at={H > 0 ? H + 0.08 : H} age={s.age} t={t} id={`spl${Math.round(s.start * 10)}r`} cup={cupFor(p)} />
+      <Half name="Max" x0={0} place={s.place} action={s.action} react={s.react} at={H} age={s.age} t={t} id={`spl${Math.round(s.start * 10)}l`} cup={cupFor(p)}
+        guest={s.guest?.endsWith("_max") || s.guest === "mom" ? s.guest : undefined} prop={s.twin === "Max" ? s.prop : undefined} />
+      <Half name="Sam" x0={LW / 2} place={s.place2} action={s.action2} react={s.react2} at={H > 0 ? H + 0.08 : H} age={s.age} t={t} id={`spl${Math.round(s.start * 10)}r`} cup={cupFor(p)}
+        guest={s.guest?.endsWith("_sam") ? s.guest : undefined} prop={s.twin !== "Max" ? s.prop : undefined} />
       <path d={zig} fill="none" stroke={C.ink} strokeWidth={20} strokeLinejoin="round" />
       <path d={zig} fill="none" stroke={C.white} strokeWidth={9} strokeLinejoin="round" />
       {showMoney ? (["Max", "Sam"] as const).map((n) => {

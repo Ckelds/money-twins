@@ -8,6 +8,7 @@ import { C, STROKE, rand, wobble } from "./theme";
 export const OBJECT_KINDS = [
   "coffee", "party", "phone", "car", "food", "tv", "ticket", "bag", "game", "plane",
   "fund", "bill", "coin", "money_bag", "gold_bar", "mug", "pan", "laptop", "piggy", "calendar",
+  "boarding_pass", "guitar", "binder", "gift", "suitcase", "ring", "book", "cookie", "house_key",
 ] as const;
 
 // ---------- colour helpers ----------
@@ -449,6 +450,79 @@ const DRAW: Record<string, (p: P) => React.ReactElement> = {
     );
   },
 
+  // ---------- props for long-video stories
+  boarding_pass: ({ c }) => (
+    <g transform="rotate(-8)">
+      <B d="M-140,-70 L140,-70 L140,70 L-140,70 Z" f={C.white}>
+        <rect x={-140} y={-70} width={280} height={40} fill={c ?? C.teal} />
+        <path d="M60,-70 L60,70" {...THIN} strokeDasharray="10 10" />
+      </B>
+      <path d="M-110,-2 L-30,-2 M-110,22 L-50,22 M-110,46 L-70,46" {...THIN} />
+      <g transform="translate(100, 15) scale(0.32)"><path d="M-80,0 L80,-10 Q100,-10 100,0 Q100,10 80,10 L-80,0 Z M-20,-4 L-60,-60 L-36,-60 L20,-6 Z M-20,6 L-60,60 L-36,60 L20,6 Z M-70,-2 L-90,-30 L-78,-30 L-56,-2 Z" fill={C.ink} /></g>
+    </g>
+  ),
+  guitar: ({ c }) => (
+    <g transform="rotate(-35)">
+      <rect x={-14} y={-150} width={28} height={150} fill="#8A6A48" {...S} />
+      <rect x={-22} y={-170} width={44} height={36} rx={8} fill="#5A3A22" {...S} />
+      <B d="M0,-10 C70,-10 70,40 50,55 C80,80 80,140 0,140 C-80,140 -80,80 -50,55 C-70,40 -70,-10 0,-10 Z" f={c ?? C.red} />
+      <circle cx={0} cy={65} r={20} fill={C.ink} />
+      <path d="M-6,-150 L-6,120 M6,-150 L6,120" stroke={C.white} strokeWidth={2} opacity={0.8} />
+    </g>
+  ),
+  binder: ({ c }) => (
+    <g>
+      <B d="M-100,-130 L100,-130 L100,130 L-100,130 Z" f={c ?? C.blue} />
+      {[-80, -30, 20, 70].map((y, i) => <rect key={y} x={100} y={y} width={28} height={40} rx={6} fill={[C.red, C.mustard, C.green, C.plum][i]} {...S} strokeWidth={4} />)}
+      <rect x={-60} y={-70} width={120} height={60} rx={6} fill={C.white} {...S} strokeWidth={4} />
+      <path d="M-44,-48 L44,-48 M-44,-30 L20,-30" {...THIN} />
+    </g>
+  ),
+  gift: ({ c }) => (
+    <g>
+      <B d="M-110,-40 L110,-40 L110,110 L-110,110 Z" f={c ?? C.plum} />
+      <rect x={-125} y={-80} width={250} height={45} rx={8} fill={mix(c ?? C.plum, C.white, 0.2)} {...S} />
+      <rect x={-18} y={-80} width={36} height={190} fill={C.mustard} {...S} strokeWidth={4} />
+      <path d="M0,-80 C-60,-150 -110,-90 0,-80 C110,-90 60,-150 0,-80 Z" fill={C.mustard} {...S} />
+    </g>
+  ),
+  suitcase: ({ c }) => (
+    <g>
+      <path d="M-40,-110 L-40,-140 L40,-140 L40,-110" fill="none" stroke={C.ink} strokeWidth={14} strokeLinejoin="round" />
+      <B d="M-120,-110 L120,-110 L120,110 L-120,110 Z" f={c ?? C.teal} />
+      <path d="M-60,-110 L-60,110 M60,-110 L60,110" {...THIN} />
+      <circle cx={-80} cy={122} r={14} fill={C.ink} /><circle cx={80} cy={122} r={14} fill={C.ink} />
+    </g>
+  ),
+  ring: () => (
+    <g>
+      <B d="M-90,20 L90,20 L90,120 L-90,120 Z" f={C.plum} />
+      <circle cx={0} cy={-10} r={60} fill="none" stroke={C.ink} strokeWidth={26} />
+      <circle cx={0} cy={-10} r={60} fill="none" stroke={C.mustard} strokeWidth={16} />
+      <path d="M-26,-96 L26,-96 L40,-76 L0,-40 L-40,-76 Z" fill={C.sky} {...S} strokeWidth={5} />
+    </g>
+  ),
+  book: ({ c }) => (
+    <g transform="rotate(-6)">
+      <B d="M-110,-130 L100,-130 L100,130 L-110,130 Z" f={c ?? C.green} />
+      <rect x={-110} y={-130} width={26} height={260} fill={mix(c ?? C.green, C.ink, 0.25)} {...S} strokeWidth={4} />
+      <rect x={-50} y={-60} width={110} height={40} rx={6} fill={C.white} {...S} strokeWidth={4} />
+    </g>
+  ),
+  cookie: () => (
+    <g>
+      <path d="M-130,40 L130,40 L100,100 L-100,100 Z" fill={C.white} {...S} />
+      <B d="M0,-80 C60,-80 90,-40 90,0 C90,50 50,70 0,70 C-50,70 -90,50 -90,0 C-90,-40 -60,-80 0,-80 Z" f={mix(C.mustard, "#8A6A48", 0.4)} />
+      {[[-30, -30], [20, -40], [40, 10], [-20, 20], [5, -5]].map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx={10} ry={8} fill="#5A3A22" />)}
+    </g>
+  ),
+  house_key: () => (
+    <g transform="rotate(-30)">
+      <circle cx={-70} cy={0} r={55} fill={C.mustard} {...S} />
+      <circle cx={-70} cy={0} r={20} fill={C.paper} {...S} strokeWidth={5} />
+      <B d="M-20,-16 L130,-16 L130,16 L110,16 L110,40 L90,40 L90,16 L70,16 L70,34 L50,34 L50,16 L-20,16 Z" f={C.mustard} />
+    </g>
+  ),
   calendar: ({ c }) => (
     <g transform="rotate(-4)">
       <B d={rr(-112, -100, 224, 214, 16)} f={C.white} sh={0.12}>

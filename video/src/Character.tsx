@@ -18,11 +18,19 @@ export type Action = (typeof ACTIONS)[number];
 export type TwinKey = { at: number; action: Action; expression?: string };
 export type Travel = { dist: number; run: boolean; moving: boolean };
 
-type Look = { top: string; legs: string; shoes: string; hair: string; skin: string };
+type Look = { top: string; legs: string; shoes: string; hair: string; skin: string; style: "max" | "sam" | "bun" | "long" | "bob" | "kid";
+  glasses?: boolean; dress?: boolean; scale?: number; grey?: boolean };
+/** The twins, plus the family who can appear in a story: Mom, each twin's partner and kid (names come from the story). */
 const LOOKS: Record<string, Look> = {
-  Max: { top: C.blue, legs: C.navy, shoes: "#5A3A22", hair: "#7A4A2A", skin: C.skin[0] },
-  Sam: { top: C.mustard, legs: "#5E5242", shoes: C.white, hair: "#2A221C", skin: C.skin[1] },
+  Max: { top: C.blue, legs: C.navy, shoes: "#5A3A22", hair: "#7A4A2A", skin: C.skin[0], style: "max", glasses: true },
+  Sam: { top: C.mustard, legs: "#5E5242", shoes: C.white, hair: "#2A221C", skin: C.skin[1], style: "sam" },
+  mom: { top: C.plum, legs: "#5A4A3A", shoes: "#5A3A22", hair: "#B9B5AA", skin: C.skin[1], style: "bun", glasses: true, dress: true, grey: true },
+  partner_max: { top: C.teal, legs: C.navy, shoes: C.plum, hair: "#8A3A22", skin: C.skin[2], style: "long" },
+  partner_sam: { top: C.navy, legs: "#3A3A44", shoes: C.mustard, hair: "#1E1A18", skin: C.skin[3], style: "bob", dress: true },
+  kid_max: { top: mix(C.blue, C.white, 0.35), legs: C.navy, shoes: C.red, hair: "#7A4A2A", skin: C.skin[1], style: "kid", scale: 0.62 },
+  kid_sam: { top: mix(C.mustard, C.white, 0.3), legs: "#5E5242", shoes: C.white, hair: "#2A221C", skin: C.skin[2], style: "kid", scale: 0.62 },
 };
+export const PEOPLE = Object.keys(LOOKS);
 const GREY = "#CACDC4";
 
 const EXPR: Record<Action, string> = {
@@ -247,6 +255,30 @@ const Face: React.FC<{ expression: string; t: number; open: number; lid: number;
   );
 };
 
+/** Hair (and glasses) of the family: a bun, long hair, a bob, a kid's short cut. The back of long hair and the bob is
+ *  drawn behind the head; this is the part in front. */
+const FamilyHair: React.FC<{ style: string; hair: string; rot: number; glasses: boolean; lookX: number }> = ({ style, hair, rot, glasses, lookX }) => (
+  <g>
+    <g transform={`rotate(${rot * 0.4}, 0, 40)`}>
+      {style === "bun" ? <circle cx={0} cy={-122} r={46} fill={hair} {...O} /> : null}
+      <path d={style === "kid"
+        ? "M -112 0 Q -118 -112 0 -116 Q 118 -112 112 0 Q 96 -58 40 -64 Q 0 -50 -40 -64 Q -96 -58 -112 0 Z"
+        : style === "bun"
+          ? "M -114 10 Q -120 -112 0 -114 Q 120 -112 114 10 Q 100 -50 50 -60 Q 0 -70 -50 -60 Q -100 -50 -114 10 Z"
+          : "M -118 30 Q -128 -118 0 -122 Q 128 -118 118 30 Q 108 -40 60 -66 Q 10 -40 -30 -70 Q -96 -56 -118 30 Z"}
+        fill={hair} {...O} />
+      <path d="M -40 -100 Q 0 -116 44 -104" fill="none" stroke={mix(hair, "#FFFFFF", 0.3)} strokeWidth={6} strokeLinecap="round" />
+    </g>
+    {glasses ? (
+      <g fill="none" stroke={C.ink} strokeWidth={5} transform={`translate(${lookX * 22}, 0)`}>
+        <rect x={-68} y={-30} width={58} height={44} rx={16} fill={C.white} fillOpacity={0.16} />
+        <rect x={10} y={-30} width={58} height={44} rx={16} fill={C.white} fillOpacity={0.16} />
+        <path d="M -10 -12 L 10 -12" />
+      </g>
+    ) : null}
+  </g>
+);
+
 /** Sam's curls: a ring of outlined circles over the top of the head, inner outlines hidden. */
 const Curls: React.FC<{ color: string; t: number; bounce: number }> = ({ color, t, bounce }) => {
   const pts = Array.from({ length: 10 }, (_, i) => {
@@ -276,9 +308,10 @@ export const Character: React.FC<{
   keys?: TwinKey[]; looks?: LookKey[]; mouth?: number; accents?: number[]; travel?: (tt: number) => Travel | null; land?: number;
 }> = (props) => {
   const { name, t, age = 0, facing = 1, cup = "coffee" } = props;
-  const isSam = name === "Sam";
   const look = LOOKS[name] ?? LOOKS.Max;
-  const seed = isSam ? 23 : 7;
+  const isSam = look.style === "sam";
+  const isMax = look.style === "max";
+  const seed = isSam ? 23 : isMax ? 7 : name.length * 11;
   const valid = (a?: string): Action => ((ACTIONS as readonly string[]).includes(a ?? "") ? a : "idle") as Action;
   const keys: TwinKey[] = props.keys?.length ? props.keys.map((k) => ({ ...k, action: valid(k.action) }))
     : props.from && (props.blend ?? 1) < 1
@@ -315,7 +348,7 @@ export const Character: React.FC<{
   const open = props.mouth !== undefined ? clamp(props.mouth * 1.15)
     : props.talking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 9.5 + seed)) * Math.abs(Math.sin(t * 4.1))
       : act === "laugh" ? 0.4 + 0.4 * Math.abs(Math.sin(t * 11 + seed)) : 0;
-  const hair = mix(look.hair, GREY, clamp((age - 0.25) * 0.75)); // first grey around 30, salt-and-pepper at 45
+  const hair = look.grey || look.style === "kid" ? look.hair : mix(look.hair, GREY, clamp((age - 0.25) * 0.75)); // first grey around 30
   const skin = look.skin;
   const jitter = p.shake ? Math.sin(t * 60) * p.shake : 0;
   const shoulderLift = p.lift * 10;
@@ -323,7 +356,7 @@ export const Character: React.FC<{
   const front = limb(64, SHOULDER_Y - shoulderLift, p.arms[2], p.arms[3], 1, 74, 70);
   const beard = isSam ? clamp(age * 1.0) : 0; // grows a little every year, never a long grey beard
   const wrinkles = clamp((age - 0.55) * 2.2);
-  const recede = isSam ? 0 : age * 14;
+  const recede = isMax ? age * 14 : 0;
   const breatheScale = 1 + idle(seed, t).breathe;
   const sy = p.squash * (1 - 0.12 * (props.land ?? 0));
   const sx = 1 / sy;
@@ -344,13 +377,14 @@ export const Character: React.FC<{
 
   return (
     <g>
-      <g transform={`translate(${jitter}, 0) scale(${facing * sx}, ${sy})`}>
+      <g transform={`translate(${jitter}, 0) scale(${facing * sx * (look.scale ?? 1)}, ${sy * (look.scale ?? 1)})`}>
         <ellipse cx={0} cy={6} rx={115 * (1 + Math.min(0, p.bob) / 200)} ry={18} fill={C.ink} opacity={0.18} />
         <g transform={`translate(0, ${p.bob + nod * 6})`}>
           <g>
             <Leg hx={-32} hip={p.legs[0]} knee={p.legs[1]} color={look.legs} shoe={look.shoes} isSam={isSam} />
             <Leg hx={32} hip={p.legs[2]} knee={p.legs[3]} color={look.legs} shoe={look.shoes} isSam={isSam} />
           </g>
+          {look.dress ? <path d={`M -84 ${HIP_Y - 10} L 84 ${HIP_Y - 10} L ${104 + p.legs[2] * 0.4} -58 Q 0 -44 ${-104 + p.legs[0] * 0.4} -58 Z`} fill={mix(look.top, C.ink, 0.12)} {...O} /> : null}
           <g transform={`rotate(${p.lean}, 0, ${HIP_Y})`}>
             <Tube pts={back.pts} color={look.top} w={36} />
             {held("back")}
@@ -368,6 +402,8 @@ export const Character: React.FC<{
                   <circle cx={20} cy={-246} r={6} fill={C.white} stroke={C.ink} strokeWidth={3} />
                   <path d="M -88 -150 Q 0 -138 88 -150 L 88 -128 Q 0 -118 -88 -128 Z" fill={mix(look.top, C.ink, 0.15)} {...O} strokeWidth={5} />
                 </>
+              ) : !isMax ? (
+                <path d="M -40 -312 Q 0 -270 40 -312" fill="none" stroke={mix(look.top, C.ink, 0.35)} strokeWidth={6} strokeLinecap="round" />
               ) : (
                 <>
                   <path d="M -32 -314 L 0 -284 L -10 -270 L -38 -300 Z M 32 -314 L 0 -284 L 10 -270 L 38 -300 Z" fill={C.white} {...O} strokeWidth={4} />
@@ -381,6 +417,10 @@ export const Character: React.FC<{
             <g transform={`translate(0, ${-shoulderLift * 0.4}) rotate(${headTilt}, 0, ${SHOULDER_Y - 10})`}>
               <rect x={-24} y={SHOULDER_Y - 40} width={48} height={40} fill={skin} {...O} />
               <g transform={`translate(0, ${HEAD_Y})`}>
+                {look.style === "long" || look.style === "bob" ? (
+                  <path d={look.style === "long" ? "M -118 -20 Q -136 100 -112 150 Q -60 120 -50 100 L 50 100 Q 60 120 112 150 Q 136 100 118 -20 Z" : "M -120 -20 Q -130 90 -100 120 L 100 120 Q 130 90 120 -20 Z"}
+                    transform={`rotate(${hairRot * 0.6}, 0, 0)`} fill={hair} {...O} />
+                ) : null}
                 {/* ears: the far one slips behind the head as he turns */}
                 <circle cx={-HEAD_R + 2 + lookX * 14} cy={8} r={22} fill={skin} {...O} />
                 <circle cx={HEAD_R - 2 + lookX * 14} cy={8} r={22} fill={skin} {...O} />
@@ -393,7 +433,7 @@ export const Character: React.FC<{
                 ) : null}
                 <Face expression={expression} t={t} open={open} lid={lid} skin={skin} look={lookX} lookY={lk.y} isSam={isSam} wrinkles={wrinkles} />
                 {beard >= 0.55 ? <path d={`M ${-46 + lookX * 20} 36 Q ${-22 + lookX * 20} 20 ${lookX * 20} 32 Q ${24 + lookX * 20} 20 ${48 + lookX * 20} 36 Q ${30 + lookX * 20} 46 ${lookX * 20} 40 Q ${-30 + lookX * 20} 46 ${-46 + lookX * 20} 36 Z`} fill={hair} {...O} strokeWidth={5} /> : null}
-                {isSam ? (
+                {!isSam && !isMax ? <FamilyHair style={look.style} hair={hair} rot={hairRot} glasses={!!look.glasses} lookX={lookX} /> : isSam ? (
                   <>
                     <path d="M -110 -10 L -104 44 L -88 38 L -92 -10 Z M 110 -10 L 104 44 L 88 38 L 92 -10 Z" fill={hair} />
                     <g transform={`rotate(${hairRot * 0.5}, 0, 40)`}><Curls color={hair} t={t} bounce={Math.abs(p0.bob - p6.bob) / 12} /></g>
