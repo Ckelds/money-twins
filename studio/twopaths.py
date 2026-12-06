@@ -44,7 +44,7 @@ def _per_month(x: float) -> str:
 # ---------------------------------------------------------------- data
 
 def pick_scenario(cfg: dict) -> dict:
-    pool = read_json(SCENARIOS)["scenarios"] + _invented()
+    pool = read_json(SCENARIOS)["scenarios"] + _invented() + _planned()
     wanted = cfg["data"].get("topic")
     if wanted == "last":  # the topic used most recently (e.g. by today's long video), for a matching Short
         used = read_json(USED) if USED.exists() else {}
@@ -56,6 +56,9 @@ def pick_scenario(cfg: dict) -> dict:
         if not match:
             raise SystemExit(f"Unknown scenario {wanted}; see config/scenarios.json")
         return match[0]
+    planned = next_planned(cfg)
+    if planned:
+        return planned
     if cfg["data"].get("invent_topics"):
         try:
             return invent_scenario(cfg, pool)
@@ -64,6 +67,30 @@ def pick_scenario(cfg: dict) -> dict:
     used = read_json(USED) if USED.exists() else {}
     rng = random.Random(dt.date.today().isoformat())
     return min(pool, key=lambda s: (used.get(s["id"], "0000"), rng.random()))  # never used first, then the oldest
+
+
+PLAN = CONFIG_DIR.parent / "topic-plan.json"  # config/topic-plan.json: topics prepared ahead (scripts/plan_topics.py)
+
+
+def _planned() -> list[dict]:
+    if not PLAN.exists():
+        return []
+    plan = read_json(PLAN)
+    return [x["scenario"] for x in plan.get("slots", []) + plan.get("buffer", [])]
+
+
+def next_planned(cfg: dict) -> dict | None:
+    """The next planned topic for this channel's format that no video has used yet (slots in order, then the buffer)."""
+    if not PLAN.exists():
+        return None
+    kind = "long" if cfg.get("format") == "twins-long" else "short"
+    plan = read_json(PLAN)
+    used = read_json(USED) if USED.exists() else {}
+    for slot in plan.get("slots", []) + plan.get("buffer", []):
+        if slot.get("format", kind) == kind and slot["scenario"]["id"] not in used:
+            print(f"   planned topic for {slot.get('date', 'the buffer')}: {slot['scenario']['spend_label']} / {slot['scenario']['save_label']}")
+            return slot["scenario"]
+    return None
 
 
 # ---------------------------------------------------------------- new topics, invented by Claude
@@ -179,15 +206,15 @@ AREAS = ["where they live", "how they get around", "food and drink", "phones, ga
          "convenience services", "music, games and entertainment"]
 
 
-def invent_scenario(cfg: dict, pool: list[dict]) -> dict:
-    area = random.Random(f"{dt.date.today()}-{cfg['id']}").choice(AREAS)
+def invent_scenario(cfg: dict, pool: list[dict], area: str | None = None, hint: str = "") -> dict:
+    area = area or random.Random(f"{dt.date.today()}-{cfg['id']}").choice(AREAS)
     used = "\n".join(f"- {s['id']}: {s['spend_label']} / {s['save_label']}" for s in pool) or "- (none yet)"
     system = TOPIC_SYSTEM.format(channel=cfg["channel_name"])
     feedback: list[str] = []
     for attempt in range(1, cfg["llm"]["max_attempts"] + 1):
         print(f"   inventing a topic (attempt {attempt}) ...")
         fb = ("\nYOUR PREVIOUS IDEA WAS REJECTED. Fix these problems:\n- " + "\n- ".join(feedback) + "\n") if feedback else ""
-        t = llm.structured(system=system, prompt=f"ALREADY USED:\n{used}\n\nAREA OF LIFE FOR THIS ONE: {area}\n{fb}\n"
+        t = llm.structured(system=system, prompt=f"ALREADY USED:\n{used}\n\nAREA OF LIFE FOR THIS ONE: {area}\n{hint}\n{fb}\n"
                            "Invent the next topic now.",
                            schema=TOPIC_SCHEMA, model=cfg["llm"]["writer_model"], backend=cfg["llm"]["backend"],
                            effort="medium")
