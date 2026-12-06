@@ -24,7 +24,10 @@ fund. Twenty years later we see where each of them stands. American names and US
   rendered next to it for YouTube Studio's "Test & compare".
 - Shorts format `two-paths` (`studio/twopaths.py`, composition `TwoPaths`, channel `two-paths`): one Short a day
   (`.github/workflows/daily-short.yml`, 17:37 UTC), uploaded private and scheduled to go public 24 hours later
-  (`--publish-in-hours 24`); the owner watches it in YouTube Studio and stops it there if needed. Later: Shorts cut
+  (`--publish-in-hours 24`); the owner watches it in YouTube Studio and stops it there if needed. Owner's rules for
+  every Short: it resolves what it sets up (the payoff in the voice-over and on screen); 60-90 s, longer when the story
+  needs it (up to 3 min); it loops seamlessly (the last line and frame lead straight back into the first: no fade to
+  black, no dead frames, at most ~1 s or one line pointing to the long video at the end). Later: Shorts cut
   from approved long videos (cold open and chapters), as Deep Dive does. Topics for both formats: Claude invents a new topic for every video
   (`invent_scenario`: it picks the items, prices and how often; code computes the monthly amounts and writes the
   assumption sentences; a second pass checks the prices are realistic and the topic is kind). Invented topics are kept
