@@ -37,7 +37,7 @@ SFX = True  # sound effects on the cue words (studio/sfx.py)
 NAMES = tp.NAMES
 START_AGE, YEARS = tp.START_AGE, tp.YEARS
 END_AGE = START_AGE + YEARS
-WPM = 140  # Kokoro bm_fable at speed 1.0, with the pauses between beats
+WPM = 125  # Kokoro bm_fable at speed 1.0, with the gaps and pauses between shots (measured ~121)
 TITLE_TEXT = "This is Money Twins."  # spoken over the title shot after the cold open
 SCENES = [s for s in tp.SCENES]
 ACTIONS = tp.ACTIONS
@@ -133,8 +133,13 @@ def extra_facts(snap: dict, bars: list[dict], scn: dict) -> dict:
         best = max(yearly, key=lambda x: x["fund_return_pct"])
         worst = min(yearly, key=lambda x: x["fund_return_pct"])
         facts.update(fund_best_year=best, fund_worst_year=worst,
-                     fund_down_years=sum(1 for x in yearly if x["fund_return_pct"] < 0),
-                     fund_up_years=sum(1 for x in yearly if x["fund_return_pct"] >= 0))
+                     fund_down_years_whole_story=sum(1 for x in yearly if x["fund_return_pct"] < 0),
+                     fund_up_years_whole_story=sum(1 for x in yearly if x["fund_return_pct"] >= 0))
+        down = up = 0
+        for x in yearly:  # running counts, so a chapter in 2015 can say how many down years there were by then
+            down += x["fund_return_pct"] < 0
+            up += x["fund_return_pct"] >= 0
+            x.update(down_years_so_far=down, up_years_so_far=up)
 
     fall = snap["fund_biggest_fall"]
     if fall:
@@ -320,6 +325,7 @@ This is a long video (16:9, 5-9 minutes), not a Short. It is an animated explain
 
 HARD RULES (a draft that breaks one is rejected automatically)
 - Every number must come from DATA, written as in DATA (money strings exactly). Do not compute new numbers. Ages and years from DATA are fine.
+- A number belongs to its moment: in a scene set in a given year, use only facts known by then (the by_age row, a calendar year's own return and its *_so_far counts). Whole-story totals (fund_*_whole_story, fund_best_year, fund_worst_year) only in the ending or as an explicit flash-forward.
 - The prices of the twins' choices are assumptions: say so ("say", "let's assume") the first time a price comes up and whenever the setup is repeated.
 - No advice, predictions or promises: never "you should", "start investing", "will grow", "guaranteed", "get rich". Past results only; it is one hypothetical plan, not a recommendation of any fund.
 - Say "an S&P 500 index fund" or "the fund", never a ticker or a brand. No real people, brands, shops or places."""
@@ -327,7 +333,7 @@ HARD RULES (a draft that breaks one is rejected automatically)
 OUTLINE_SYSTEM = BASE + """
 
 YOUR JOB NOW: plan the video.
-- minutes: pick 5 to 9 from how much good material DATA really has. A thin story gets 5-6 minutes; never stretch. Narration runs about 140 words a minute, so the chapters' words must add up to about minutes x 140.
+- minutes: pick 5 to 9 from how much good material DATA really has. A thin story gets 5-6 minutes; never stretch. Narration runs about 125 words a minute with the pauses, so the chapters' words must add up to about minutes x 125.
 - chapters: first a cold_open (age_from = age_to = 25 is not required; it can flash forward), max 45 words: start with the strongest fact or image, no greeting, the hook lands in the first sentence. Then 4 to 7 chapters in age order covering 25 to 45, then one ending (age 45) with the reveal (fund value, put in, spent) and a callback to the cold open.
 - Each chapter: its own opening hook, real material from DATA (by_age rows, the fall, calendar years, what_if versions, card_keys), and an ending that pulls into the next one.
 - No template feel (YouTube does not pay for repetitive, mass-produced videos): build the chapters differently. One can be a what-if game, one a flash-forward, one a single day in each twin's life, one a race against the clock of the fall. Endings vary too: an open question at most twice in the whole video; otherwise a twist, a reveal of a number, a cut to the other twin, a line of dialogue.

@@ -11,7 +11,7 @@ fund. Twenty years later we see where each of them stands. American names and US
   where every picture is built from the numbers or shows exactly what is said. Facts are computed in code: every
   birthday, calendar-year returns, the biggest fall and the months back to the old high, and "what if" versions
   (started at 30, sold at the bottom, paused during the fall, the spender switched at 35) with their month-by-month
-  lines. Writing: an outline (cold open max ~20 s, 4-7 chapters, ending with a callback; ~140 words a minute), then
+  lines. Writing: an outline (cold open max ~20 s, 4-7 chapters, ending with a callback; ~125 words a minute with pauses), then
   chapters written one after another (each sees the others, so nothing repeats) as SHOT LISTS, then only the chapters
   with problems are rewritten. A shot is one picture from the library `SHOTS` in `studio/twinslong.py` (fork,
   pricetag, jar, race, bignumber, chart, money, whatif, closeup, together, split, mirror, calendar, reveal; drawn in
