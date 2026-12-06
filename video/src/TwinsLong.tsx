@@ -467,7 +467,7 @@ const PriceChart: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       <line x1={X0} x2={X1} y1={Y0} y2={Y0} stroke={C.ink} strokeWidth={6} />
       {ticks.map(({ y, i }) => <g key={y}><line x1={X(i)} x2={X(i)} y1={Y0} y2={Y0 + 20} stroke={C.ink} strokeWidth={5} />
         <text x={X(i)} y={Y0 + 70} fontSize={44} fontFamily={display} textAnchor="middle" fill={C.ink}>{y}</text></g>)}
-      <InkText x={X0} y={150} size={50} anchor="start" fill={C.green}>THE FUND'S PRICE</InkText>
+      <InkText x={X1} y={150} size={50} anchor="end" fill={C.green}>THE FUND'S PRICE</InkText>
       {hasFall && drawn > iTop ? <path d={`M ${X(iTop)} ${Y0} ${pr.slice(iTop, Math.min(n, iBot) + 1).map((r, k) => `L ${X(iTop + k)} ${Y(r.c)}`).join(" ")} L ${X(Math.min(n, iBot))} ${Y0} Z`}
         fill={C.red} opacity={0.18} /> : null}
       <path d={path} fill="none" stroke={C.ink} strokeWidth={14} strokeLinejoin="round" strokeLinecap="round" />
