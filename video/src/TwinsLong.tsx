@@ -384,7 +384,7 @@ const JarShot: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       <Paper color={mix(C.green, C.paper, 0.75)} />
       {Array.from({ length: 20 }, (_, i) => <line key={i} x1={-500} x2={LW + 500} y1={i * 60} y2={i * 60} stroke={C.green} strokeWidth={2} opacity={0.15} />)}
       <rect x={-500} y={900} width={LW + 1000} height={400} fill={mix(C.green, C.paper, 0.55)} stroke={C.ink} strokeWidth={6} />
-      <Jar x={left ? 1060 : 860} y={930} s={1.25} level={row.v / top} value={row.v} t={t} />
+      <Jar x={left ? 1060 : 860} y={880} s={1.2} level={row.v / top} value={row.v} t={t} />
       <Twin name={p.saver} x={left ? 480 : 1440} y={960} t={t} age={s.age} action="count" facing={left ? 1 : -1} />
       {drops.map((d, i) => {
         const k = (t - d) / 0.5;
@@ -431,14 +431,14 @@ const Race: React.FC<SP> = ({ t, cue, s, p, dur }) => {
         return q > 0 ? <g key={i} transform={`translate(${spendX - 225 + (i % 4) * 150}, ${700 - Math.floor(i / 4) * 140}) scale(${q}) rotate(${(i % 3 - 1) * 8})`}>
           <Obj kind={p.icon} size={150} t={t} /></g> : null;
       })}
-      {t > S - 0.6 ? <InkText x={spendX} y={890} size={110} fill={C.red} stroke={16}>{usd(row.s * k)}</InkText> : null}
-      <Twin name={p.spender} x={spenderLeft ? 830 : 1090} y={1010} s={0.6} t={t} age={s.age} action="cheer" facing={spenderLeft ? -1 : 1} cup={cupFor(p)} />
-      <Jar x={fundX} y={790} s={1.3} level={0.45 + 0.2 * ease((t - F) / 1)} t={t} />
-      <Sticker x={fundX} y={860} text={`put in ${usd(row.p)}`} t={t} at={I} size={40} fill={C.white} rot={-2} />
-      {t > F - 0.1 ? <InkText x={fundX} y={1000} size={110} fill={C.green} stroke={16}>{usd(lerp(row.p, row.v, ease((t - F + 0.1) / 1.0)))}</InkText> : null}
+      {t > S - 0.6 ? <InkText x={spendX} y={860} size={104} fill={C.red} stroke={16}>{usd(row.s * k)}</InkText> : null}
+      <Twin name={p.spender} x={spenderLeft ? 830 : 1090} y={1010} s={0.6} t={t} age={s.age} action={row.v < row.p ? "shrug" : "idle"} facing={spenderLeft ? -1 : 1} cup={cupFor(p)} />
+      <Jar x={fundX} y={720} s={1.15} level={0.45 + 0.2 * ease((t - F) / 1)} t={t} />
+      <Sticker x={fundX} y={790} text={`put in ${usd(row.p)}`} t={t} at={I} size={40} fill={C.white} rot={-2} />
+      {t > F - 0.1 ? <InkText x={fundX} y={900} size={104} fill={C.green} stroke={16}>{usd(lerp(row.p, row.v, ease((t - F + 0.1) / 1.0)))}</InkText> : null}
       <Sticker x={fundX + 280} y={420} text={`${row.v >= row.p ? "+" : "−"}${usd(Math.abs(row.v - row.p))}`} t={t} at={F + 1.0} size={52}
         fill={row.v >= row.p ? C.green : C.red} color={C.white} rot={8} />
-      <Twin name={p.saver} x={spenderLeft ? 1780 : 140} y={1010} s={0.6} t={t} age={s.age} action="count" facing={spenderLeft ? -1 : 1} />
+      <Twin name={p.saver} x={spenderLeft ? 1780 : 140} y={1010} s={0.6} t={t} age={s.age} action={row.v < row.p ? "worry" : "count"} facing={spenderLeft ? -1 : 1} />
     </Cam>
   );
 };
@@ -512,7 +512,7 @@ const PriceChart: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       <line x1={X0} x2={X1} y1={Y0} y2={Y0} stroke={C.ink} strokeWidth={6} />
       {ticks.map(({ y, i }) => <g key={y}><line x1={X(i)} x2={X(i)} y1={Y0} y2={Y0 + 20} stroke={C.ink} strokeWidth={5} />
         <text x={X(i)} y={Y0 + 70} fontSize={44} fontFamily={display} textAnchor="middle" fill={C.ink}>{y}</text></g>)}
-      <InkText x={X1} y={150} size={50} anchor="end" fill={C.green}>THE FUND'S PRICE</InkText>
+      <InkText x={X0} y={150} size={50} anchor="start" fill={C.green}>THE FUND'S PRICE</InkText>
       {hasFall && drawn > iTop ? <path d={`M ${X(iTop)} ${Y0} ${pr.slice(iTop, Math.min(n, iBot) + 1).map((r, k) => `L ${X(iTop + k)} ${Y(r.c)}`).join(" ")} L ${X(Math.min(n, iBot))} ${Y0} Z`}
         fill={C.red} opacity={0.18} /> : null}
       <path d={path} fill="none" stroke={C.ink} strokeWidth={14} strokeLinejoin="round" strokeLinecap="round" />
@@ -554,7 +554,7 @@ const PriceChart: React.FC<SP> = ({ t, cue, s, p, dur }) => {
 /** Lines over months [m0, m1): fund (green), spent (coral), put in (dashed); `ghost` adds a what-if line. */
 const MoneyLines: React.FC<{ p: TwinsLongProps; m0: number; m1: number; upto: number; t: number; ghost?: number[]; ghostUpto?: number;
   showSpent: boolean; labelsAt: number; ghostLabel?: string; ghostAt?: number }> = ({ p, m0, m1, upto, t, ghost, ghostUpto = 0, showSpent, labelsAt, ghostLabel, ghostAt = 99 }) => {
-  const X0 = 200, X1 = 1600, Y0 = 860, Y1 = 220;
+  const X0 = 200, X1 = 1420, Y0 = 860, Y1 = 220;
   const span = Math.max(2, m1 - m0);
   let top = 1;
   for (let j = m0; j < m1; j++) top = Math.max(top, p.series[j].v, showSpent ? p.series[j].s : 0, ghost ? ghost[j] : 0);
@@ -630,8 +630,8 @@ const WhatIf: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   return (
     <Cam x={960} y={540} z={key(t, [[0, 1.0], [N, 1.0], [N + 0.4, 1.06]])} t={t} shakeAt={[N]}>
       <Lined color={mix(C.sky, C.paper, 0.6)} />
-      <InkText x={200} y={150} size={58} anchor="start" fill={C.navy}>WHAT IF...</InkText>
-      <text x={560} y={150} fontSize={40} fontFamily={body} fontWeight={800} fill={C.ink}>{card ? card.label : ""}</text>
+      <InkText x={200} y={175} size={58} anchor="start" fill={C.navy}>WHAT IF...</InkText>
+      <text x={560} y={175} fontSize={40} fontFamily={body} fontWeight={800} fill={C.ink}>{card ? card.label : ""}</text>
       <MoneyLines p={p} m0={m0} m1={m1} upto={upto} t={t} ghost={ghost} ghostUpto={gUp} showSpent={false} labelsAt={G - 0.4}
         ghostLabel={card ? card.value : ""} ghostAt={N} />
       <Sticker x={1500} y={240} text={s.sticker} t={t} at={N + 0.5} size={46} fill={C.mustard} rot={4} />
@@ -648,7 +648,9 @@ const Closeup: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       <WidePlace kind={s.place} t={t} />
       <Twin name={name} x={960} y={1250} s={1.8} t={t} age={s.age} action={H > 0 ? s.react : s.action} from={H > 0 ? s.action : undefined} at={H}
         facing={isMax(name) ? 1 : -1} cup={cupFor(p)} />
-      <PropPop kind={s.prop} x={isMax(name) ? 1430 : 490} y={640} t={t} at={H > 0 ? H : 0.3} size={300} />
+      {s.guest && s.guest !== "none" ? <Twin name={s.guest} x={isMax(name) ? 1520 : 400} y={1250} s={1.55} t={t} age={s.age} action="idle"
+        facing={isMax(name) ? -1 : 1} look={0.7} /> : null}
+      <PropPop kind={s.prop} x={isMax(name) ? 1430 : 490} y={s.guest && s.guest !== "none" ? 300 : 640} t={t} at={H > 0 ? H : 0.3} size={s.guest && s.guest !== "none" ? 220 : 300} />
       {H > 0 ? <Burst x={isMax(name) ? 1450 : 470} y={s.prop && s.prop !== "none" ? 260 : 330} text={s.sticker} t={t} at={H} /> : null}
     </Cam>
   );
@@ -693,7 +695,7 @@ const Together: React.FC<SP> = ({ t, cue, s, p, dur }) => {
         <Twin name={s.guest} x={s.guest.endsWith("_sam") ? 1560 : s.guest.endsWith("_max") ? 360 : 960} y={s.guest === "mom" ? 930 : 955} s={0.92} t={t} age={s.age}
           action={H > 0 ? "cheer" : "idle"} from={H > 0 ? "idle" : undefined} at={H + 0.15} facing={s.guest.endsWith("_sam") ? -1 : 1} look={0.6} />
       ) : null}
-      <PropPop kind={s.prop} x={960} y={s.guest === "mom" ? 420 : 640} t={t} at={H > 0 ? H : 0.3} size={210} />
+      <PropPop kind={s.prop} x={s.twin === "Sam" ? 1530 : 390} y={640} t={t} at={H > 0 ? H : 0.3} size={210} />
       {money && (!s.guest || s.guest === "none") ? (["Max", "Sam"] as const).map((n, k) => {
         const saver = n === p.saver;
         return <Bubble key={n} x={k ? 1540 : 380} tail={k ? -1 : 1} saver={saver} amount={usd(saver ? row.v : row.s)} icon={p.icon} s={pop(t, 0.4 + k * 0.15, 0.4)} t={t} />;
@@ -736,7 +738,7 @@ const Split: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       <path d={zig} fill="none" stroke={C.white} strokeWidth={9} strokeLinejoin="round" />
       {showMoney ? (["Max", "Sam"] as const).map((n) => {
         const saver = n === p.saver, left = isMax(n);
-        return <Chip key={n} x={left ? 40 : LW - 40} y={150} anchor={left ? "start" : "end"} role={saver ? "fund" : "habit"} amount={usd(saver ? row.v : row.s)}
+        return <Chip key={n} x={left ? 80 : LW - 80} y={160} anchor={left ? "start" : "end"} role={saver ? "fund" : "habit"} amount={usd(saver ? row.v : row.s)}
           label={saver ? "in the fund" : "spent so far"} icon={saver ? "fund" : p.icon} s={pop(t, 0.2, 0.35)} />;
       }) : null}
       {H > 0 ? <Sticker x={960} y={showMoney ? 320 : 170} text={s.sticker} t={t} at={H} size={52} fill={C.mustard} rot={-3} /> : null}

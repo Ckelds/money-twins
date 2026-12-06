@@ -349,7 +349,7 @@ def _beat_schema(card_keys: list[str]) -> dict:
             "card": {"type": "string", "enum": ["none", *card_keys]},
             "sticker": {"type": "string", "description": "max 24 characters, or empty"},
             "prop": {"type": "string", "enum": ["none", *PROPS], "description": "closeup/together/split: a thing the narration names, shown on screen"},
-            "guest": {"type": "string", "enum": ["none", *GUESTS], "description": "together/split: a family member from the cast on screen"},
+            "guest": {"type": "string", "enum": ["none", *GUESTS], "description": "together/split/closeup: a family member from the cast on screen"},
             "cues": {"type": "array", "items": {"type": "object", "properties": {
                 "event": {"type": "string", "enum": CUE_EVENTS},
                 "word": {"type": "string", "description": "one word copied from this shot's narration"}},
@@ -422,7 +422,7 @@ YOUR JOB NOW: write one chapter of the planned video, in two steps.
 - cues: pin the shot's events to words. Each cue is an event the shot has and one word copied exactly from this shot's narration (its first occurrence is used): the word on which it should happen, usually the number or the key word. Give the shot's first listed cues (they make it work); the others when they help.
 - age: the twins' age at the end of the shot; from_age: where a range starts (chart, money, whatif, calendar), else the same as age. Ages rise through the chapter. A money number in a shot must be from the by_age row for its age (or a card, or what_if).
 - twin, place, action, react, place2, action2, react2: who and what is on screen (see each shot). Places: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park; the spender is in habit_scene when his choice happens; "storm" for the fall, "stage" for the big reveal. Actions: idle, walk (standing; only the fork shot really walks), sip, dance, phone, shop, cook, work, sleep, cheer (one jump, then arms up), shock (a take), facepalm, shrug, count, worry, relax, talk, think, point, wave, laugh. Each gesture happens once on its cue and then holds, so pick the one the moment needs. react is the action after the 'hit' cue (same as action if nothing changes). A twin's line in quotes makes his mouth move with the voice; say who speaks just before the quote ("Max says, '...'"). Fill every field; unused ones are ignored.
-- Things the narration names must be on screen. place: plane (a cabin with business seats, a curtain, economy seats), restaurant, party (balloons, a cake), wedding (an arch, chairs) and the rest. prop: one object the narration names (boarding_pass, guitar, binder, gift, suitcase, ring, book, cookie, house_key, phone, laptop, coffee, ...), popping up on 'hit' (or from the start); in a split it shows in `twin`'s half. guest: one family member of the cast in together/split shots: mom, partner_max / partner_sam (the twin's partner), kid_max / kid_sam (the twin's kid); only after they arrive in the story. If a joke needs a thing no place or prop can show, rewrite it so it works with what can be shown or with sound only.
+- Things the narration names must be on screen. place: plane (a cabin with business seats, a curtain, economy seats), restaurant, party (balloons, a cake), wedding (an arch, chairs) and the rest. prop: one object the narration names (boarding_pass, guitar, binder, gift, suitcase, ring, book, cookie, house_key, phone, laptop, coffee, ...), popping up on 'hit' (or from the start); in a split it shows in `twin`'s half. guest: one family member of the cast in together, split or closeup shots (in a closeup they stand beside the twin; whoever the narration puts in the scene must be there): mom, partner_max / partner_sam (the twin's partner), kid_max / kid_sam (the twin's kid); only after they arrive in the story. If a joke needs a thing no place or prop can show, rewrite it so it works with what can be shown or with sound only.
 - card: a card key for bignumber and whatif (whatif_* keys), else "none". The narration must say that number.
 - sticker: usually "". At most one shot in four gets one: a word that adds to the picture ("SAME FACE", a sign, a label), never one that explains the joke. Max 24 characters; numbers in it follow the same rules.
 - pause: "short" or "long" lets a picture land after a big number or a punchline; mostly "none".
@@ -594,8 +594,8 @@ def _check_chapter(ch: dict, plan: dict, snap: dict) -> list[str]:
                 out.append(f"{name} shows guest {b['guest']}, who is not in the plan's cast")
             elif b["age"] < cast[0]["from_age"]:
                 out.append(f"{name} shows {cast[0]['name']} at age {b['age']}, before they arrive at {cast[0]['from_age']}")
-            if b["shot"] not in ("together", "split"):
-                out.append(f"{name}: a guest can only be shown in together or split shots")
+            if b["shot"] not in ("together", "split", "closeup"):
+                out.append(f"{name}: a guest can only be shown in together, split or closeup shots")
         if len(b["sticker"]) > 24:
             out.append(f"{name}: sticker is over 24 characters")
     if plan["kind"] != "cold_open":

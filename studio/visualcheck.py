@@ -25,7 +25,8 @@ def frame_times(props: dict) -> list[tuple[int, float]]:
     for k, s in enumerate(props["shots"]):
         cues = sorted(s.get("cueAt", {}).values())
         t = (cues[-1] + 0.7) if cues else (s["start"] + s["end"]) / 2
-        out.append((k, max(s["start"] + 0.3, min(t, s["end"] - 0.2))))
+        # the next shot starts coming in 0.25 s before its words: stay clear of that
+        out.append((k, max(s["start"] + 0.3, min(t, s["end"] - 0.45))))
     return out
 
 
