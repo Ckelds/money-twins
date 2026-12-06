@@ -63,6 +63,279 @@
         "units_per_month": 1,
         "planned_for": "2026-12-08"
       }
+    },
+    {
+      "date": "2026-12-09",
+      "format": "long",
+      "scenario": {
+        "id": "meal-kit-box",
+        "icon": "food",
+        "spend_label": "A meal-kit box delivered every week",
+        "spend_monthly": 173.33,
+        "save_label": "Buys the groceries, invests the gap",
+        "invest_monthly": 173.33,
+        "habit_scene": "kitchen",
+        "assumptions": [
+          "the extra cost of a $75 weekly meal-kit box over $35 of groceries for the same meals at $40, once a week = $173.33 a month",
+          "the same $173.33 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "the extra cost of a $75 weekly meal-kit box over $35 of groceries for the same meals",
+        "units_per_month": 4.333333333333333,
+        "planned_for": "2026-12-09"
+      }
+    },
+    {
+      "date": "2026-12-09",
+      "format": "short",
+      "scenario": {
+        "id": "barber-vs-home-clippers",
+        "icon": "calendar",
+        "spend_label": "Barber haircut every two weeks",
+        "spend_monthly": 80,
+        "save_label": "Cuts his own hair, invests the rest",
+        "invest_monthly": 75.83,
+        "habit_scene": "shop",
+        "assumptions": [
+          "a barbershop haircut with tip at $40, twice a month = $80 a month",
+          "a set of hair clippers and blades at $50 a year = $4.17 a month, so $75.83 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a barbershop haircut with tip",
+        "units_per_month": 2,
+        "planned_for": "2026-12-09"
+      }
+    },
+    {
+      "date": "2026-12-10",
+      "format": "short",
+      "scenario": {
+        "id": "seasonal-decor-vs-secondhand",
+        "icon": "bag",
+        "spend_label": "New home decor every season",
+        "spend_monthly": 100.0,
+        "save_label": "Secondhand finds, invests the rest",
+        "invest_monthly": 83.33,
+        "habit_scene": "shop",
+        "assumptions": [
+          "a seasonal home decor refresh at $300, 4 times a year = $100 a month",
+          "a secondhand decor find at $50, 4 times a year = $16.67 a month, so $83.33 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a seasonal home decor refresh",
+        "units_per_month": 0.3333333333333333,
+        "planned_for": "2026-12-10"
+      }
+    },
+    {
+      "date": "2026-12-11",
+      "format": "long",
+      "scenario": {
+        "id": "house-cleaner-vs-diy",
+        "icon": "calendar",
+        "spend_label": "A house cleaner every two weeks",
+        "spend_monthly": 300,
+        "save_label": "Cleans himself, invests the difference",
+        "invest_monthly": 285,
+        "habit_scene": "apartment",
+        "assumptions": [
+          "a professional home cleaning visit at $150, twice a month = $300 a month",
+          "a month of cleaning supplies at $15 a month, so $285 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a professional home cleaning visit",
+        "units_per_month": 2,
+        "planned_for": "2026-12-11"
+      }
+    },
+    {
+      "date": "2026-12-11",
+      "format": "short",
+      "scenario": {
+        "id": "grocery-delivery-vs-shopping",
+        "icon": "bag",
+        "spend_label": "Groceries delivered every week",
+        "spend_monthly": 78.0,
+        "save_label": "Shops in person, invests the fees",
+        "invest_monthly": 78.0,
+        "habit_scene": "apartment",
+        "assumptions": [
+          "the delivery fee, service fee and tip on a grocery order at $18, once a week = $78 a month",
+          "the same $78 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "the delivery fee, service fee and tip on a grocery order",
+        "units_per_month": 4.333333333333333,
+        "planned_for": "2026-12-11"
+      }
+    },
+    {
+      "date": "2026-12-12",
+      "format": "short",
+      "scenario": {
+        "id": "parking-spot-vs-street-parking",
+        "icon": "car",
+        "spend_label": "Rents a parking spot by his building",
+        "spend_monthly": 150,
+        "save_label": "Parks on the street, invests the rent",
+        "invest_monthly": 150,
+        "habit_scene": "street",
+        "assumptions": [
+          "a month of rent for a reserved parking spot at $150 a month",
+          "the same $150 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a month of rent for a reserved parking spot",
+        "units_per_month": 1,
+        "planned_for": "2026-12-12"
+      }
+    },
+    {
+      "date": "2026-12-13",
+      "format": "short",
+      "scenario": {
+        "id": "cafe-breakfast-vs-home",
+        "icon": "food",
+        "spend_label": "Café breakfast every workday",
+        "spend_monthly": 126,
+        "save_label": "Breakfast at home, invests the gap",
+        "invest_monthly": 126,
+        "habit_scene": "cafe",
+        "assumptions": [
+          "the extra cost of a café breakfast over one made at home at $6 every workday (21 a month) = $126 a month",
+          "the same $126 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "the extra cost of a café breakfast over one made at home",
+        "units_per_month": 21,
+        "planned_for": "2026-12-13"
+      }
+    },
+    {
+      "date": "2026-12-14",
+      "format": "long",
+      "scenario": {
+        "id": "coworking-desk-vs-library",
+        "icon": "laptop",
+        "spend_label": "Coworking desk for his side project",
+        "spend_monthly": 300,
+        "save_label": "Works at the library, invests the rent",
+        "invest_monthly": 300,
+        "habit_scene": "office",
+        "assumptions": [
+          "a monthly dedicated coworking desk membership at $300 a month",
+          "the same $300 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a monthly dedicated coworking desk membership",
+        "units_per_month": 1,
+        "planned_for": "2026-12-14"
+      }
+    },
+    {
+      "date": "2026-12-14",
+      "format": "short",
+      "scenario": {
+        "id": "dog-groomer-vs-home-bath",
+        "icon": "calendar",
+        "spend_label": "Dog groomer every month",
+        "spend_monthly": 80,
+        "save_label": "Washes the dog himself, invests the rest",
+        "invest_monthly": 76.0,
+        "habit_scene": "shop",
+        "assumptions": [
+          "a full dog grooming appointment at $80 a month",
+          "a bottle of dog shampoo at $12, 4 times a year = $4 a month, so $76 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a full dog grooming appointment",
+        "units_per_month": 1,
+        "planned_for": "2026-12-14"
+      }
+    },
+    {
+      "date": "2026-12-15",
+      "format": "short",
+      "scenario": {
+        "id": "dry-cleaned-shirts-vs-ironing",
+        "icon": "bag",
+        "spend_label": "Work shirts dry-cleaned every week",
+        "spend_monthly": 86.67,
+        "save_label": "Irons his own shirts, invests the rest",
+        "invest_monthly": 86.67,
+        "habit_scene": "shop",
+        "assumptions": [
+          "a shirt washed and pressed at the dry cleaner at $4, 5 times a week = $86.67 a month",
+          "the same $86.67 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a shirt washed and pressed at the dry cleaner",
+        "units_per_month": 21.666666666666664,
+        "planned_for": "2026-12-15"
+      }
+    },
+    {
+      "date": "2026-12-16",
+      "format": "long",
+      "scenario": {
+        "id": "timeshare-vs-rental-week",
+        "icon": "calendar",
+        "spend_label": "Buys a timeshare week at the beach",
+        "spend_monthly": 400.0,
+        "save_label": "Rents a beach condo, invests the rest",
+        "invest_monthly": 250.0,
+        "habit_scene": "beach",
+        "assumptions": [
+          "a year of timeshare loan payments and maintenance fees at $4,800 a year = $400 a month",
+          "a rented beach condo for one week at $1,800 a year = $150 a month, so $250 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a year of timeshare loan payments and maintenance fees",
+        "units_per_month": 0.08333333333333333,
+        "planned_for": "2026-12-16"
+      }
+    },
+    {
+      "date": "2026-12-16",
+      "format": "short",
+      "scenario": {
+        "id": "premium-gym-vs-budget-gym",
+        "icon": "bag",
+        "spend_label": "A premium gym with spa and classes",
+        "spend_monthly": 105,
+        "save_label": "Budget gym, invests the difference",
+        "invest_monthly": 105,
+        "habit_scene": "shop",
+        "assumptions": [
+          "the extra cost of a premium gym over a budget gym at $105 a month",
+          "the same $105 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "the extra cost of a premium gym over a budget gym",
+        "units_per_month": 1,
+        "planned_for": "2026-12-16"
+      }
+    },
+    {
+      "date": "2026-12-17",
+      "format": "short",
+      "scenario": {
+        "id": "laundry-pickup-vs-laundromat",
+        "icon": "bag",
+        "spend_label": "Laundry pickup service every week",
+        "spend_monthly": 151.67,
+        "save_label": "Does his own laundry, invests the rest",
+        "invest_monthly": 99.67,
+        "habit_scene": "apartment",
+        "assumptions": [
+          "a wash-and-fold laundry pickup at $35, once a week = $151.67 a month",
+          "a laundromat wash and dry at $6, twice a week = $52 a month, so $99.67 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a wash-and-fold laundry pickup",
+        "units_per_month": 4.333333333333333,
+        "planned_for": "2026-12-17"
+      }
     }
   ],
   "buffer": []
