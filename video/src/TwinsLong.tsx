@@ -435,7 +435,7 @@ const Race: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       <Twin name={p.spender} x={spenderLeft ? 830 : 1090} y={1010} s={0.6} t={t} age={s.age} action={row.v < row.p ? "shrug" : "idle"} facing={spenderLeft ? -1 : 1} cup={cupFor(p)} />
       <Jar x={fundX} y={720} s={1.15} level={0.45 + 0.2 * ease((t - F) / 1)} t={t} />
       <Sticker x={fundX} y={790} text={`put in ${usd(row.p)}`} t={t} at={I} size={40} fill={C.white} rot={-2} />
-      {t > F - 0.1 ? <InkText x={fundX} y={900} size={104} fill={C.green} stroke={16}>{usd(lerp(row.p, row.v, ease((t - F + 0.1) / 1.0)))}</InkText> : null}
+      {t > F - 0.1 ? <InkText x={fundX} y={900} size={104} fill={C.green} stroke={16}>{usd(lerp(row.p, row.v, ease((t - F + 0.1) / 0.6)))}</InkText> : null}
       <Sticker x={fundX + 280} y={420} text={`${row.v >= row.p ? "+" : "−"}${usd(Math.abs(row.v - row.p))}`} t={t} at={F + 1.0} size={52}
         fill={row.v >= row.p ? C.green : C.red} color={C.white} rot={8} />
       <Twin name={p.saver} x={spenderLeft ? 1780 : 140} y={1010} s={0.6} t={t} age={s.age} action={row.v < row.p ? "worry" : "count"} facing={spenderLeft ? -1 : 1} />
@@ -717,7 +717,9 @@ const Together: React.FC<SP> = ({ t, cue, s, p, dur, prev }) => {
         <Twin name={s.guest} x={s.guest.endsWith("_sam") ? 1560 : s.guest.endsWith("_max") ? 360 : 960} y={s.guest === "mom" ? 930 : 955} s={0.92} t={t} age={s.age}
           action={H > 0 ? "cheer" : "idle"} from={H > 0 ? "idle" : undefined} at={H + 0.15} facing={s.guest.endsWith("_sam") ? -1 : 1} look={0.6} />
       ) : null}
-      <PropPop kind={s.prop} x={s.twin === "Sam" ? 1530 : 390} y={640} t={t} at={H > 0 ? H : 0.3} size={210} />
+      {s.guest && s.guest !== "none"
+        ? <PropPop kind={s.prop} x={960} y={850} t={t} at={H > 0 ? H : 0.3} size={170} />
+        : <PropPop kind={s.prop} x={s.twin === "Sam" ? 1530 : 390} y={640} t={t} at={H > 0 ? H : 0.3} size={210} />}
       {money && (!s.guest || s.guest === "none") ? (["Max", "Sam"] as const).map((n, k) => {
         const saver = n === p.saver;
         return <Bubble key={n} x={k ? 1540 : 380} tail={k ? -1 : 1} saver={saver} amount={usd(saver ? row.v : row.s)} icon={p.icon} s={pop(t, 1.0 + k * 0.15, 0.4)} t={t} />;
@@ -782,6 +784,20 @@ const Mirror: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       {hit ? <InkText x={cx + (isMax(name) ? -150 : 150)} y={330} size={150} fill={C.mustard} opacity={pop(t, F, 0.25)}>!</InkText> : null}
     </g>
   );
+  if (s.place === s.place2) {
+    // one room: a seam down the middle would read as a glitch, so both twins stand in the same picture
+    const hop = (at: number) => Math.min(1, Math.max(0, (t - at) / 0.35));
+    return (
+      <Cam x={960} y={540} z={hit ? 1 + 0.07 * Math.max(0, 1 - (t - F) / 0.35) : key(t, [[0, 1.0], [dur, 1.04]])} t={t} shakeAt={[F]}>
+        <WidePlace kind={s.place} t={t} s={1.7} floorY={1150} />
+        {(["Max", "Sam"] as const).map((n) => {
+          const x = isMax(n) ? 520 : 1400, k = hop(isMax(n) ? M : S);
+          return <g key={n} opacity={k}><Twin name={n} x={x} y={1160 - (1 - k) * 40} s={1.3} t={t} age={s.age} action={s.react} from={s.action} at={F} facing={isMax(n) ? 1 : -1} cup={cupFor(p)} /></g>;
+        })}
+        <Sticker x={960} y={130} text={s.sticker} t={t} at={F + 0.2} size={56} fill={C.mustard} rot={-3} />
+      </Cam>
+    );
+  }
   return (
     <Cam x={960} y={540} z={hit ? 1 + 0.07 * Math.max(0, 1 - (t - F) / 0.35) : 1} t={t} shakeAt={[F]}>
       <defs>
