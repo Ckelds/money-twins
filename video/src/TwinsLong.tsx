@@ -8,7 +8,7 @@ import React from "react";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import "./fonts";
 import { Action, Character, type Travel, type TwinKey } from "./Character";
-import { envelopeAt, rampDistance, type LookKey } from "./motion";
+import { entryPath, envelopeAt, rampDistance, type LookKey } from "./motion";
 import { Obj } from "./Objects";
 import { Place } from "./Places";
 import { C, Defs, InkText, body, clamp, display, ease, easeIO, mix, pop } from "./theme";
@@ -307,7 +307,7 @@ const Chip: React.FC<{ x: number; y: number; anchor: "start" | "end"; role: "fun
 };
 
 // ---------------------------------------------------------------- shots
-type SP = { s: Shot; t: number; cue: (k: string, fallback: number) => number; p: TwinsLongProps; dur: number; prevAge: number };
+type SP = { s: Shot; t: number; cue: (k: string, fallback: number) => number; p: TwinsLongProps; dur: number; prevAge: number; prev?: Shot };
 const isMax = (name: string) => name === "Max";
 const cupFor = (p: TwinsLongProps) => (p.icon === "party" ? "party" : "coffee");
 
@@ -682,15 +682,37 @@ const Bubble: React.FC<{ x: number; saver: boolean; tail: 1 | -1; amount: string
   </g>
 );
 
-const Together: React.FC<SP> = ({ t, cue, s, p, dur }) => {
+const Together: React.FC<SP> = ({ t, cue, s, p, dur, prev }) => {
   const H = cue("hit", -1);
   const row = rowAt(p, s.age);
   const money = s.chapterKind !== "cold_open" && s.age > 25 && s.sticker === "";
+  // a new place: the twins walk in from the sides; the same place: they are already there
+  const walkIn = !prev || prev.place !== s.place || !["together", "split", "closeup"].includes(prev.type);
+  const seed = Math.round(s.start * 10);
+  const depth = seed % 3; // 0 level, 1 Max a step back, 2 Sam a step back
+  const pos = (name: "Max" | "Sam") => {
+    const back = (depth === 1 && name === "Max") || (depth === 2 && name === "Sam");
+    const home = name === "Max" ? (back ? 700 : 640) : (back ? 1220 : 1280);
+    const from = name === "Max" ? -260 : LW + 260;
+    const arrive = walkIn ? entryPath(t, name === "Max" ? 0 : 0.15, from, home) : null;
+    return { x: arrive ? arrive.x : home, y: back ? 925 : 965, s: back ? 0.9 : 1.02,
+      travel: walkIn ? (tt: number): Travel | null => { const e = entryPath(tt, name === "Max" ? 0 : 0.15, from, home); return { dist: e.dist / (back ? 0.9 : 1.02), run: false, moving: e.moving }; } : undefined,
+      land: arrive ? arrive.land : 0 };
+  };
+  const mx = pos("Max"), sm = pos("Sam");
+  // on the hit the camera pushes in toward whoever reacts
+  const who = s.react !== s.action ? mx.x : s.react2 !== s.action2 ? sm.x : 960;
+  const camX = H > 0 ? key(t, [[0, 960], [H, 960], [H + 0.5, lerp(960, who, 0.35)]]) : 960;
+  const camZ = H > 0 ? key(t, [[0, 1.0], [H, 1.02], [H + 0.5, 1.1]]) : key(t, [[0, 1.0], [dur, 1.05]]);
   return (
-    <Cam x={960} y={key(t, [[0, 560], [dur, 540]])} z={key(t, [[0, 1.0], [dur, 1.05]])} t={t} shakeAt={H > 0 ? [H] : []}>
+    <Cam x={camX} y={key(t, [[0, 560], [dur, 540]])} z={camZ} t={t} shakeAt={H > 0 ? [H] : []}>
       <WidePlace kind={s.place} t={t} s={2.1} floorY={1060} />
-      <Twin name="Max" x={640} y={955} t={t} age={s.age} action={H > 0 ? s.react : s.action} from={H > 0 ? s.action : undefined} at={H} cup={cupFor(p)} />
-      <Twin name="Sam" x={1280} y={955} t={t} age={s.age} action={H > 0 ? s.react2 : s.action2} from={H > 0 ? s.action2 : undefined} at={H + 0.08} facing={-1} cup={cupFor(p)} />
+      {[...([["Max", mx], ["Sam", sm]] as const)].sort((a, b) => a[1].y - b[1].y).map(([n, q]) => (
+        <Twin key={n} name={n} x={q.x} y={q.y} s={q.s} t={t} age={s.age} travel={q.travel} land={q.land}
+          action={H > 0 ? (n === "Max" ? s.react : s.react2) : (n === "Max" ? s.action : s.action2)}
+          from={H > 0 ? (n === "Max" ? s.action : s.action2) : undefined} at={n === "Max" ? H : H + 0.08}
+          facing={walkIn && t < 1.1 ? (n === "Max" ? 1 : -1) : n === "Max" ? 1 : -1} cup={cupFor(p)} />
+      ))}
       {s.guest && s.guest !== "none" ? (
         <Twin name={s.guest} x={s.guest.endsWith("_sam") ? 1560 : s.guest.endsWith("_max") ? 360 : 960} y={s.guest === "mom" ? 930 : 955} s={0.92} t={t} age={s.age}
           action={H > 0 ? "cheer" : "idle"} from={H > 0 ? "idle" : undefined} at={H + 0.15} facing={s.guest.endsWith("_sam") ? -1 : 1} look={0.6} />
@@ -698,7 +720,7 @@ const Together: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       <PropPop kind={s.prop} x={s.twin === "Sam" ? 1530 : 390} y={640} t={t} at={H > 0 ? H : 0.3} size={210} />
       {money && (!s.guest || s.guest === "none") ? (["Max", "Sam"] as const).map((n, k) => {
         const saver = n === p.saver;
-        return <Bubble key={n} x={k ? 1540 : 380} tail={k ? -1 : 1} saver={saver} amount={usd(saver ? row.v : row.s)} icon={p.icon} s={pop(t, 0.4 + k * 0.15, 0.4)} t={t} />;
+        return <Bubble key={n} x={k ? 1540 : 380} tail={k ? -1 : 1} saver={saver} amount={usd(saver ? row.v : row.s)} icon={p.icon} s={pop(t, 1.0 + k * 0.15, 0.4)} t={t} />;
       }) : null}
       {H > 0 ? <Sticker x={960} y={170} text={s.sticker} t={t} at={H} size={56} fill={C.mustard} rot={-3} /> : null}
     </Cam>
@@ -729,7 +751,8 @@ const Split: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const zig = `M ${LW / 2} -220 ${Array.from({ length: 30 }, (_, k) => `L ${LW / 2 + (k % 2 ? 8 : -8)} ${-200 + k * 48}`).join(" ")}`;
   const showMoney = s.chapterKind !== "cold_open" && s.age > 25;
   return (
-    <Cam x={960} y={key(t, [[0, 560], [dur, 540]])} z={key(t, [[0, 1.0], [dur, 1.05]])} t={t} shakeAt={H > 0 ? [H] : []}>
+    <Cam x={H > 0 ? key(t, [[0, 960], [H, 960], [H + 0.5, s.react !== s.action ? 820 : s.react2 !== s.action2 ? 1100 : 960]]) : 960}
+      y={key(t, [[0, 560], [dur, 540]])} z={H > 0 ? key(t, [[0, 1.0], [H, 1.01], [H + 0.5, 1.07]]) : key(t, [[0, 1.0], [dur, 1.04]])} t={t} shakeAt={H > 0 ? [H] : []}>
       <Half name="Max" x0={0} place={s.place} action={s.action} react={s.react} at={H} age={s.age} t={t} id={`spl${Math.round(s.start * 10)}l`} cup={cupFor(p)}
         guest={s.guest?.endsWith("_max") || s.guest === "mom" ? s.guest : undefined} prop={s.twin === "Max" ? s.prop : undefined} />
       <Half name="Sam" x0={LW / 2} place={s.place2} action={s.action2} react={s.react2} at={H > 0 ? H + 0.08 : H} age={s.age} t={t} id={`spl${Math.round(s.start * 10)}r`} cup={cupFor(p)}
@@ -1012,7 +1035,7 @@ export const TwinsLong: React.FC<TwinsLongProps> = (p) => {
           return (
             <Transition key={i} kind={s.transition} k={k} id={String(i)}>
               <TalkCtx.Provider value={{ talk: s.talk ?? [], shotStart: s.start, envelope: p.envelope, accents: s.accents ?? [] }}>
-                <g filter="url(#boil)"><Comp s={s} t={t} cue={cue} p={p} dur={s.end - s.start} prevAge={i > 0 ? shots[i - 1].age : 25} /></g>
+                <g filter="url(#boil)"><Comp s={s} t={t} cue={cue} p={p} dur={s.end - s.start} prevAge={i > 0 ? shots[i - 1].age : 25} prev={i > 0 ? shots[i - 1] : undefined} /></g>
               </TalkCtx.Provider>
             </Transition>
           );

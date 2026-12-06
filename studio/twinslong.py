@@ -643,6 +643,11 @@ def _check_chapter(ch: dict, plan: dict, snap: dict) -> list[str]:
     if spoken > budget:
         out.append(f"The narration says {spoken} money amounts and percentages; keep it to {budget} or fewer: the number shots "
                    "show the totals on screen, so say only the ones that matter")
+    for k, (a, b) in enumerate(zip(beats, beats[1:])):  # the same picture twice in a row looks like a frozen video
+        if a["shot"] == b["shot"] and a["shot"] in ("closeup", "together", "split") and a["place"] == b["place"] \
+                and a["action"] == b["action"] and a["twin"] == b["twin"]:
+            out.append(f"Shots {k} and {k + 1} are the same picture ({a['shot']}, {a['place']}, {a['action']}); change the place, "
+                       "the pose or the shot")
     kinds = [b["shot"] for b in beats]
     for a, b, c in zip(kinds, kinds[1:], kinds[2:]):
         if a == b == c:
