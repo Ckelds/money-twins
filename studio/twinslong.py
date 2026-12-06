@@ -39,7 +39,8 @@ NAMES = tp.NAMES
 START_AGE, YEARS = tp.START_AGE, tp.YEARS
 END_AGE = START_AGE + YEARS
 WPM = 118  # Kokoro am_michael at speed 0.92 (~144 words a minute) with the gaps and pauses between shots
-TITLE_TEXT = "This is Money Twins."  # spoken over the title shot after the cold open
+IDENTS = ["This is Money Twins.", "Two brothers. One choice. Twenty years.", "Same start. Different choices.",
+          "Money Twins.", ""]  # spoken over the title shot after the cold open; "" = no title shot in this video
 SCENES = [s for s in tp.SCENES]
 ACTIONS = tp.ACTIONS
 
@@ -327,7 +328,7 @@ OUTLINE_SCHEMA = {
             "question": {"type": "string", "description": "the one question the viewer waits on, asked in the cold open, answered in the ending"},
             "saver_crisis": {"type": "string", "description": "age and moment when the saver nearly stops (the fall or the flattest stretch)"},
             "spender_pushback": {"type": "string", "description": "age and moment when the spender argues back or nearly switches"},
-            "insight": {"type": "string", "description": "the one money insight of this video in one plain sentence, from DATA"}},
+            "insight": {"type": "string", "description": "what happened, in one plain sentence from DATA (a fact about this story, not a lesson for the viewer)"}},
             "required": ["question", "saver_crisis", "spender_pushback", "insight"], "additionalProperties": False},
         "cast": {"type": "array", "description": "everyone besides the twins who appears (partners, kids, Mom), with the age of the twins when they arrive",
                  "items": {"type": "object", "properties": {"name": {"type": "string"}, "role": {"type": "string", "enum": ["mom", "partner", "kid"]},
@@ -421,7 +422,7 @@ OUTLINE_SYSTEM = BASE + """
 YOUR JOB NOW: plan the video.
 - minutes: pick 5 to 9 from how much good material DATA really has. A thin story gets 5-6 minutes; never stretch. Narration runs about 118 words a minute with the pauses, so the chapters' words must add up to about minutes x 118.
 - angle: the specific question or surprise of this video, from its period and the saver's plan in DATA, different from RECENT TITLES. The cold open asks it, the ending answers it.
-- spine first: the question the viewer waits on, the saver's crisis (when he nearly stops: the fall or the flattest stretch), the spender's pushback (when he argues back or nearly switches) and the insight in one plain sentence. The insight comes from DATA, e.g. fund_biggest_fall.saver_back_to_even and saver_even_this_many_months_before_the_fund_regained_its_high, or a what-if's less_than_the_real_plan_by. Each chapter raises the stakes over the last.
+- spine first: the question the viewer waits on, the saver's crisis (when he nearly stops: the fall or the flattest stretch), the spender's pushback (when he argues back or nearly switches) and the insight: what happened, in one plain sentence (a fact of this story, never a lesson for the viewer). It comes from DATA, e.g. fund_biggest_fall.saver_back_to_even and saver_even_this_many_months_before_the_fund_regained_its_high, or a what-if's less_than_the_real_plan_by. Each chapter raises the stakes over the last.
 - cast: name everyone besides the twins who appears (partners, kids, Mom) once, here; the chapters keep them consistent (a partner who marries in stays in the story).
 - chapters: first a cold_open (max 45 words, it can flash forward): set up the bet (what the spender gets and what it costs, said as an assumption) and the scariest moment ahead, and end on the spine's question. NEVER the final fund value, the gain or any whole-story total there: the ending pays that off. No greeting. Then 4 to 7 chapters in age order covering 25 to 45, then one ending (age 45) with the reveal (fund value, put in, spent), the answer to the question and a callback to the cold open. The ending does not judge either choice as right.
 - The twins disagree out loud at least twice in the video, and a question one twin asks is answered in that chapter or the next.
@@ -698,7 +699,8 @@ def _check_numbers(texts: list[str], snap: dict) -> list[str]:
 ADVICE = [r"\byou (?:should|could|need to|have to|ought to|might want to|can too)\b", r"\bhere'?s (?:how|why you|what you)\b",
           r"\b(?:the|our|my|a) (?:lesson|takeaway|moral)\b", r"\bpro tip\b", r"\b(?:i|we) recommend\b",
           r"\bstart (?:saving|investing) (?:now|today|early)\b", r"\bdon'?t be like\b", r"\bsmart move\b",
-          r"\bbest way to\b", r"\bif you(?:'re| are) (?:\d|in your)", r"\byour (?:money|portfolio|savings|future)\b"]
+          r"\bbest way to\b", r"\bif you\b", r"\byour (?:money|portfolio|savings|future|own)\b", r"\btakeaways?\b",
+          r"\bstay(?:ed|ing)? invested\b", r"\btime in the market\b", r"\bthe moral\b", r"\bremember,? (?:kids|folks|everyone)\b"]
 PERSONA = [r"\bfinancial (?:advis[eo]r|expert|planner|coach)\b", r"\bas an? (?:expert|advis[eo]r|professional)\b",
            r"\b(?:trust me|take it from me)\b"]
 
@@ -827,9 +829,11 @@ def _assemble(outline: dict, chapters: list[dict]) -> dict:
     """Voice segments: one per shot, silences for pauses, the spoken title after the cold open."""
     segments = []
     for i, ch in enumerate(chapters):
-        if i == 1:
-            segments.append({"kind": "title", "shot": "title", "narration": TITLE_TEXT, "chapter": -1, "age": START_AGE,
-                             "from_age": START_AGE, "cues": [{"event": "stamp", "word": "Money"}], "sticker": ""})
+        ident = IDENTS[sum(map(ord, outline.get("title", ""))) % len(IDENTS)]
+        if i == 1 and ident:
+            stamp = "Money" if "Money" in ident else ident.split()[-1]
+            segments.append({"kind": "title", "shot": "title", "narration": ident, "chapter": -1, "age": START_AGE,
+                             "from_age": START_AGE, "cues": [{"event": "stamp", "word": stamp}], "sticker": ""})
             segments.append({"kind": "pause", "narration": "", "silence": 0.4, "chapter": -1})
         for k, b in enumerate(ch["beats"]):
             segments.append({**b, "kind": f"{ch['kind']}:{i}", "chapter": i, "first": k == 0})
@@ -922,7 +926,7 @@ Check the TEXT against DATA. Mark an issue "high" if:
 - a chapter repeats another chapter almost word for word, or the video feels like a template (every chapter built the same way);
 - a chapter reads like a ledger (numbers one after another with no story) or has no life moment of the twins at all;
 - the video does not deliver its angle (the question is never asked clearly or never answered);
-- a twin gives the viewer advice, a tip or a recommendation, or presents himself as an expert (they are story characters, not advisers);
+- a twin or the narrator gives the viewer advice, a tip, a lesson or a recommendation ("you", "your money", "the takeaway", "stay invested", "time in the market"), or someone presents as an expert: they are story characters, not advisers;
 - three or more chapters share the same build; the cold open gives away the final result; the narrator states a lesson to the viewer ("that's why you should...", "the lesson: start early"). A twin's own opinion about his choice, said in character, is fine (at most "low");
 - a shot's picture (shot type, place, sticker) cannot show what its narration says (e.g. a plane cabin moment drawn on a beach);
 - more than 3 jokes in a chapter do not land.

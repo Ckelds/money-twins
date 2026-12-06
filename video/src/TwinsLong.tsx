@@ -998,7 +998,7 @@ export const TwinsLong: React.FC<TwinsLongProps> = (p) => {
       {p.audioSrc ? <Audio src={staticFile(p.audioSrc)} /> : null}
       {p.sfxDir ? sfx.map((x, i) => (
         <Sequence key={i} from={Math.max(0, Math.round(x.at * fps))} durationInFrames={Math.round(1.4 * fps)}>
-          <Audio src={staticFile(`${p.sfxDir}/${x.name}.wav`)} volume={x.vol} />
+          <Audio src={staticFile(`${p.sfxDir}/${x.name}${["", "1", "2"][i % 3]}.wav`)} volume={x.vol} />
         </Sequence>
       )) : null}
       <svg width={LW} height={LH} viewBox={`0 0 ${LW} ${LH}`} style={{ position: "absolute", inset: 0 }}>

@@ -155,11 +155,17 @@ def synthesize(segments: list[dict], voice: str, speed: float, out_wav: Path, ga
     return {"duration": round(len(wav) / sr_out, 3), "segments": seg_timings, "words": words_out}
 
 
+_GLUE = {"a", "an", "the", "to", "of", "in", "on", "at", "for", "with", "from", "by", "into", "and", "or", "but", "his",
+         "her", "their", "my", "your", "its", "our", "that", "this", "than", "as", "is", "was", "be", "not", "no"}
+
+
 def caption_groups(words: list[dict], max_words: int = 3) -> list[dict]:
-    """Group words into short on-screen captions, never crossing a sentence end or segment."""
+    """Group words into short on-screen captions, never crossing a sentence end or segment, and never ending a group
+    on a small word ("a", "the", "into"...) that belongs with the next one."""
     groups, cur = [], []
     for w in words:
-        if cur and (len(cur) >= max_words or cur[-1]["segment"] != w["segment"]):
+        full = len(cur) >= max_words and re.sub(r"\W", "", cur[-1]["text"].lower()) not in _GLUE
+        if cur and (full or len(cur) >= max_words + 2 or cur[-1]["segment"] != w["segment"]):
             groups.append(cur)
             cur = []
         cur.append(w)

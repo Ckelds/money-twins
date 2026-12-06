@@ -51,8 +51,21 @@ def bank() -> dict[str, np.ndarray]:
     return out
 
 
+VARIANTS = 3  # each effect in three versions (pitch and length), so repeats do not sound copied
+
+
+def _variant(x: np.ndarray, k: int) -> np.ndarray:
+    if k == 0:
+        return x
+    rate = [1.0, 0.92, 1.09][k]  # a little lower and longer, or higher and shorter
+    idx = np.arange(0, len(x) - 1, rate)
+    return np.interp(idx, np.arange(len(x)), x)
+
+
 def write(folder: Path) -> list[str]:
     folder.mkdir(parents=True, exist_ok=True)
     for name, x in bank().items():
-        sf.write(folder / f"{name}.wav", (x / max(1e-6, np.abs(x).max()) * 0.8).astype(np.float32), SR)
+        for k in range(VARIANTS):
+            y = _variant(x, k)
+            sf.write(folder / f"{name}{'' if k == 0 else k}.wav", (y / max(1e-6, np.abs(y).max()) * 0.8).astype(np.float32), SR)
     return sorted(bank())

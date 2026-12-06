@@ -364,7 +364,9 @@
         "invented": true,
         "unit": "a new vinyl record",
         "units_per_month": 4.333333333333333,
-        "planned_for": "2026-12-17"
+        "planned_for": "2026-12-17",
+        "plan": "steady",
+        "period_start": "1999-01"
       }
     },
     {
@@ -434,6 +436,29 @@
         "planned_for": "2026-12-19",
         "plan": "pause_in_fall",
         "period_start": "1996-06"
+      }
+    },
+    {
+      "date": "2026-12-20",
+      "format": "short",
+      "scenario": {
+        "id": "craft-cocktail-bar-vs-home-mixing",
+        "icon": "party",
+        "spend_label": "Two bar cocktails every Friday night",
+        "spend_monthly": 138.67,
+        "save_label": "Mixes cocktails at home, invests rest",
+        "invest_monthly": 112.67,
+        "habit_scene": "bar",
+        "assumptions": [
+          "a craft cocktail at a bar, with tip at $16, twice a week = $138.67 a month",
+          "a homemade cocktail at $3, twice a week = $26 a month, so $112.67 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a craft cocktail at a bar, with tip",
+        "units_per_month": 8.666666666666666,
+        "planned_for": "2026-12-20",
+        "plan": "steady",
+        "period_start": "1997-01"
       }
     },
     {
@@ -529,6 +554,29 @@
       }
     },
     {
+      "date": "2026-12-23",
+      "format": "short",
+      "scenario": {
+        "id": "book-box-vs-library-card",
+        "icon": "bag",
+        "spend_label": "A monthly book box subscription",
+        "spend_monthly": 45,
+        "save_label": "Library card, invests the box money",
+        "invest_monthly": 45.0,
+        "habit_scene": "apartment",
+        "assumptions": [
+          "a monthly book box with two new hardcovers at $45 a month",
+          "the same $45 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a monthly book box with two new hardcovers",
+        "units_per_month": 1,
+        "planned_for": "2026-12-23",
+        "plan": "steady",
+        "period_start": "1995-01"
+      }
+    },
+    {
       "date": "2026-12-24",
       "format": "short",
       "scenario": {
@@ -572,6 +620,29 @@
         "planned_for": "2026-12-25",
         "plan": "steady",
         "period_start": "1998-01"
+      }
+    },
+    {
+      "date": "2026-12-25",
+      "format": "short",
+      "scenario": {
+        "id": "party-wine-vs-homemade-cookies",
+        "icon": "party",
+        "spend_label": "Fancy wine for every party invite",
+        "spend_monthly": 105,
+        "save_label": "Bakes cookies instead, invests the rest",
+        "invest_monthly": 90,
+        "habit_scene": "shop",
+        "assumptions": [
+          "a fancy bottle of wine to bring as a host gift at $35, 3 times a month = $105 a month",
+          "a batch of homemade cookies at $5, 3 times a month = $15 a month, so $90 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a fancy bottle of wine to bring as a host gift",
+        "units_per_month": 3,
+        "planned_for": "2026-12-25",
+        "plan": "panic_sell",
+        "period_start": "2000-01"
       }
     },
     {
@@ -710,6 +781,29 @@
         "planned_for": "2026-12-30",
         "plan": "late_start",
         "period_start": "1995-01"
+      }
+    },
+    {
+      "date": "2026-12-30",
+      "format": "short",
+      "scenario": {
+        "id": "language-tutor-vs-free-app",
+        "icon": "laptop",
+        "spend_label": "A private language tutor every week",
+        "spend_monthly": 173.33,
+        "save_label": "Free app lessons, invests the fee",
+        "invest_monthly": 173.33,
+        "habit_scene": "apartment",
+        "assumptions": [
+          "a one-hour online lesson with a private language tutor at $40, once a week = $173.33 a month",
+          "the same $173.33 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a one-hour online lesson with a private language tutor",
+        "units_per_month": 4.333333333333333,
+        "planned_for": "2026-12-30",
+        "plan": "pause_in_fall",
+        "period_start": "2006-01"
       }
     },
     {

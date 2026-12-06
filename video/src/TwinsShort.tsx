@@ -49,7 +49,7 @@ export const TwinsShort: React.FC<TwinsLongProps> = (p) => {
             <text textAnchor="middle" fontSize={92} fontFamily={display} stroke={C.ink} strokeWidth={16} paintOrder="stroke" strokeLinejoin="round">
               {(words.length ? words : [{ text: g.text, start: g.start, end: g.end }]).map((w, i) => (
                 <tspan key={i} fill={time >= w.start - 0.04 ? (time < w.end + 0.05 ? C.mustard : C.white) : C.white}
-                  opacity={time >= w.start - 0.04 ? 1 : 0.55}>{(i ? " " : "") + w.text.toUpperCase()}</tspan>
+                  opacity={time >= w.start - 0.04 ? 1 : 0.55}>{(i ? " " : "") + w.text.replace(/^[^\w$"'“‘]+/, "").toUpperCase()}</tspan>
               ))}
             </text>
           </g>
