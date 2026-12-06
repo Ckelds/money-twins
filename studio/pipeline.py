@@ -106,6 +106,9 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
             save_status("script_ready")
             return job_id
         print("5/6 rendering video ...")
+        if getattr(fmt, "SFX", False):
+            from . import sfx
+            sfx.write(job_dir / "sfx")
         props = fmt.build_props(job_id, snapshot, script, timings, channel_cfg)
         video = rd.render(job_dir, props, job_id, fmt.COMPOSITION)
         if getattr(fmt, "THUMBNAIL", None):

@@ -6,10 +6,15 @@ video: every birthday, each calendar year's return, the biggest fall and how lon
 few "what if" versions of the plan (started at 30, sold at the bottom, paused during the fall, the spender switched
 at 35). Every number on screen and in the narration comes from that DATA.
 
-Writing follows the long-form pattern: an outline (cold open, 4-9 chapters, ending) whose length Claude picks from
+Writing follows the long-form pattern: an outline (cold open, 4-7 chapters, ending) whose length Claude picks from
 how much there is to tell, then the chapters one after another (each sees the ones already written, so jokes and
-structure do not repeat), then only the chapters with problems are written again, each seeing all the others. Each chapter is a list of beats; each beat is one picture (a split scene of the twins, the chart, the ledger
-or a number card) for about 6-10 seconds of narration.
+structure do not repeat), then only the chapters with problems are written again, each seeing all the others.
+
+Each chapter is a shot list. A shot is one picture from a fixed library (SHOTS below; drawn in video/src/TwinsLong.tsx)
+for 3-10 seconds of narration, and its events are pinned to spoken words ("cues"): the price tag lands on "$250",
+the fall is drawn on "60%". The writer picks the shot first and writes the narration for what is on screen, so the
+words and the picture tell the same thing. Numbers in a shot come from DATA in code (a by_age row, a card, a what-if
+path); the narration says them, and the checks hold both to DATA.
 """
 from __future__ import annotations
 
@@ -28,14 +33,35 @@ COMPOSITION = "TwinsLong"
 THUMBNAIL = "Thumbnail"
 EXTRA_THUMBNAILS = {"ThumbBigNumber": "thumbnail-b.png", "ThumbVersus": "thumbnail-c.png"}  # for "Test & compare"
 SIZE = (1920, 1080)
+SFX = True  # sound effects on the cue words (studio/sfx.py)
 NAMES = tp.NAMES
 START_AGE, YEARS = tp.START_AGE, tp.YEARS
 END_AGE = START_AGE + YEARS
 WPM = 140  # Kokoro bm_fable at speed 1.0, with the pauses between beats
-TITLE_CARD = 3.0  # seconds of the title card after the cold open
+TITLE_TEXT = "This is Money Twins."  # spoken over the title shot after the cold open
 SCENES = [s for s in tp.SCENES]
 ACTIONS = tp.ACTIONS
-VISUALS = ["scene", "chart", "ledger", "card"]
+
+# The shot library. "cues": events the shot can pin to a spoken word (required ones first, then optional).
+SHOTS = {
+    "fork": dict(cues=["left", "right"], use="The choice itself: both twins at a signpost; the left sign is Max's path, the right sign Sam's (signs from the plan). On 'left' Max walks off his way, on 'right' Sam walks off his. Once, in the cold open or the first chapter."),
+    "pricetag": dict(cues=["hit", "react"], use="The spender's monthly price (spend_per_month) as a big tag that drops on 'hit' (the word that says the price) while he is in his place; on 'react' he switches to react. Narration says the price as an assumption. At most twice."),
+    "jar": dict(cues=["first", "rest"], use="The saver drops the monthly amount into a glass jar: the first coin on 'first' (say the amount), the other 11 months of that year from 'rest' while a calendar flips; the jar label counts the fund. Shows the 12 months that end at this shot's age (age 25 or 26 = the first year). At most twice."),
+    "race": dict(cues=["spent", "fund", "putin"], use="Left: what the spender has spent so far, a pile of his things and a counter; right: the saver's jar, put in and the fund value, at this shot's age (the by_age row: say its numbers). On 'spent' the pile and counter build, on 'putin' the put-in label shows, on 'fund' the fund counter rolls."),
+    "bignumber": dict(cues=["number", "react"], use="One number from card_keys (set card) rolls up to its value on 'number' (the word that says it); a twin pops in; on 'react' the other twin reacts. For the strongest numbers: the cold-open teaser, a what-if, the reveal."),
+    "chart": dict(cues=["top", "bottom", "drop", "hit"], use="The fund's own price, drawn from from_age to age while you talk; the camera follows the line. If the range holds the biggest fall: 'top' marks the old high, 'bottom' the low, 'drop' slams the fall % (say it). Otherwise 'hit' shows the sticker. For how the fund moved."),
+    "money": dict(cues=["hit"], use="The race of the two totals from from_age to age: the saver's fund (green) against what the spender has spent (coral) and what the saver put in (dashed); on 'hit' both end values pop (from the by_age row at age: say them)."),
+    "whatif": dict(cues=["ghost", "number"], use="A what-if version (card = a whatif_* key): the real fund line is drawn, then on 'ghost' the what-if line draws next to it as a dashed ghost, and on 'number' its end value pops (say it)."),
+    "closeup": dict(cues=["hit"], use="One twin (twin) close up in place doing action; on 'hit' he switches to react and the sticker pops. For a punchline, a reaction, a line of dialogue, a feeling. Short shots (3-6 s) are fine."),
+    "together": dict(cues=["hit"], use="Both twins in one place (place), Max left doing action, Sam right doing action2; on 'hit' they switch to react / react2 and the sticker pops. Birthdays, family dinners, moving day, the gate."),
+    "split": dict(cues=["hit"], use="Two lives at the same moment: left half Max in place doing action, right half Sam in place2 doing action2; on 'hit' they switch to react / react2 and the sticker pops."),
+    "mirror": dict(cues=["left", "right", "hit"], use="A mirror moment: Max's half slides in on 'left' (place), Sam's on 'right' (place2), both doing action; on 'hit' BOTH switch to the same react at the same instant with a jolt, and the sticker pops. 2 or 3 in the video, at real turning points."),
+    "calendar": dict(cues=["hit"], use="Time skips: calendar years flip from from_age to age while the twins age on screen (hair greys, Sam's beard grows). Use it to jump several years; 'hit' lands the last page."),
+    "reveal": dict(cues=["spent", "fund", "hit"], use="The final reveal at 45: on 'spent' the spender's total rolls up (coral), on 'fund' the saver's fund rolls up (green), on 'hit' the sticker pops. Only in the ending."),
+}
+SHOT_TYPES = list(SHOTS)
+CUE_EVENTS = sorted({c for v in SHOTS.values() for c in v["cues"]})
+TWO_TWINS = {"together", "split", "mirror"}
 money = tp.money
 
 
@@ -59,6 +85,29 @@ def _simulate(rows: list[dict], amount: float, buy=lambda k: True, sell_at: str 
             cash += shares * r["adj"]
             shares, sold = 0.0, True
     return {"value": shares * rows[-1]["adj"] + cash, "put_in": put_in}
+
+
+def _path(rows: list[dict], amount: float, buy=lambda k: True, sell_at: str | None = None,
+          keep_skipped: bool = False) -> list[float]:
+    """Month-end values of a plan like _simulate's (the line of a what-if version on the chart). Deposits after a
+    sale are kept as cash; a skipped month's money is kept as cash only with keep_skipped (paused, not started)."""
+    shares = cash = 0.0
+    k, sold, out = -1, False, []
+    for i, r in enumerate(rows):
+        if i == 0 or r["date"][:7] != rows[i - 1]["date"][:7]:
+            k += 1
+            if sold or (not buy(k) and keep_skipped):
+                cash += amount
+            elif not buy(k):
+                pass
+            else:
+                shares += amount / r["adj"]
+        if sell_at and not sold and r["date"] == sell_at:
+            cash += shares * r["adj"]
+            shares, sold = 0.0, True
+        if i == len(rows) - 1 or r["date"][:7] != rows[i + 1]["date"][:7]:
+            out.append(round(shares * r["adj"] + cash, 2))
+    return out
 
 
 def _rows(bars: list[dict]) -> list[dict]:
@@ -121,6 +170,15 @@ def extra_facts(snap: dict, bars: list[dict], scn: dict) -> dict:
             "paused_from": fall["from_label"], "paused_to": fall["to_label"],
             "money_at_45": money(shares * rows[-1]["adj"] + paused[0]), "put_in": money(paused[1])}
     facts["what_if"] = what_if
+    # the what-if lines, by card key (money not invested counts as kept cash, as in the stated values)
+    paths = {"whatif_started_at_30": _path(rows, amt, buy=lambda k: k >= 60),
+             "whatif_spender_switched_at_35": _path(rows, amt, buy=lambda k: k >= 120)}
+    if fall:
+        paths["whatif_sold_at_bottom"] = _path(rows, amt, sell_at=fall["to"])
+        lo, hi = fall["from"][:7], fall["to"][:7]
+        months = sorted({r["date"][:7] for r in rows})
+        paths["whatif_paused_in_fall"] = _path(rows, amt, buy=lambda k: not lo <= months[k] <= hi, keep_skipped=True)
+    facts["_whatif_paths"] = paths
 
     if scn.get("unit") and scn.get("units_per_month"):
         facts["habit_units_in_20_years"] = {"item": scn["unit"], "count": round(scn["units_per_month"] * snap["months"])}
@@ -178,6 +236,7 @@ def snapshot(provider, cfg: dict) -> dict:
     snap = tp.analyze(scn, bars, saver)
     snap.update(provider="fixture" if provider is None else "eodhd", is_demo=provider is None)
     snap.update(extra_facts(snap, bars, scn))
+    snap["_bars"] = [{"date": b["date"], "adj": b["adj"]} for b in bars]
     snap["_cards"] = cards(snap)
     snap["card_keys"] = {k: f"{v['label']}: {v['value']}" for k, v in snap["_cards"].items()}
     snap["session_date"] = dt.date.today().isoformat()
@@ -199,6 +258,8 @@ OUTLINE_SCHEMA = {
         "minutes": {"type": "integer", "description": "planned length, 5 to 20"},
         "why_this_length": {"type": "string"},
         "running_gag": {"type": "string"},
+        "sign_spender": {"type": "string", "description": "the spender's path on a signpost, 1-2 words, max 14 characters (e.g. BUSINESS)"},
+        "sign_saver": {"type": "string", "description": "the saver's path on a signpost, 1-2 words, max 14 characters (e.g. ECONOMY)"},
         "chapters": {"type": "array", "items": {"type": "object", "properties": {
             "kind": {"type": "string", "enum": CHAPTER_KINDS},
             "title": {"type": "string", "description": "chapter title for the screen and the description, max 40 characters"},
@@ -213,7 +274,8 @@ OUTLINE_SCHEMA = {
         "description": {"type": "string", "description": "3-5 plain sentences for YouTube, before the chapter list"},
         "tags": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["title", "thumbnail_text", "minutes", "why_this_length", "running_gag", "chapters", "description", "tags"],
+    "required": ["title", "thumbnail_text", "minutes", "why_this_length", "running_gag", "sign_spender", "sign_saver",
+                 "chapters", "description", "tags"],
     "additionalProperties": False,
 }
 
@@ -222,24 +284,39 @@ def _beat_schema(card_keys: list[str]) -> dict:
     return {
         "type": "object",
         "properties": {"beats": {"type": "array", "items": {"type": "object", "properties": {
+            "shot": {"type": "string", "enum": SHOT_TYPES},
             "narration": {"type": "string"},
-            "visual": {"type": "string", "enum": VISUALS},
             "age": {"type": "integer"},
-            "max_place": {"type": "string", "enum": SCENES},
-            "sam_place": {"type": "string", "enum": SCENES},
-            "max_action": {"type": "string", "enum": ACTIONS},
-            "sam_action": {"type": "string", "enum": ACTIONS},
-            "card": {"type": "string", "enum": ["none", *card_keys]}},
-            "required": ["narration", "visual", "age", "max_place", "sam_place", "max_action", "sam_action", "card"],
+            "from_age": {"type": "integer", "description": "chart, money, whatif, calendar: where the range starts; else = age"},
+            "twin": {"type": "string", "enum": list(NAMES), "description": "closeup: who is shown"},
+            "place": {"type": "string", "enum": SCENES},
+            "action": {"type": "string", "enum": ACTIONS},
+            "react": {"type": "string", "enum": ACTIONS},
+            "place2": {"type": "string", "enum": SCENES},
+            "action2": {"type": "string", "enum": ACTIONS},
+            "react2": {"type": "string", "enum": ACTIONS},
+            "card": {"type": "string", "enum": ["none", *card_keys]},
+            "sticker": {"type": "string", "description": "max 24 characters, or empty"},
+            "cues": {"type": "array", "items": {"type": "object", "properties": {
+                "event": {"type": "string", "enum": CUE_EVENTS},
+                "word": {"type": "string", "description": "one word copied from this shot's narration"}},
+                "required": ["event", "word"], "additionalProperties": False}},
+            "pause": {"type": "string", "enum": ["none", "short", "long"]}},
+            "required": ["shot", "narration", "age", "from_age", "twin", "place", "action", "react", "place2", "action2",
+                         "react2", "card", "sticker", "cues", "pause"],
             "additionalProperties": False}}},
         "required": ["beats"],
         "additionalProperties": False,
     }
 
 
+def _shot_menu() -> str:
+    return "\n".join(f"  - {k} (cues: {', '.join(v['cues'])}): {v['use']}" for k, v in SHOTS.items())
+
+
 BASE = """You write for "{channel}", a funny but factual YouTube channel. Max and Sam are twin brothers: they grew up in the same house and start at 25 with the same kind of job and the same pay. Then they make different money decisions. In DATA, the spender ({spender}) makes a choice that costs money every month (spender_habit); the saver ({saver}) takes the cheaper path and puts the difference into an S&P 500 index fund every month. We follow them from 25 to 45. The fund numbers are real history; the twins, their lives and the prices are made up.
 
-This is a long video (16:9, 5-20 minutes), not a Short. It must feel like a story with a point, not a template: a warm, dry storyteller with good timing, small specific details, a running gag, real turning points from DATA (the biggest fall, the best and worst years, the "what if" versions). Both twins are likeable; the spender has fun and the story is not a lecture. Kind jokes only, never about groups of people.
+This is a long video (16:9, 5-9 minutes), not a Short. It is an animated explainer: every picture is built from the numbers or shows exactly what the narration says, and things happen on screen on the spoken word. It must feel like a story with a point, not a template: a warm, dry storyteller with good timing, small specific details, a running gag, real turning points from DATA (the biggest fall, the best and worst years, the "what if" versions). Both twins are likeable; the spender has fun and the story is not a lecture. Kind jokes only, never about groups of people.
 
 HARD RULES (a draft that breaks one is rejected automatically)
 - Every number must come from DATA, written as in DATA (money strings exactly). Do not compute new numbers. Ages and years from DATA are fine.
@@ -250,30 +327,30 @@ HARD RULES (a draft that breaks one is rejected automatically)
 OUTLINE_SYSTEM = BASE + """
 
 YOUR JOB NOW: plan the video.
-- minutes: pick 5 to 20 from how much good material DATA really has. A thin story gets 5-7 minutes; never stretch. Narration runs about 140 words a minute, so the chapters' words must add up to about minutes x 140.
-- chapters: first a cold_open (age_from = age_to = 25 is not required; it can flash forward), max 45 words: start with the strongest fact or image, no greeting, the hook lands in the first sentence. Then 4 to 9 chapters in age order covering 25 to 45, then one ending (age 45) with the reveal (fund value, put in, spent) and a callback to the cold open.
+- minutes: pick 5 to 9 from how much good material DATA really has. A thin story gets 5-6 minutes; never stretch. Narration runs about 140 words a minute, so the chapters' words must add up to about minutes x 140.
+- chapters: first a cold_open (age_from = age_to = 25 is not required; it can flash forward), max 45 words: start with the strongest fact or image, no greeting, the hook lands in the first sentence. Then 4 to 7 chapters in age order covering 25 to 45, then one ending (age 45) with the reveal (fund value, put in, spent) and a callback to the cold open.
 - Each chapter: its own opening hook, real material from DATA (by_age rows, the fall, calendar years, what_if versions, card_keys), and an ending that pulls into the next one.
 - No template feel (YouTube does not pay for repetitive, mass-produced videos): build the chapters differently. One can be a what-if game, one a flash-forward, one a single day in each twin's life, one a race against the clock of the fall. Endings vary too: an open question at most twice in the whole video; otherwise a twist, a reveal of a number, a cut to the other twin, a line of dialogue.
 - The running gag shows up in at most 4 chapters, in a new form each time; no catchphrase or refrain is repeated.
 - Plan 2 or 3 mirror moments at real turning points (the fall, a big year, the reveal): both twins doing exactly the same thing at the same moment, twins being twins. Write them into those chapters' plans.
 - Plan when the twins are together (birthdays, family dinners, helping each other move) and when they are apart; the picture changes with it.
+- sign_spender / sign_saver: the two paths as signpost words (the fork shot shows them).
 - title: max 70 characters, curious and specific. thumbnail_text: 2-4 words. description: 3-5 plain sentences that say the result and that the prices are assumptions. tags: 6-10 plain words.
 - Vary against RECENT TITLES."""
 
 CHAPTER_SYSTEM = BASE + """
 
-YOUR JOB NOW: write one chapter of the planned video as beats. A beat is one picture on screen while its narration is spoken.
-- Each beat: 12 to 26 words of narration (about 6-10 seconds), made to be heard. Short sentences.
-- visual for each beat:
-  - "scene": the twins side by side (Max always on the left, Sam on the right), each in a place with an action. Places: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park. Actions: idle, walk, sip, dance, phone, shop, cook, work, sleep, cheer, shock, facepalm, shrug, count, worry, relax. The action must match what the narration says. Put the spender in habit_scene when his choice happens, "storm" for the fall, "stage" for the big reveal.
-  - "chart": the fund and the spending drawn up to this beat's age. Use it when the narration talks about how the money grew or fell.
-  - "ledger": the two twins' totals at this beat's age (the by_age row). Only for an age that has a by_age row.
-  - "card": one big number from card_keys; set card to its key. The narration must say that number.
-  Same place for both twins = they are together, shown side by side in one shared place (birthdays, family dinners, a walk); different places = a split screen of two lives. Use both, following the story.
-  A mirror moment (if the plan has one): a scene beat where both twins have the same action; say it in the narration.
-  Set card to "none" unless visual is "card". Fill the place and action fields for every beat (they are ignored for non-scene beats).
-- age: the twins' age in that beat; rising through the chapter, within the chapter's ages. A money number in a scene or ledger beat must be from the by_age row for that age (or a card key, or the fall).
-- Mix the visuals: mostly scenes, a chart, ledger or card every few beats; never three of the same non-scene visual in a row. Change places or actions from one scene beat to the next.
+YOUR JOB NOW: write one chapter of the planned video as a SHOT LIST. Think like the animator: pick the picture first, then write the narration for what is on screen. A shot is one picture while its narration is spoken.
+- narration: 6 to 26 words (about 3-10 seconds), made to be heard. Short sentences. It must talk about what the shot shows: if the narration mentions a thing the picture cannot show, pick a shot that can, or cut the thing.
+- shot, from this library (Max is always on the left, Sam on the right):
+{shots}
+- cues: pin the shot's events to words. Each cue is an event the shot has and one word copied exactly from this shot's narration (its first occurrence is used): the word on which it should happen, usually the number or the key word. Give the shot's first listed cues (they make it work); the others when they help.
+- age: the twins' age at the end of the shot; from_age: where a range starts (chart, money, whatif, calendar), else the same as age. Ages rise through the chapter. A money number in a shot must be from the by_age row for its age (or a card, or what_if).
+- twin, place, action, react, place2, action2, react2: who and what is on screen (see each shot). Places: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park; the spender is in habit_scene when his choice happens; "storm" for the fall, "stage" for the big reveal. Actions: idle, walk, sip, dance, phone, shop, cook, work, sleep, cheer, shock, facepalm, shrug, count, worry, relax. react is the action after the 'hit' cue (same as action if nothing changes). Fill every field; unused ones are ignored.
+- card: a card key for bignumber and whatif (whatif_* keys), else "none". The narration must say that number.
+- sticker: a short word or phrase that pops on 'hit' (a punchline, "SAME FACE", "uh-oh"), max 24 characters, or "". Numbers in it follow the same rules.
+- pause: "short" or "long" lets a picture land after a big number or a punchline; mostly "none".
+- Rhythm: vary shot types and lengths; never the same shot three times in a row; a closeup or a split between number shots. One chapter of a few minutes uses about 15-30 shots.
 - Do not reuse a joke line or a sentence pattern from earlier in the plan; no "At N, X's fund is $Y" line in every chapter.
 - Hit the chapter's planned words within about 15 percent. Start with the chapter's opening hook; end with its open question (the ending: the callback)."""
 
@@ -310,7 +387,7 @@ def _write_chapter(snap: dict, cfg: dict, outline: dict, i: int, feedback: list[
     prompt = (f"DATA (JSON):\n{json.dumps(llm_view(snap), indent=1)}\n\nTHE PLAN (title: {outline['title']}; "
               f"running gag: {outline['running_gag']}):\n{_plan_text(outline)}\n\nWRITE CHAPTER {i}: {json.dumps(ch)}\n{fb}\n"
               "Write it now.")
-    out = llm.structured(system=CHAPTER_SYSTEM.format(**_names(snap, cfg)), prompt=prompt,
+    out = llm.structured(system=CHAPTER_SYSTEM.format(**_names(snap, cfg), shots=_shot_menu()), prompt=prompt,
                          schema=_beat_schema(list(snap["_cards"])), model=cfg["llm"]["writer_model"],
                          backend=cfg["llm"]["backend"], effort="medium")
     return {"title": ch["title"], "kind": ch["kind"], "beats": out["beats"]}
@@ -321,10 +398,13 @@ def check_outline(o: dict) -> list[str]:
     kinds = [c["kind"] for c in o["chapters"]]
     if not kinds or kinds[0] != "cold_open" or kinds[-1] != "ending" or kinds.count("cold_open") != 1 or kinds.count("ending") != 1:
         out.append("Chapters must be one cold_open first, then chapters, then one ending last")
-    if not 4 <= kinds.count("chapter") <= 9:
-        out.append(f"Use 4 to 9 middle chapters; got {kinds.count('chapter')}")
-    if not 5 <= o["minutes"] <= 20:
-        out.append("minutes must be 5 to 20")
+    if not 4 <= kinds.count("chapter") <= 7:
+        out.append(f"Use 4 to 7 middle chapters; got {kinds.count('chapter')}")
+    if not 5 <= o["minutes"] <= 9:
+        out.append("minutes must be 5 to 9")
+    for k in ("sign_spender", "sign_saver"):
+        if not 1 <= len(o[k]) <= 14:
+            out.append(f"{k} must be 1-14 characters")
     words = sum(c["words"] for c in o["chapters"])
     if abs(words - o["minutes"] * WPM) > 0.15 * o["minutes"] * WPM:
         out.append(f"The chapters plan {words} words but {o['minutes']} minutes is about {o['minutes'] * WPM}")
@@ -335,37 +415,80 @@ def check_outline(o: dict) -> list[str]:
     return out
 
 
+def _norm(word: str) -> str:
+    return re.sub(r"^[^\w$]+|[^\w%]+$", "", word.lower())
+
+
+def cue_index(narration: str, word: str) -> int | None:
+    """Index of the first word of the narration that matches the cue word (punctuation and case ignored)."""
+    words = [_norm(w) for w in narration.split()]
+    target = _norm(word)
+    return next((i for i, w in enumerate(words) if w == target), None) if target else None
+
+
+def _required_cues(b: dict, snap: dict) -> list[str]:
+    shot = b["shot"]
+    if shot == "chart":
+        f = snap["fund_biggest_fall"]
+        return ["drop"] if f and b["from_age"] <= f["age"] - 1 and b["age"] >= f["age"] else []
+    return {"fork": ["left", "right"], "pricetag": ["hit"], "jar": ["first"], "race": ["spent", "fund"],
+            "bignumber": ["number"], "money": ["hit"], "whatif": ["ghost", "number"], "mirror": ["hit"],
+            "reveal": ["spent", "fund"]}.get(shot, [])
+
+
 def _check_chapter(ch: dict, plan: dict, snap: dict) -> list[str]:
     out = []
     beats = ch["beats"]
     if not beats:
-        return ["The chapter has no beats"]
+        return ["The chapter has no shots"]
     words = sum(len(b["narration"].split()) for b in beats)
     if plan["kind"] == "cold_open" and words > 50:
         out.append(f"The cold open is {words} words; max 45 (about 20 seconds)")
     elif abs(words - plan["words"]) > max(25, 0.2 * plan["words"]):
         out.append(f"The chapter is {words} words; the plan says {plan['words']}")
+    ages_with_row = {r["age"] for r in snap["by_age"]}
     for k, b in enumerate(beats):
         n = len(b["narration"].split())
-        if n < 8 or n > 32:
-            out.append(f"Beat {k} has {n} words; use 12 to 26")
-        if b["visual"] == "card" and b["card"] not in snap["_cards"]:
-            out.append(f"Beat {k} is a card but card '{b['card']}' is not a card key")
-        core = snap["_cards"].get(b["card"], {}).get("value", "").strip("−+%x")
-        if b["visual"] == "card" and core and core not in b["narration"]:
-            out.append(f"Beat {k} shows the card {snap['_cards'][b['card']]['value']} but the narration does not say it")
-        if b["visual"] == "ledger" and b["age"] not in {r["age"] for r in snap["by_age"]}:
-            out.append(f"Beat {k} is a ledger at age {b['age']}, which has no by_age row")
-        if not START_AGE <= b["age"] <= END_AGE:
-            out.append(f"Beat {k} has age {b['age']}; use {START_AGE} to {END_AGE}")
+        name = f"Shot {k} ({b['shot']})"
+        if n < 4 or n > 32:
+            out.append(f"{name} has {n} words; use 6 to 26")
+        if not START_AGE <= b["from_age"] <= b["age"] <= END_AGE:
+            out.append(f"{name} has from_age {b['from_age']} and age {b['age']}; use {START_AGE} <= from_age <= age <= {END_AGE}")
+        allowed = SHOTS[b["shot"]]["cues"]
+        for c in b["cues"]:
+            if c["event"] not in allowed:
+                out.append(f"{name} has a '{c['event']}' cue; this shot's cues are {', '.join(allowed)}")
+            elif cue_index(b["narration"], c["word"]) is None:
+                out.append(f"{name}: the cue word '{c['word']}' is not a word of its narration")
+        have = {c["event"] for c in b["cues"]}
+        missing = [e for e in _required_cues(b, snap) if e not in have]
+        if missing:
+            out.append(f"{name} needs cues for {', '.join(missing)}")
+        if b["shot"] in ("bignumber", "whatif"):
+            if b["card"] not in snap["_cards"] or (b["shot"] == "whatif" and not b["card"].startswith("whatif_")):
+                out.append(f"{name} needs a card key{' starting with whatif_' if b['shot'] == 'whatif' else ''}; got '{b['card']}'")
+            else:
+                core = snap["_cards"][b["card"]]["value"].strip("−+%x")
+                if core not in b["narration"]:
+                    out.append(f"{name} shows {snap['_cards'][b['card']]['value']} but the narration does not say it")
+        if b["shot"] in ("race", "money") and b["age"] not in ages_with_row:
+            out.append(f"{name} is at age {b['age']}, which has no by_age row")
+        if b["shot"] in ("chart", "money", "whatif", "calendar") and b["from_age"] >= b["age"] and b["shot"] != "whatif":
+            out.append(f"{name} needs from_age below age (the range it draws)")
+        if b["shot"] == "mirror" and b["react"] != b["react2"]:
+            out.append(f"{name} is a mirror moment: react and react2 must be the same")
+        if b["shot"] == "reveal" and plan["kind"] != "ending":
+            out.append(f"{name}: the reveal shot belongs in the ending")
+        if len(b["sticker"]) > 24:
+            out.append(f"{name}: sticker is over 24 characters")
     if plan["kind"] != "cold_open":
         ages = [b["age"] for b in beats]
         if any(b2 < b1 for b1, b2 in zip(ages, ages[1:])):
             out.append(f"Ages must not go down inside the chapter; got {ages}")
-    vis = [b["visual"] for b in beats]
-    for a, b, c in zip(vis, vis[1:], vis[2:]):
-        if a == b == c != "scene":
-            out.append(f"Three '{a}' beats in a row; mix in scenes")
+    kinds = [b["shot"] for b in beats]
+    for a, b, c in zip(kinds, kinds[1:], kinds[2:]):
+        if a == b == c:
+            out.append(f"Three '{a}' shots in a row; vary the shots")
             break
     rows = {r["age"]: r for r in snap["by_age"]}
     allowed = {snap["spend_per_month"], snap["invest_per_month"]} | {c["value"] for c in snap["_cards"].values()}
@@ -374,9 +497,9 @@ def _check_chapter(ch: dict, plan: dict, snap: dict) -> list[str]:
         if plan["kind"] == "ending":
             break
         ok = allowed | {v for v in rows.get(b["age"], {}).values() if isinstance(v, str)}
-        for m in re.finditer(r"\$\d{1,3}(?:,\d{3})*(?:\.\d+)?(?: million)?", b["narration"]):
+        for m in re.finditer(r"\$\d{1,3}(?:,\d{3})*(?:\.\d+)?(?: million)?", b["narration"] + " " + b["sticker"]):
             if m.group(0) not in ok:
-                out.append(f"{m.group(0)} in beat {k} (age {b['age']}) is not in the by_age row for age {b['age']}, a card or what_if; "
+                out.append(f"{m.group(0)} in shot {k} (age {b['age']}) is not in the by_age row for age {b['age']}, a card or what_if; "
                            "the screen shows that row")
     return out
 
@@ -384,6 +507,7 @@ def _check_chapter(ch: dict, plan: dict, snap: dict) -> list[str]:
 def _all_text(script: dict) -> list[str]:
     return [script["title"], script["thumbnail_text"], script["description"],
             *(b["narration"] for ch in script["chapters"] for b in ch["beats"]),
+            *(b["sticker"] for ch in script["chapters"] for b in ch["beats"]),
             *(ch["title"] for ch in script["chapters"])]
 
 
@@ -421,7 +545,7 @@ def chapter_problems(script: dict, snap: dict) -> dict[int, list[str]]:
     """Problems per chapter index; -1 holds problems of the whole video."""
     probs: dict[int, list[str]] = {}
     for i, (ch, plan) in enumerate(zip(script["chapters"], script["outline"]["chapters"])):
-        texts = [b["narration"] for b in ch["beats"]]
+        texts = [b["narration"] for b in ch["beats"]] + [b["sticker"] for b in ch["beats"] if b["sticker"]]
         p = _check_chapter(ch, plan, snap) + _check_numbers(texts, snap) + _check_words(texts)
         if p:
             probs[i] = list(dict.fromkeys(p))
@@ -432,6 +556,9 @@ def chapter_problems(script: dict, snap: dict) -> dict[int, list[str]]:
     if abs(words - target) > 0.2 * target:
         whole.append(f"The video is {words} words; {script['outline']['minutes']} minutes needs about {target}")
     narration = " ".join(b["narration"] for ch in script["chapters"] for b in ch["beats"])
+    forks = sum(b["shot"] == "fork" for ch in script["chapters"] for b in ch["beats"])
+    if forks > 1:
+        whole.append(f"The fork shot is used {forks} times; once is enough")
     for name in NAMES:
         if name not in narration:
             whole.append(f"{name} is never named in the narration")
@@ -440,13 +567,23 @@ def chapter_problems(script: dict, snap: dict) -> dict[int, list[str]]:
     return probs
 
 
+PAUSE = {"none": 0.0, "short": 0.35, "long": 0.8}
+CHAPTER_GAP = 0.5  # a breath between chapters
+
+
 def _assemble(outline: dict, chapters: list[dict]) -> dict:
+    """Voice segments: one per shot, silences for pauses, the spoken title after the cold open."""
     segments = []
     for i, ch in enumerate(chapters):
         if i == 1:
-            segments.append({"kind": "title", "narration": "", "silence": TITLE_CARD, "chapter": -1})
+            segments.append({"kind": "title", "shot": "title", "narration": TITLE_TEXT, "chapter": -1, "age": START_AGE,
+                             "from_age": START_AGE, "cues": [{"event": "stamp", "word": "Money"}], "sticker": ""})
+            segments.append({"kind": "pause", "narration": "", "silence": 0.4, "chapter": -1})
         for k, b in enumerate(ch["beats"]):
             segments.append({**b, "kind": f"{ch['kind']}:{i}", "chapter": i, "first": k == 0})
+            gap = PAUSE.get(b.get("pause", "none"), 0.0) + (CHAPTER_GAP if k == len(ch["beats"]) - 1 else 0.0)
+            if gap:
+                segments.append({"kind": "pause", "narration": "", "silence": gap, "chapter": i})
     return {"title": outline["title"], "thumbnail_text": outline["thumbnail_text"], "description": outline["description"],
             "tags": outline["tags"], "outline": outline, "chapters": chapters, "segments": segments}
 
@@ -574,42 +711,103 @@ def build_description(script: dict, snap: dict, cfg: dict, timings: dict | None 
     return "\n".join(lines)
 
 
+def _transition(shots: list[dict], i: int) -> str:
+    """How shot i comes in: a paper sheet at a new chapter, an iris into the title, else a cut or a whip pan."""
+    x = shots[i]
+    if i == 0:
+        return "cut"
+    if x["type"] == "title":
+        return "iris"
+    if x["first"] or shots[i - 1]["type"] == "title":
+        return "paper"
+    numbers = {"bignumber", "race", "money", "whatif", "chart", "jar", "pricetag", "reveal", "calendar"}
+    if x["type"] in ("closeup", "mirror") or (x["type"] in numbers) != (shots[i - 1]["type"] in numbers):
+        return "cut"
+    return "whip" if i % 2 else "cut"
+
+
+def _prices(bars: list[dict], fall: dict | None) -> list[dict]:
+    """The fund's price for the chart shot: the last close of each week, plus the exact top and bottom days."""
+    rows = _rows(bars)
+    keep = {fall["from"], fall["to"]} if fall else set()
+    out = []
+    for i, r in enumerate(rows):
+        week_end = i == len(rows) - 1 or dt.date.fromisoformat(rows[i + 1]["date"]).isocalendar()[1] != \
+            dt.date.fromisoformat(r["date"]).isocalendar()[1]
+        if week_end or r["date"] in keep:
+            out.append({"d": r["date"], "c": round(r["adj"], 4)})
+    return out
+
+
 def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict) -> dict:
-    seg_t = timings["segments"]
-    segments = []
-    for i, (t, x) in enumerate(zip(seg_t, script["segments"])):
-        end = seg_t[i + 1]["start"] if i + 1 < len(seg_t) else timings["duration"]
-        ch = script["chapters"][x["chapter"]] if x["chapter"] >= 0 else None
-        segments.append({
-            "kind": "title" if x["kind"] == "title" else ch["kind"], "start": 0.0 if i == 0 else t["start"], "end": end,
-            "chapter": x["chapter"], "chapterTitle": ch["title"] if ch else "", "first": bool(x.get("first")),
-            "visual": x.get("visual", "title"), "age": x.get("age", START_AGE), "card": x.get("card", "none"),
-            "maxPlace": x.get("max_place", "park"), "samPlace": x.get("sam_place", "park"),
-            "maxAction": x.get("max_action", "idle"), "samAction": x.get("sam_action", "idle")})
-    v = snap["_values"]
+    segs, seg_t = script["segments"], timings["segments"]
+    words: dict[int, list[dict]] = {}
+    for w in timings["words"]:
+        words.setdefault(w["segment"], []).append(w)
+    voiced = [i for i, x in enumerate(segs) if x["kind"] != "pause"]
     s, p = snap["saver"], snap["spender"]
+    o = script["outline"]
+    rows = {r["age"]: r for r in snap["by_age"]}
+    shots = []
+    for n, i in enumerate(voiced):
+        x, t = segs[i], seg_t[i]
+        ws = words.get(i, [])
+        cue_at = {}
+        for c in x.get("cues", []):
+            k = cue_index(x["narration"], c["word"])
+            if k is not None and k < len(ws):
+                cue_at.setdefault(c["event"], ws[k]["start"])
+        ch = script["chapters"][x["chapter"]] if x["chapter"] >= 0 else None
+        age = x.get("age", START_AGE)
+        shots.append({
+            "type": x.get("shot", "closeup"), "start": 0.0 if n == 0 else t["start"],
+            "end": seg_t[voiced[n + 1]]["start"] if n + 1 < len(voiced) else timings["duration"],
+            "chapter": x["chapter"], "chapterKind": ch["kind"] if ch else "title", "first": bool(x.get("first")),
+            "age": age, "fromAge": x.get("from_age", age), "twin": x.get("twin", s),
+            "place": x.get("place", "park"), "action": x.get("action", "idle"), "react": x.get("react", "idle"),
+            "place2": x.get("place2", "park"), "action2": x.get("action2", "idle"), "react2": x.get("react2", "idle"),
+            "card": x.get("card", "none"), "sticker": x.get("sticker", ""), "cueAt": cue_at,
+            "words": [{"text": w["text"], "start": w["start"], "end": w["end"]} for w in ws],
+        })
+    for i in range(len(shots)):
+        shots[i]["transition"] = _transition(shots, i)
+    chapters = []
+    for i, ch in enumerate(script["chapters"]):
+        first = next((x for x in shots if x["chapter"] == i and x["first"]), None)
+        if first is None:
+            continue
+        row = rows.get(max(START_AGE + 1, first["age"]))
+        chapters.append({"index": i, "kind": ch["kind"], "title": ch["title"], "start": first["start"],
+                         "spent": row[f"{p}_spent"] if row and ch["kind"] == "chapter" else "",
+                         "fund": row[f"{s}_fund_value"] if row and ch["kind"] == "chapter" else ""})
+    used = {x["card"] for x in shots if x["card"].startswith("whatif_")}
+    v = snap["_values"]
+    spender_left = p == NAMES[0]
     return {
         "channelName": cfg["channel_name"],
         "title": script["title"],
         "thumbText": script["thumbnail_text"],
         "isDemo": bool(snap.get("is_demo")),
         "audioSrc": f"jobs/{job_id}/voice.wav",
-        "durationSec": timings["duration"],
-        "segments": segments,
-        "chapterCount": sum(1 for c in script["chapters"] if c["kind"] == "chapter"),
-        "captions": caption_groups(timings["words"], max_words=8),
+        "sfxDir": f"jobs/{job_id}/sfx",
+        "durationSec": timings["duration"] + 3.0,
+        "shots": shots,
+        "chapters": chapters,
+        "captions": caption_groups(timings["words"], max_words=7),
         "saver": s, "spender": p,
+        "signs": [o["sign_spender"] if spender_left else o["sign_saver"], o["sign_saver"] if spender_left else o["sign_spender"]],
         "icon": snap["_icon"],
         "habitScene": snap["habit_scene"],
         "spendLabel": snap["spender_habit"], "saveLabel": snap["saver_habit"],
         "spendPerMonth": snap["spend_per_month"], "investPerMonth": snap["invest_per_month"],
         "startAge": START_AGE, "startYear": snap["start_year"], "endAge": END_AGE,
         "series": snap["_series"],
+        "prices": _prices(snap["_bars"], snap["fund_biggest_fall"]),
+        "whatIfs": {k: snap["_whatif_paths"][k] for k in used if k in snap["_whatif_paths"]},
         "cards": snap["_cards"],
         "final": {"value": snap[f"{s}_fund_value"], "putIn": snap[f"{s}_put_in"], "spent": snap[f"{p}_spent"],
                   "valueNum": v["value"], "spentNum": v["spent"]},
-        "fall": ({"label": f"Fund −{snap['fund_biggest_fall']['fund_fall_pct']}%", "date": snap["fund_biggest_fall"]["to"]}
-                 if snap["fund_biggest_fall"] else None),
+        "fall": snap["fund_biggest_fall"],
         "footer": ("Hypothetical · fund prices: EODHD, SPY adjusted for dividends · prices of the twins' choices are "
                    "assumptions · not adjusted for inflation · not advice") if snap["provider"] == "eodhd" else "DEMO prices",
     }
@@ -628,13 +826,18 @@ archive_script = tp.archive_script
 
 def review_lines(script: dict) -> list[str]:
     lines = [f"Planned length: {script['outline']['minutes']} min ({script['outline']['why_this_length']})",
-             f"Running gag: {script['outline']['running_gag']}", f"Thumbnail text: {script['thumbnail_text']}", ""]
+             f"Running gag: {script['outline']['running_gag']}", f"Thumbnail text: {script['thumbnail_text']}",
+             f"Signs: {script['outline']['sign_spender']} / {script['outline']['sign_saver']}", ""]
     for i, ch in enumerate(script["chapters"]):
         lines += [f"### {i}. {ch['title']} ({ch['kind']})", ""]
         for b in ch["beats"]:
-            pic = (f"card {b['card']}" if b["visual"] == "card" else
-                   f"Max {b['max_place']}/{b['max_action']}, Sam {b['sam_place']}/{b['sam_action']}" if b["visual"] == "scene"
-                   else b["visual"])
-            lines.append(f"- *(age {b['age']}; {pic})* {b['narration']}")
+            who = {"closeup": f"{b['twin']} {b['place']}/{b['action']}->{b['react']}",
+                   "together": f"{b['place']}: Max {b['action']}->{b['react']}, Sam {b['action2']}->{b['react2']}",
+                   "split": f"Max {b['place']}/{b['action']}->{b['react']}, Sam {b['place2']}/{b['action2']}->{b['react2']}",
+                   "mirror": f"Max {b['place']}, Sam {b['place2']}, both {b['action']}->{b['react']}"}.get(b["shot"], "")
+            extra = ", ".join(x for x in [who, b["card"] if b["card"] != "none" else "", f"'{b['sticker']}'" if b["sticker"] else "",
+                                          f"ages {b['from_age']}-{b['age']}" if b["from_age"] != b["age"] else f"age {b['age']}",
+                                          "cues " + " ".join(f"{c['event']}={c['word']}" for c in b["cues"])] if x)
+            lines.append(f"- **{b['shot']}** *({extra})* {b['narration']}")
         lines.append("")
     return lines

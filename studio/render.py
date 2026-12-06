@@ -24,6 +24,8 @@ def render(job_dir: Path, props: dict, job_id: str, composition: str = "MarketWr
     public_job = VIDEO_DIR / "public" / "jobs" / job_id
     public_job.mkdir(parents=True, exist_ok=True)
     shutil.copy(job_dir / "voice.wav", public_job / "voice.wav")
+    if (job_dir / "sfx").is_dir():
+        shutil.copytree(job_dir / "sfx", public_job / "sfx", dirs_exist_ok=True)
     if (job_dir / "broll").is_dir():
         shutil.copytree(job_dir / "broll", public_job / "broll", dirs_exist_ok=True)
     props_path = job_dir / "props.json"

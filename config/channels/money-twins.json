@@ -5,15 +5,19 @@
   "language": "en",
   "owner_disclosure": "Produced by Money Twins (independent, not a licensed financial adviser). I hold no positions in the funds mentioned.",
   "target_seconds": [
-    300,
-    1260
+    270,
+    600
   ],
   "voice": {
     "engine": "kokoro",
     "voice": "bm_fable",
     "speed": 1.0
   },
-  "music_styles": ["playful", "piano-pop", "funk"],
+  "music_styles": [
+    "playful",
+    "piano-pop",
+    "funk"
+  ],
   "llm": {
     "backend": "auto",
     "writer_model": "claude-opus-5-5",

@@ -7,18 +7,21 @@ coffee, a new phone every year, ...), the other takes the cheaper path and puts 
 fund. Twenty years later we see where each of them stands. American names and US prices.
 
 - Main format `twins-long` (channel `money-twins`, `studio/twinslong.py`, composition `TwinsLong`, 1920x1080,
-  5-20 min, Monday/Wednesday/Friday): one money decision followed from 25 to 45 in chapters. Facts are computed in
-  code: every birthday, calendar-year returns, the biggest fall and the months back to the old high, and "what if"
-  versions (started at 30, sold at the bottom, paused during the fall, the spender switched at 35); number cards
-  (`cards`) put those on screen. Writing: an outline (cold open max ~20 s, 4-9 chapters, ending with a callback;
-  Claude picks the length from the material, ~140 words a minute), chapters written one after another as beats (each sees the others, so nothing repeats) (one
-  picture per 6-10 s: `scene` split screen with Max left and Sam right, `chart`, `ledger`, `card`), then only the
-  chapters with problems are rewritten. Twins in the same place are shown together in one wide place (money in
-  thought bubbles); in different places the screen splits. 2-3 "mirror moments" (same action at a turning point);
-  each chapter banner shows the score; a thin age ruler runs along the bottom. Description gets chapter timestamps.
-  Thumbnails (`video/src/Thumbnails.tsx`, 1280x720): `Thumbnail` (the chart) is uploaded with the video (needs a
-  phone-verified channel); `ThumbBigNumber` and `ThumbVersus` are rendered next to it for YouTube Studio's
-  "Test & compare". Small subtitles are burned in.
+  5-9 min, Monday/Wednesday/Friday): one money decision followed from 25 to 45 in chapters, as an animated explainer
+  where every picture is built from the numbers or shows exactly what is said. Facts are computed in code: every
+  birthday, calendar-year returns, the biggest fall and the months back to the old high, and "what if" versions
+  (started at 30, sold at the bottom, paused during the fall, the spender switched at 35) with their month-by-month
+  lines. Writing: an outline (cold open max ~20 s, 4-7 chapters, ending with a callback; ~140 words a minute), then
+  chapters written one after another (each sees the others, so nothing repeats) as SHOT LISTS, then only the chapters
+  with problems are rewritten. A shot is one picture from the library `SHOTS` in `studio/twinslong.py` (fork,
+  pricetag, jar, race, bignumber, chart, money, whatif, closeup, together, split, mirror, calendar, reveal; drawn in
+  `video/src/TwinsLong.tsx`); the writer picks the shot first and writes the narration for it, and pins the shot's
+  events to spoken words ("cues": the tag drops on "$250", the fall is drawn on "60%"). Code checks cue words, ages,
+  cards and every number. The composition adds a moving camera, cuts/whip pans/iris/paper transitions, sound effects
+  on the cues (`studio/sfx.py`, made in code), a chapter tag with the score, an age ruler and small burned-in
+  subtitles. Description gets chapter timestamps. Thumbnails (`video/src/Thumbnails.tsx`, 1280x720): `Thumbnail`
+  (the chart) is uploaded with the video (needs a phone-verified channel); `ThumbBigNumber` and `ThumbVersus` are
+  rendered next to it for YouTube Studio's "Test & compare".
 - Shorts format `two-paths` (`studio/twopaths.py`, composition `TwoPaths`, channel `two-paths`): one Short a day
   (`.github/workflows/daily-short.yml`, 17:37 UTC), uploaded private and scheduled to go public 24 hours later
   (`--publish-in-hours 24`); the owner watches it in YouTube Studio and stops it there if needed. Later: Shorts cut
@@ -79,7 +82,7 @@ python -m studio auth youtube                           # once, for this channel
 - `config/channels/two-paths.json`, `config/scenarios.json` (add stories here: id, icon, labels, monthly amounts,
   assumptions).
 - `video/`: Remotion project (1080x1920, 30 fps). `src/`:
-  - `TwinsLong.tsx`: the long 16:9 composition. `Thumbnails.tsx`: the thumbnails. `Branding.tsx`: channel avatar and banner.
+  - `TwinsLong.tsx`: the long 16:9 composition (the shot library, camera, transitions, sound effects). `Thumbnails.tsx`: the thumbnails. `Branding.tsx`: channel avatar and banner.
   - `TwoPaths.tsx`: the old Shorts composition (paper-slide cuts, split "Meanwhile" screens, counters, age ruler, chart, captions).
   - `theme.tsx`: palette, boil/grain filters, ink text, tags. `fonts.ts` + `public/fonts/` (licences included).
   - `Character.tsx`: Max and Sam, the 16 actions of `ACTIONS` in `studio/twopaths.py`, ageing.
@@ -102,6 +105,8 @@ videos before the owner approves them, or the owner's personal details. Don't pr
 ## When changing code
 
 - After changing prompts or checks: `python -m studio run money-twins --demo --no-render` and read `out/<job>/REVIEW.md`.
+- When adding a shot type: add it to `SHOTS` in `studio/twinslong.py` (with its cues and when to use it) and to `SHOTS`
+  and `sfxFor` in `video/src/TwinsLong.tsx`.
 - After changing `video/src`: `cd video && npx tsc -p .` and render stills to look at
   (`npx remotion still src/index.ts CastSheet /tmp/cast.png`, also `PlacesSheet`, `ObjectsSheet`, or `TwoPaths`
   with `--props=out/<job>/props.json --frame=N`).

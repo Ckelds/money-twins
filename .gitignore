@@ -14,6 +14,3 @@ video/node_modules
 *.mp4
 youtube_token.json
 
-# pilot build output (demo audio, renders)
-pilot/out/
-video/public/pilot/

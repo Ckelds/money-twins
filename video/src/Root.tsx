@@ -6,7 +6,6 @@ import { ThumbBigNumber, ThumbVersus, Thumbnail } from "./Thumbnails";
 import { CastSheet, ObjectsSheet, PlacesSheet } from "./Sheets";
 import { TwoPaths, type TwoPathsProps } from "./TwoPaths";
 import { LH, LW, TwinsLong, type TwinsLongProps } from "./TwinsLong";
-import { Pilot, type PilotProps } from "./Pilot";
 
 const FPS = 30;
 
@@ -51,28 +50,29 @@ const defaults: TwoPathsProps = {
   footer: "Preview",
 };
 
+const shot = (type: string, start: number, end: number, age: number, extra: Partial<TwinsLongProps["shots"][number]> = {}): TwinsLongProps["shots"][number] => ({
+  type, start, end, chapter: 1, chapterKind: "chapter", first: false, transition: "cut", age, fromAge: age, twin: "Sam",
+  place: "cafe", action: "idle", react: "cheer", place2: "kitchen", action2: "idle", react2: "cheer", card: "none", sticker: "",
+  cueAt: {}, words: [], ...extra,
+});
+
 const longDefaults: TwinsLongProps = {
   channelName: "Money Twins", title: "Same twins, one coffee habit, twenty years", thumbText: "Coffee or the fund?",
-  isDemo: true, audioSrc: "", durationSec: 24,
-  segments: [
-    { kind: "cold_open", start: 0, end: 5, chapter: 0, chapterTitle: "", first: true, visual: "scene", age: 25, card: "none",
-      maxPlace: "cafe", samPlace: "kitchen", maxAction: "sip", samAction: "cook" },
-    { kind: "title", start: 5, end: 8, chapter: -1, chapterTitle: "", first: false, visual: "title", age: 25, card: "none",
-      maxPlace: "park", samPlace: "park", maxAction: "idle", samAction: "idle" },
-    { kind: "chapter", start: 8, end: 13, chapter: 1, chapterTitle: "Same start", first: true, visual: "scene", age: 26, card: "none",
-      maxPlace: "office", samPlace: "office", maxAction: "work", samAction: "phone" },
-    { kind: "chapter", start: 13, end: 18, chapter: 1, chapterTitle: "Same start", first: false, visual: "chart", age: 35, card: "none",
-      maxPlace: "park", samPlace: "park", maxAction: "idle", samAction: "idle" },
-    { kind: "chapter", start: 18, end: 21, chapter: 1, chapterTitle: "Same start", first: false, visual: "ledger", age: 35, card: "none",
-      maxPlace: "park", samPlace: "park", maxAction: "idle", samAction: "idle" },
-    { kind: "ending", start: 21, end: 24, chapter: 2, chapterTitle: "Twenty years later", first: true, visual: "card", age: 45, card: "fund_value",
-      maxPlace: "stage", samPlace: "stage", maxAction: "cheer", samAction: "shock" },
+  isDemo: true, audioSrc: "", sfxDir: "", durationSec: 24,
+  shots: [
+    shot("fork", 0, 5, 25, { chapterKind: "cold_open", first: true, cueAt: { left: 2, right: 3.5 } }),
+    shot("title", 5, 8, 25, { chapter: -1, chapterKind: "title", transition: "iris", cueAt: { stamp: 6 } }),
+    shot("jar", 8, 14, 26, { first: true, transition: "paper", cueAt: { first: 8.6, rest: 10 } }),
+    shot("money", 14, 19, 35, { fromAge: 25, transition: "whip", cueAt: { hit: 17 } }),
+    shot("closeup", 19, 24, 35, { place: "cafe", action: "sip", react: "shock", sticker: "WAIT, WHAT?", cueAt: { hit: 21 } }),
   ],
-  chapterCount: 1, captions: [], saver: "Max", spender: "Sam", icon: "coffee", habitScene: "cafe",
+  chapters: [{ index: 1, kind: "chapter", title: "Same start", start: 8, spent: "$1,386", fund: "$1,312" }],
+  captions: [], saver: "Max", spender: "Sam", signs: ["FUND", "TAKEAWAY"], icon: "coffee", habitScene: "cafe",
   spendLabel: "Takeaway coffee every workday", saveLabel: "Coffee at home", spendPerMonth: "$115.50", investPerMonth: "$105",
   startAge: 25, startYear: 2007, endAge: 45,
   series: Array.from({ length: 240 }, (_, j) => ({ d: `${2007 + Math.floor(j / 12)}-${String((j % 12) + 1).padStart(2, "0")}-28`,
     v: 105 * (j + 1) * (1 + j / 160), p: 105 * (j + 1), s: 115.5 * (j + 1) })),
+  prices: [], whatIfs: {},
   cards: { fund_value: { label: "Max's fund at 45", value: "$88,439", tone: "fund", icon: "fund" } },
   final: { value: "$88,439", putIn: "$25,200", spent: "$27,720", valueNum: 88439, spentNum: 27720 },
   fall: null, footer: "Preview",
@@ -90,8 +90,6 @@ export const RemotionRoot: React.FC = () => (
     defaultProps={defaults}
     calculateMetadata={fromDuration<TwoPathsProps>()}
   />
-  <Composition id="Pilot" component={Pilot} durationInFrames={80 * FPS} fps={FPS} width={LW} height={LH}
-      defaultProps={{ shots: [], series: [], prices: [], captions: [] } as unknown as PilotProps} calculateMetadata={fromDuration<PilotProps>()} />
   <Composition id="TwinsLong" component={TwinsLong} durationInFrames={24 * FPS} fps={FPS} width={LW} height={LH}
     defaultProps={longDefaults} calculateMetadata={fromDuration<TwinsLongProps>()} />
   <Still id="Thumbnail" component={Thumbnail} width={1280} height={720} defaultProps={longDefaults} />
