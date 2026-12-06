@@ -149,7 +149,8 @@ const Sticker: React.FC<{ x: number; y: number; text: string; t: number; at: num
 const Burst: React.FC<{ x: number; y: number; text: string; t: number; at: number; color?: string }> = ({ x, y, text, t, at, color = C.mustard }) => {
   const s = pop(t, at, 0.3);
   if (s <= 0 || !text) return null;
-  const r = Math.max(110, text.length * 26);
+  if (text.length > 9) return <Sticker x={x} y={y} text={text} t={t} at={at} fill={color} size={50} rot={8} />;
+  const r = Math.max(110, text.length * 22);
   return (
     <g transform={`translate(${x}, ${y}) rotate(10) scale(${s})`}>
       {Array.from({ length: 14 }, (_, i) => <path key={i} d={`M 0 0 L -24 ${-r - 40} L 24 ${-r - 40} Z`} transform={`rotate(${(i * 360) / 14})`} fill={color} stroke={C.ink} strokeWidth={5} />)}
@@ -425,9 +426,11 @@ const BigNumber: React.FC<SP> = ({ t, cue, s, p, dur }) => {
 };
 
 const PriceChart: React.FC<SP> = ({ t, cue, s, p, dur }) => {
-  const from = rowAt(p, s.fromAge).d, to = rowAt(p, s.age).d;
-  const pr = p.prices.filter((r) => r.d >= (s.fromAge <= 25 ? "0" : from) && r.d <= to);
   const f = p.fall;
+  const to = rowAt(p, s.age).d;
+  let from = s.fromAge <= 25 ? "0" : rowAt(p, s.fromAge).d;
+  if (f && f.to <= to && f.to >= from && f.from < from) from = f.from.slice(0, 7); // show the whole fall
+  const pr = p.prices.filter((r) => r.d >= from && r.d <= to);
   const hasFall = !!f && pr.length > 2 && f.from >= pr[0].d && f.to <= pr[pr.length - 1].d;
   const X0 = 180, X1 = 1740, Y0 = 860, Y1 = 200;
   const cmax = Math.max(...pr.map((r) => r.c)) * 1.08, cmin = Math.min(...pr.map((r) => r.c)) * 0.75;
@@ -449,7 +452,8 @@ const PriceChart: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const cy = zoomed ? clamp(head.y + 60, 340, 740) : key(t, [[endZoom - 0.2, clamp(head.y + 60, 340, 740)], [endZoom + 0.5, 540]]);
   const years = Array.from(new Set(pr.map((r) => r.d.slice(0, 4))));
   const step = Math.ceil(years.length / 8);
-  const ticks = years.filter((_, k) => k % step === 0).map((y) => ({ y, i: pr.findIndex((r) => r.d.startsWith(y)) }));
+  const ticks = years.filter((_, k) => k % step === 0).map((y) => ({ y, i: pr.findIndex((r) => r.d.startsWith(y)) }))
+    .filter((tk, k, all) => k === 0 || X(tk.i) - X(all[k - 1].i) > 110);
   const change = pr.length > 1 ? Math.round((pr[pr.length - 1].c / pr[0].c - 1) * 100) : 0;
   return (
     <Cam x={cx} y={cy} z={z} t={t} shakeAt={hasFall ? [D] : []}>
@@ -475,8 +479,8 @@ const PriceChart: React.FC<SP> = ({ t, cue, s, p, dur }) => {
             </g>
           </g>
         ) : null}
-      </> : <Sticker x={Math.min(X1 - 150, head.x)} y={head.y - 110} text={s.sticker || `${change >= 0 ? "+" : "−"}${Math.abs(change)}%`} t={t} at={HIT}
-        size={60} fill={change >= 0 ? C.green : C.red} color={C.white} rot={-5} />}
+      </> : <Sticker x={Math.min(X1 - 150, head.x)} y={head.y - 110} text={s.sticker} t={t} at={HIT}
+        size={56} fill={change >= 0 ? C.green : C.red} color={C.white} rot={-5} />}
       {hasFall ? <Sticker x={Math.min(X1 - 100, head.x + 170)} y={head.y - 130} text={s.sticker} t={t} at={cue("hit", 99)} size={44} fill={C.mustard} rot={6} /> : null}
     </Cam>
   );
@@ -505,7 +509,7 @@ const MoneyLines: React.FC<{ p: TwinsLongProps; m0: number; m1: number; upto: nu
   return (
     <g>
       <line x1={X0} x2={X1} y1={Y0} y2={Y0} stroke={C.ink} strokeWidth={6} />
-      {years.filter((_, k) => k % step === 0).map((j) => <g key={j}><line x1={X(j)} x2={X(j)} y1={Y0} y2={Y0 + 18} stroke={C.ink} strokeWidth={5} />
+      {years.filter((_, k) => k % step === 0).filter((j, k, all) => k === 0 || X(j) - X(all[k - 1]) > 110).map((j) => <g key={j}><line x1={X(j)} x2={X(j)} y1={Y0} y2={Y0 + 18} stroke={C.ink} strokeWidth={5} />
         <text x={X(j)} y={Y0 + 64} fontSize={40} fontFamily={display} textAnchor="middle" fill={C.ink}>{p.series[j].d.slice(0, 4)}</text></g>)}
       <path d={line((j) => p.series[j].p, u)} {...ink} strokeWidth={5} strokeDasharray="12 12" opacity={0.7} />
       {showSpent ? <><path d={line((j) => p.series[j].s, u)} {...ink} strokeWidth={20} />
@@ -523,7 +527,7 @@ const MoneyLines: React.FC<{ p: TwinsLongProps; m0: number; m1: number; upto: nu
         <InkText x={0} y={0} size={56} anchor="start" fill={C.red}>{usd(pt.s)}</InkText>
         <text x={0} y={36} fontSize={28} fontFamily={body} fontWeight={800} fill={C.inkSoft}>{`${p.spender} spent`}</text>
       </g> : null}
-      {ghost && ghostLabel ? <g transform={`translate(${X(g) + 30}, ${Y(ghost[g]) + 10}) scale(${pop(t, ghostAt)})`}>
+      {ghost && ghostLabel ? <g transform={`translate(${X(g) + 30}, ${Y(ghost[g]) + (Math.abs(Y(ghost[g]) - Y(pt.v)) < 110 && g === u ? 110 : 10)}) scale(${pop(t, ghostAt)})`}>
         <InkText x={0} y={0} size={60} anchor="start" fill={C.navy}>{ghostLabel}</InkText>
       </g> : null}
     </g>
@@ -717,12 +721,12 @@ const Reveal: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       {t > SP_ - 0.2 ? <g transform={`translate(${spendX}, 300) scale(${pop(t, SP_ - 0.2)})`}>
         <rect x={-380} y={-120} width={760} height={230} rx={30} fill={C.white} stroke={C.ink} strokeWidth={8} />
         <text y={-60} fontSize={36} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.inkSoft}>{`${p.spender} spent`}</text>
-        <text y={60} fontSize={120} fontFamily={display} textAnchor="middle" fill={C.red}>{usd(p.final.spentNum * ease((t - SP_) / 1.2))}</text>
+        <text y={60} fontSize={120} fontFamily={display} textAnchor="middle" fill={C.red}>{usd(p.final.spentNum * ease((t - SP_ + 0.2) / 0.9))}</text>
       </g> : null}
       {t > F - 0.2 ? <g transform={`translate(${fundX}, 300) scale(${pop(t, F - 0.2)})`}>
         <rect x={-380} y={-120} width={760} height={230} rx={30} fill={C.white} stroke={C.ink} strokeWidth={8} />
         <text y={-60} fontSize={36} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.inkSoft}>{`${p.saver}'s fund`}</text>
-        <text y={60} fontSize={120} fontFamily={display} textAnchor="middle" fill={C.green}>{usd(p.final.valueNum * ease((t - F) / 1.4))}</text>
+        <text y={60} fontSize={120} fontFamily={display} textAnchor="middle" fill={C.green}>{usd(p.final.valueNum * ease((t - F + 0.2) / 1.0))}</text>
       </g> : null}
       <Twin name={p.spender} x={spendX} y={1040} s={0.95} t={t} age={s.age} action={t > F + 1.4 ? s.react : s.action} from={s.action} at={F + 1.4} facing={spenderLeft ? 1 : -1} cup={cupFor(p)} />
       <Twin name={p.saver} x={fundX} y={1040} s={0.95} t={t} age={s.age} action={t > F + 1.4 ? s.react2 : s.action2} from={s.action2} at={F + 1.4} facing={spenderLeft ? -1 : 1} cup={cupFor(p)} />
