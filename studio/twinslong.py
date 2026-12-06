@@ -34,6 +34,7 @@ THUMBNAIL = "Thumbnail"
 EXTRA_THUMBNAILS = {"ThumbBigNumber": "thumbnail-b.png", "ThumbVersus": "thumbnail-c.png"}  # for "Test & compare"
 SIZE = (1920, 1080)
 SFX = True  # sound effects on the cue words (studio/sfx.py)
+VISUAL_CHECK = True  # Claude looks at one frame per shot after rendering (studio/visualcheck.py)
 NAMES = tp.NAMES
 START_AGE, YEARS = tp.START_AGE, tp.YEARS
 END_AGE = START_AGE + YEARS

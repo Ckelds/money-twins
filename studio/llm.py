@@ -44,16 +44,17 @@ def resolve_backend(backend: str) -> str:
 
 
 def structured(*, system: str, prompt: str, schema: dict, model: str, backend: str = "auto",
-               effort: str = "medium") -> dict:
+               effort: str = "medium", images: list | None = None) -> dict:
+    """`images`: optional PNG/JPEG paths Claude should look at (e.g. contact sheets of a rendered video)."""
     backend = resolve_backend(backend)
     if backend == "api":
-        return _via_api(system, prompt, schema, model, effort)
+        return _via_api(system, prompt, schema, model, effort, images)
     if backend == "cli":
-        return _via_cli(system, prompt, schema, model, effort)
+        return _via_cli(system, prompt, schema, model, effort, images)
     raise LLMError(f"Unknown backend {backend}")
 
 
-def _via_api(system: str, prompt: str, schema: dict, model: str, effort: str) -> dict:
+def _via_api(system: str, prompt: str, schema: dict, model: str, effort: str, images: list | None = None) -> dict:
     import anthropic
 
     raw = os.environ.get("ANTHROPIC_API_KEY") or ""
@@ -74,7 +75,7 @@ def _via_api(system: str, prompt: str, schema: dict, model: str, effort: str) ->
         model=model,
         max_tokens=16000,
         system=system,
-        messages=[{"role": "user", "content": prompt}],
+        messages=[{"role": "user", "content": _content(prompt, images)}],
         output_config={"effort": effort, "format": {"type": "json_schema", "schema": schema}},
     )
     try:
@@ -102,17 +103,38 @@ def _via_api(system: str, prompt: str, schema: dict, model: str, effort: str) ->
     return json.loads(text)
 
 
+def _content(prompt: str, images: list | None):
+    if not images:
+        return prompt
+    import base64
+    from pathlib import Path
+    blocks = []
+    for img in images:
+        data = base64.standard_b64encode(Path(img).read_bytes()).decode()
+        kind = "image/jpeg" if str(img).lower().endswith((".jpg", ".jpeg")) else "image/png"
+        blocks.append({"type": "image", "source": {"type": "base64", "media_type": kind, "data": data}})
+    return [*blocks, {"type": "text", "text": prompt}]
+
+
 _CLI_ALIASES = {"claude-opus-5-5": "opus", "claude-sonnet-5-5": "sonnet", "claude-haiku-5-5": "haiku"}
 
 
-def _via_cli(system: str, prompt: str, schema: dict, model: str, effort: str = "medium") -> dict:
+def _via_cli(system: str, prompt: str, schema: dict, model: str, effort: str = "medium", images: list | None = None) -> dict:
+    extra: list[str] = []
+    if images:  # the CLI looks at images through its Read tool, limited to their folder
+        from pathlib import Path
+        folders = sorted({str(Path(i).resolve().parent) for i in images})
+        prompt = ("Read each of these image files with the Read tool before answering:\n"
+                  + "\n".join(str(Path(i).resolve()) for i in images) + "\n\n" + prompt)
+        extra = ["--allowedTools", "Read", *[a for f in folders for a in ("--add-dir", f)]]
     cmd = [
         "claude", "-p", prompt,
         "--output-format", "json",
         "--json-schema", json.dumps(schema),
         "--model", _CLI_ALIASES.get(model, model),
         "--system-prompt", system,
-        "--tools", "",
+        "--tools", "Read" if images else "",
+        *extra,
         "--strict-mcp-config",
         "--no-session-persistence",
         "--effort", effort,

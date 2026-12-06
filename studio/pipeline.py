@@ -125,6 +125,14 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
         print("6/6 quality checks ...")
         qc_problems = rd.qc(video, job_dir, target, getattr(fmt, "SIZE", (1080, 1920)))
         status["qc"] = qc_problems
+        if getattr(fmt, "VISUAL_CHECK", False):  # Claude looks at one frame per shot before anyone else does
+            try:
+                from . import visualcheck
+                status["visual"] = visualcheck.review(video, props, job_dir, channel_cfg)
+                if any(i["severity"] == "high" for i in status["visual"]):
+                    qc_problems = qc_problems + [f"Visual check: {sum(i['severity'] == 'high' for i in status['visual'])} high issues (see REVIEW.md)"]
+            except Exception as e:  # the check helps; it must not lose a finished video
+                status["visual_error"] = f"{type(e).__name__}: {e}"[:400]
         write_review_sheet(job_dir, script, metadata, status, fmt.CHECKLIST, getattr(fmt, "review_lines", None))
         save_status("needs_attention" if qc_problems else "ready_for_review")
     except (LLMError, Exception) as e:  # keep the job folder for debugging
@@ -166,6 +174,11 @@ def write_review_sheet(job_dir, script, metadata, status, checklist, review_line
         lines.append(f"- Attempt {a['attempt']}: {'passed' if not a['problems'] else '; '.join(a['problems'])}")
         for issue in a["critic"].get("issues", []):
             lines.append(f"  - editor ({issue['severity']}): {issue['problem']}")
+    if status.get("visual") is not None:
+        lines += ["", "## Visual check (one frame per shot, in frames/)", ""]
+        lines += [f"- shot {i['shot']} ({i['severity']}): {i['problem']}" for i in status["visual"]] or ["- no problems found"]
+    if status.get("visual_error"):
+        lines.append(f"- visual check could not run: {status['visual_error']}")
     lines += [f"- Video QC: {'passed' if not status.get('qc') else '; '.join(status['qc'])}", "",
               "## Description", "", "```", metadata["description"], "```", "", "## Tags", "", ", ".join(metadata["tags"])]
     (job_dir / "REVIEW.md").write_text("\n".join(lines) + "\n")
