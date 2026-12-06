@@ -3,7 +3,8 @@
 Automated YouTube Shorts: twin brothers Max and Sam, two choices in life, real fund history. See `CLAUDE.md`.
 
 Setup for GitHub Actions (Settings → Secrets and variables → Actions):
-- `ANTHROPIC_API_KEY`: script writing and review
+- `CLAUDE_CODE_OAUTH_TOKEN`: script writing and review on the owner's Claude subscription (`claude setup-token`, once;
+  the same token as the owner's other repos). `ANTHROPIC_API_KEY` still works if set instead.
 - `EODHD_API_KEY`: S&P 500 index fund prices
 - `YOUTUBE_TOKEN_JSON`: OAuth token for this channel's YouTube account (`python -m studio auth youtube`, then paste
   the contents of `secrets/youtube_token.json`)

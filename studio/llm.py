@@ -3,7 +3,8 @@
 - "api": the Anthropic Python SDK (needs ANTHROPIC_API_KEY or `ant auth login`).
   Use this for unattended runs (cron, GitHub Actions).
 - "cli": headless Claude Code (`claude -p --json-schema`), which runs on a Claude
-  subscription. Handy while developing on your own machine.
+  subscription: on your own machine, and in GitHub Actions with the CLAUDE_CODE_OAUTH_TOKEN secret
+  (made once with `claude setup-token`).
 - "auto": api if credentials are configured, otherwise cli.
 
 Both return a dict validated against the given JSON schema.
@@ -15,6 +16,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 
 
 class LLMError(RuntimeError):
@@ -47,7 +49,7 @@ def structured(*, system: str, prompt: str, schema: dict, model: str, backend: s
     if backend == "api":
         return _via_api(system, prompt, schema, model, effort)
     if backend == "cli":
-        return _via_cli(system, prompt, schema, model)
+        return _via_cli(system, prompt, schema, model, effort)
     raise LLMError(f"Unknown backend {backend}")
 
 
@@ -103,7 +105,7 @@ def _via_api(system: str, prompt: str, schema: dict, model: str, effort: str) ->
 _CLI_ALIASES = {"claude-opus-5-5": "opus", "claude-sonnet-5-5": "sonnet", "claude-haiku-5-5": "haiku"}
 
 
-def _via_cli(system: str, prompt: str, schema: dict, model: str) -> dict:
+def _via_cli(system: str, prompt: str, schema: dict, model: str, effort: str = "medium") -> dict:
     cmd = [
         "claude", "-p", prompt,
         "--output-format", "json",
@@ -113,8 +115,11 @@ def _via_cli(system: str, prompt: str, schema: dict, model: str) -> dict:
         "--tools", "",
         "--strict-mcp-config",
         "--no-session-persistence",
+        "--effort", effort,
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
+    # run outside the repo, so its CLAUDE.md, skills and plugins are not loaded into the call
+    with tempfile.TemporaryDirectory() as cwd:
+        proc = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=1200, cwd=cwd)
     if proc.returncode != 0:
         raise LLMError(f"claude -p failed ({proc.returncode}): {proc.stderr[-800:] or proc.stdout[-800:]}")
     try:
