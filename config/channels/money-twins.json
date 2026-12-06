@@ -23,7 +23,7 @@
     "backend": "auto",
     "writer_model": "claude-opus-5-5",
     "critic_model": "claude-sonnet-5-5",
-    "max_attempts": 4
+    "max_attempts": 6
   },
   "data": {
     "provider": "eodhd",

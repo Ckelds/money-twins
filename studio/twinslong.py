@@ -616,6 +616,18 @@ def _check_chapter(ch: dict, plan: dict, snap: dict) -> list[str]:
         if a == b == c:
             out.append(f"Three '{a}' shots in a row; vary the shots")
             break
+    # a by_age amount said in the same shot as a different year is tied to the wrong moment
+    year_of: dict[str, set[str]] = {}
+    for r in snap["by_age"]:
+        for v in r.values():
+            if isinstance(v, str) and v.startswith("$"):
+                year_of.setdefault(v, set()).add(r["month"][-4:])
+    for k, b in enumerate(beats):
+        years = set(re.findall(r"\b(?:19|20)\d{2}\b", b["narration"]))
+        for m in re.findall(r"\$\d[\d,]*", b["narration"]):
+            if years and m in year_of and not (years & year_of[m]):
+                out.append(f"Shot {k} says {m} together with {', '.join(sorted(years))}, but {m} is the value in "
+                           f"{' / '.join(sorted(year_of[m]))}; match the number to its year")
     rows = {r["age"]: r for r in snap["by_age"]}
     allowed = {snap["spend_per_month"], snap["invest_per_month"]} | {c["value"] for c in snap["_cards"].values()}
     allowed |= {v for v in all_strings(snap["what_if"])}
