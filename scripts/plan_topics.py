@@ -33,7 +33,7 @@ def main():
     ap.add_argument("--to", dest="end", default="2026-12-31")
     ap.add_argument("--buffer", type=int, default=3)
     a = ap.parse_args()
-    cfg = read_json(tp.CONFIG_DIR / "channels" / "two-paths.json")
+    cfg = read_json(tp.CONFIG_DIR / "two-paths.json")
     plan = read_json(tp.PLAN) if tp.PLAN.exists() else {"_comment": __doc__.strip().splitlines()[0], "slots": [], "buffer": []}
     have = {(x["date"], x["format"]) for x in plan["slots"]}
     pool = read_json(tp.SCENARIOS)["scenarios"] + tp._invented() + tp._planned()
