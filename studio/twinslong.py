@@ -876,7 +876,7 @@ Check the TEXT against DATA. Mark an issue "high" if:
 Mark "low" for other style problems, single jokes that do not land (say how to fix them), stock AI phrasing and small picture mismatches. Give the chapter index of each issue (-1 for title or description). verdict = "revise" only if there is at least one high issue."""
 
 
-def critic_review(snap: dict, script: dict, cfg: dict) -> dict:
+def critic_review(snap: dict, script: dict, cfg: dict, system: str | None = None) -> dict:
     demo = ("NOTE: this is a pipeline test on fictional demo prices; the video is watermarked DEMO and never "
             "published. Do not flag the demo status itself.\n\n" if snap.get("is_demo") else "")
     shown = {"title": script["title"], "thumbnail_text": script["thumbnail_text"], "description": script["description"],
@@ -884,7 +884,7 @@ def critic_review(snap: dict, script: dict, cfg: dict) -> dict:
              "chapters": [{"index": i, "title": c["title"],
                            "shots": [f"[{b['shot']} | {b['place']}/{b['place2']} | {b['sticker']}] {b['narration']}" for b in c["beats"]]}
                           for i, c in enumerate(script["chapters"])]}
-    r = llm.structured(system=CRITIC_SYSTEM, prompt=f"{demo}DATA:\n{json.dumps(llm_view(snap), indent=1)}\n\nTEXT:\n"
+    r = llm.structured(system=system or CRITIC_SYSTEM, prompt=f"{demo}DATA:\n{json.dumps(llm_view(snap), indent=1)}\n\nTEXT:\n"
                        f"{json.dumps(shown, indent=1)}", schema=CRITIC_SCHEMA, model=cfg["llm"]["critic_model"],
                        backend=cfg["llm"]["backend"], effort="medium")
     for i in r["issues"]:  # the pipeline only sees "problem": tag it so only that chapter is rewritten

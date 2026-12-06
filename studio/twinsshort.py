@@ -108,8 +108,17 @@ def check_script(script: dict, snap: dict, cfg: dict) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+SHORT_CRITIC = tl.CRITIC_SYSTEM.replace(
+    "three or more chapters share the same build; the cold open gives away the final result; ", "") + """
+
+THIS IS A SHORT (60-90 s, one chapter, index 0), not a long video. It MUST end with the final result (the fund value
+at 45 against what the spender spent): never flag the answer, the reveal or the totals at the end as a spoiler. Flag
+"high" instead if it does NOT end with the answer, ends on a question or a sign-off, or its last line does not lead
+back into its first line (it must loop)."""
+
+
 def critic_review(snap: dict, script: dict, cfg: dict) -> dict:
-    r = tl.critic_review(snap, script, cfg)
+    r = tl.critic_review(snap, script, cfg, system=SHORT_CRITIC)
     for i in r["issues"]:  # one chapter: the rewrite is the whole Short
         i["problem"] = re.sub(r"^\[chapter \d+\]\s*", "", i["problem"])
     return r
