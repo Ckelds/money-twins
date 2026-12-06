@@ -46,6 +46,11 @@ def _per_month(x: float) -> str:
 def pick_scenario(cfg: dict) -> dict:
     pool = read_json(SCENARIOS)["scenarios"] + _invented()
     wanted = cfg["data"].get("topic")
+    if wanted == "last":  # the topic used most recently (e.g. by today's long video), for a matching Short
+        used = read_json(USED) if USED.exists() else {}
+        if not used:
+            raise SystemExit("No topic has been used yet")
+        wanted = max(reversed(list(used)), key=used.get)  # on a tie, the one added last
     if wanted:
         match = [s for s in pool if s["id"] == wanted]
         if not match:
@@ -552,7 +557,7 @@ CHECKLIST = [
 
 def archive_script(snap: dict, script: dict) -> None:
     used = read_json(USED) if USED.exists() else {}
-    used[snap["scenario"]] = dt.date.today().isoformat()
+    used[snap["scenario"]] = dt.datetime.now().isoformat(timespec="seconds")
     write_json(USED, used)
     scn = snap["_scenario"]
     if scn.get("invented") and scn["id"] not in {s["id"] for s in _invented()}:
