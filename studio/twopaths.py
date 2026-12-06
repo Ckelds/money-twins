@@ -285,13 +285,22 @@ def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
     amt = scn["invest_monthly"]
     buys = [r for i, r in enumerate(rows) if i == 0 or r["date"][:7] != rows[i - 1]["date"][:7]]
     months = len(buys)
+    # a choice paid for a limited time (a degree, a course) and a payback the spender invests (assumed, e.g. a raise)
+    spend_months = int(scn.get("spend_months") or months)
+    pay, pay_from = float(scn.get("payback_monthly") or 0), int(scn.get("payback_from_month") or months)
     series = []  # month-end values for the chart
     shares = cash = put = 0.0
+    sp_shares = sp_put = 0.0
     sold, k = False, 0
     for i, r in enumerate(rows):
         if k < len(buys) and r["date"] == buys[k]["date"]:
             month = r["date"][:7]
-            if plan == "late_start" and k < 60:
+            if pay and k >= pay_from:
+                sp_shares += pay / r["adj"]
+                sp_put += pay
+            if k >= spend_months:
+                pass  # the spending is over: neither twin has a difference to put away
+            elif plan == "late_start" and k < 60:
                 pass  # he spends it, like his twin
             elif sold or (plan == "pause_in_fall" and fall["from"][:7] <= month <= fall["to"][:7]):
                 cash += amt
@@ -304,17 +313,21 @@ def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
             cash += shares * r["adj"]
             shares, sold = 0.0, True
         if i == len(rows) - 1 or rows[i + 1]["date"][:7] != r["date"][:7]:
-            series.append({"d": r["date"], "v": round(shares * r["adj"] + cash, 2), "p": put, "s": scn["spend_monthly"] * k})
+            point = {"d": r["date"], "v": round(shares * r["adj"] + cash, 2), "p": put, "s": scn["spend_monthly"] * min(k, spend_months)}
+            if pay:
+                point.update(sv=round(sp_shares * r["adj"], 2), sp=sp_put)
+            series.append(point)
     value = shares * rows[-1]["adj"] + cash
     put_in = put
-    spent = scn["spend_monthly"] * months
+    spent = scn["spend_monthly"] * min(months, spend_months)
+    sp_value = sp_shares * rows[-1]["adj"]
 
     by_age = []  # one row per birthday; age counts the months since the first deposit at 25
     for i, p in enumerate(series):
         if (i + 1) % 12 == 0 or p is series[-1]:
             by_age.append({"age": START_AGE + (i + 1) // 12, "month": f"{dt.date.fromisoformat(p['d']):%B %Y}",
                            f"{saver}_fund_value": money(p["v"]), f"{saver}_put_in": money(p["p"]),
-                           f"{spender}_spent": money(p["s"])})
+                           f"{spender}_spent": money(p["s"]), **({f"{spender}_fund_value": money(p["sv"])} if pay else {})})
     if fall:
         months_in = sum(1 for p in series if p["d"] < fall["to"])
         fall["age"] = START_AGE + months_in // 12
@@ -340,7 +353,11 @@ def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
         f"{saver}_fund_value": money(value),
         f"{saver}_gain": money(value - put_in) if value >= put_in else None,
         f"{saver}_loss": money(put_in - value) if value < put_in else None,
-        "saver_plan": PLANS[plan],
+        "saver_plan": PLANS[plan] if spend_months >= months else
+            PLANS[plan] + f" (only while the spender pays for his choice: the first {spend_months} months)",
+        **({"spender_payback": {"what": scn.get("payback_label", "what his choice pays back"), "per_month": _per_month(pay),
+                                "from_age": START_AGE + pay_from // 12, "invested_in_the_same_fund": True},
+            f"{spender}_fund_value": money(sp_value), f"{spender}_put_in_from_payback": money(sp_put)} if pay else {}),
         "_plan": plan,
         "_window": [rows[0]["date"], rows[-1]["date"]],
         f"{saver}_value_times_put_in": round(value / put_in, 1),
@@ -351,7 +368,7 @@ def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
         "basis": "Hypothetical. S&P 500 index fund (SPY) prices adjusted for splits and dividends, dividends "
                  "reinvested, bought on the first trading day of each month. Not adjusted for inflation, taxes or fees.",
         "_series": series,
-        "_values": {"value": value, "put_in": put_in, "spent": spent},
+        "_values": {"value": value, "put_in": put_in, "spent": spent, "spender_value": sp_value},
         "_icon": scn["icon"],
         "_scenario": scn,
     }

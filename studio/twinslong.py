@@ -72,7 +72,7 @@ money = tp.money
 
 # ---------------------------------------------------------------- data
 
-def _simulate(rows: list[dict], amount: float, buy=lambda k: True, sell_at: str | None = None) -> dict:
+def _simulate(rows: list[dict], amount: float, buy=lambda k: True, sell_at: str | None = None, cap: int = 10**6) -> dict:
     """Buy `amount` on the first trading day of month k when buy(k). If sell_at is a date, sell everything that day
     and keep every later deposit as cash. Returns the final value and what was put in."""
     shares = cash = put_in = 0.0
@@ -80,7 +80,9 @@ def _simulate(rows: list[dict], amount: float, buy=lambda k: True, sell_at: str 
     for i, r in enumerate(rows):
         if i == 0 or r["date"][:7] != rows[i - 1]["date"][:7]:
             k += 1
-            if sold:
+            if k >= cap:
+                pass  # the spending is over, so there is no difference to put away
+            elif sold:
                 cash += amount
                 put_in += amount
             elif buy(k):
@@ -93,7 +95,7 @@ def _simulate(rows: list[dict], amount: float, buy=lambda k: True, sell_at: str 
 
 
 def _path(rows: list[dict], amount: float, buy=lambda k: True, sell_at: str | None = None,
-          keep_skipped: bool = False) -> list[float]:
+          keep_skipped: bool = False, cap: int = 10**6) -> list[float]:
     """Month-end values of a plan like _simulate's (the line of a what-if version on the chart). Deposits after a
     sale are kept as cash; a skipped month's money is kept as cash only with keep_skipped (paused, not started)."""
     shares = cash = 0.0
@@ -101,7 +103,9 @@ def _path(rows: list[dict], amount: float, buy=lambda k: True, sell_at: str | No
     for i, r in enumerate(rows):
         if i == 0 or r["date"][:7] != rows[i - 1]["date"][:7]:
             k += 1
-            if sold or (not buy(k) and keep_skipped):
+            if k >= cap:
+                pass
+            elif sold or (not buy(k) and keep_skipped):
                 cash += amount
             elif not buy(k):
                 pass
@@ -128,6 +132,9 @@ def extra_facts(snap: dict, bars: list[dict], scn: dict) -> dict:
     rows = _rows(bars, snap.get("_window"))
     amt = scn["invest_monthly"]
     saver, spender = snap["saver"], snap["spender"]
+    cap = int(scn.get("spend_months") or 10**6)  # a choice paid for a limited time (a degree): deposits stop with it
+    sim = lambda *a, **k: _simulate(*a, cap=cap, **k)  # noqa: E731
+    path = lambda *a, **k: _path(*a, cap=cap, **k)  # noqa: E731
 
     # calendar-year returns (full years only), from the last close of each year
     last = {}
@@ -159,21 +166,24 @@ def extra_facts(snap: dict, bars: list[dict], scn: dict) -> dict:
             fall.update(back_to_peak_label=f"{dt.date.fromisoformat(back['date']):%B %Y}", months_from_bottom_to_peak=months)
 
     what_if = {}
-    late = _simulate(rows, amt, buy=lambda k: k >= 60)
+    late = sim(rows, amt, buy=lambda k: k >= 60)
     what_if["saver_started_at_30"] = {"fund_value_at_45": money(late["value"]), "put_in": money(late["put_in"])}
-    switch = _simulate(rows, amt, buy=lambda k: k >= 120)
+    switch = sim(rows, amt, buy=lambda k: k >= 120)
     what_if["spender_started_investing_at_35"] = {
         "fund_value_at_45": money(switch["value"]), "put_in": money(switch["put_in"]),
         "spent_before_switching": money(scn["spend_monthly"] * 120)}
     if fall:
-        sold = _simulate(rows, amt, sell_at=fall["to"])
+        sold = sim(rows, amt, sell_at=fall["to"])
         what_if["saver_sold_everything_at_the_bottom"] = {
             "sold_in": fall["to_label"], "money_at_45_kept_as_cash": money(sold["value"]), "put_in": money(sold["put_in"])}
         lo, hi = fall["from"][:7], fall["to"][:7]
         paused = [0.0, 0.0]
-        shares = 0.0
+        shares, k = 0.0, -1
         for i, r in enumerate(rows):
             if i == 0 or r["date"][:7] != rows[i - 1]["date"][:7]:
+                k += 1
+                if k >= cap:
+                    continue
                 if lo <= r["date"][:7] <= hi:
                     paused[0] += amt  # kept as cash
                 else:
@@ -211,28 +221,32 @@ def extra_facts(snap: dict, bars: list[dict], scn: dict) -> dict:
             "late_start": "saver_started_at_30"}.get(plan)
     if same:
         what_if.pop(same, None)
-        steady = _simulate(rows, amt)
+        steady = sim(rows, amt)
         what_if["saver_kept_going_every_month"] = {
             "fund_value_at_45": money(steady["value"]), "put_in": money(steady["put_in"]),
             "more_than_the_real_plan_by": money(steady["value"] - real) if steady["value"] > real else None}
+    if cap <= 60:
+        what_if.pop("saver_started_at_30", None)
+    if cap < 10**6:  # "switched at 35" only means something for a habit that runs all 20 years
+        what_if.pop("spender_started_investing_at_35", None)
     if plan == "late_start":
         what_if.pop("saver_sold_everything_at_the_bottom", None)  # the fall may come before he starts
         what_if.pop("saver_paused_during_the_fall", None)
     facts["what_if"] = what_if
     # the what-if lines, by card key (money not invested counts as kept cash, as in the stated values)
-    paths = {"whatif_started_at_30": _path(rows, amt, buy=lambda k: k >= 60),
-             "whatif_spender_switched_at_35": _path(rows, amt, buy=lambda k: k >= 120)}
+    paths = {"whatif_started_at_30": path(rows, amt, buy=lambda k: k >= 60),
+             "whatif_spender_switched_at_35": path(rows, amt, buy=lambda k: k >= 120)}
     if fall:
-        paths["whatif_sold_at_bottom"] = _path(rows, amt, sell_at=fall["to"])
+        paths["whatif_sold_at_bottom"] = path(rows, amt, sell_at=fall["to"])
         lo, hi = fall["from"][:7], fall["to"][:7]
         months = sorted({r["date"][:7] for r in rows})
-        paths["whatif_paused_in_fall"] = _path(rows, amt, buy=lambda k: not lo <= months[k] <= hi, keep_skipped=True)
+        paths["whatif_paused_in_fall"] = path(rows, amt, buy=lambda k: not lo <= months[k] <= hi, keep_skipped=True)
     if "saver_kept_going_every_month" in what_if:
-        paths["whatif_kept_going"] = _path(rows, amt)
+        paths["whatif_kept_going"] = path(rows, amt)
     facts["_whatif_paths"] = paths
 
     if scn.get("unit") and scn.get("units_per_month"):
-        facts["habit_units_in_20_years"] = {"item": scn["unit"], "count": round(scn["units_per_month"] * snap["months"])}
+        facts["habit_units_in_20_years"] = {"item": scn["unit"], "count": round(scn["units_per_month"] * min(snap["months"], cap))}
     facts["saver_fund_value_minus_spender_spent"] = money(snap["_values"]["value"] - snap["_values"]["spent"]) \
         if snap["_values"]["value"] > snap["_values"]["spent"] else None
     return facts
@@ -269,18 +283,22 @@ def cards(snap: dict) -> dict:
         c["whatif_started_at_30"] = {"label": f"if {s} had started at 30", "value": w["saver_started_at_30"]["fund_value_at_45"], "tone": "neutral", "icon": "calendar"}
     if "saver_kept_going_every_month" in w:
         c["whatif_kept_going"] = {"label": f"if {s} had kept going every month", "value": w["saver_kept_going_every_month"]["fund_value_at_45"], "tone": "fund", "icon": "fund"}
-    c["whatif_spender_switched_at_35"] = {"label": f"if {p} had switched at 35", "value": w["spender_started_investing_at_35"]["fund_value_at_45"], "tone": "fund", "icon": "fund"}
+    if "spender_started_investing_at_35" in w:
+        c["whatif_spender_switched_at_35"] = {"label": f"if {p} had switched at 35", "value": w["spender_started_investing_at_35"]["fund_value_at_45"], "tone": "fund", "icon": "fund"}
     if "saver_sold_everything_at_the_bottom" in w:
         c["whatif_sold_at_bottom"] = {"label": f"if {s} had sold at the bottom", "value": w["saver_sold_everything_at_the_bottom"]["money_at_45_kept_as_cash"], "tone": "habit", "icon": "bill"}
     if "saver_paused_during_the_fall" in w:
         c["whatif_paused_in_fall"] = {"label": f"if {s} had paused during the fall", "value": w["saver_paused_during_the_fall"]["money_at_45"], "tone": "neutral", "icon": "piggy"}
     notes = {"whatif_started_at_30": w.get("saver_started_at_30", {}).get("put_in"),
-             "whatif_kept_going": w.get("saver_kept_going_every_month", {}).get("put_in"), "whatif_spender_switched_at_35": w["spender_started_investing_at_35"]["put_in"],
+             "whatif_kept_going": w.get("saver_kept_going_every_month", {}).get("put_in"), "whatif_spender_switched_at_35": w.get("spender_started_investing_at_35", {}).get("put_in"),
              "whatif_sold_at_bottom": w.get("saver_sold_everything_at_the_bottom", {}).get("put_in"),
              "whatif_paused_in_fall": w.get("saver_paused_during_the_fall", {}).get("put_in")}
     for key, put in notes.items():  # what went in, under a what-if's result, so "less than he put in" can be seen
         if key in c and put:
             c[key]["note"] = f"{put} put in"
+    if snap.get("spender_payback"):
+        c["spender_fund"] = {"label": f"{p}'s fund at {END_AGE}, from {snap['spender_payback']['what']}",
+                             "value": snap[f"{p}_fund_value"], "tone": "habit", "icon": "fund"}
     u = snap.get("habit_units_in_20_years")
     if u:
         item = re.sub(r"^(a|an|the)\s+", "", u["item"])
@@ -393,7 +411,7 @@ def _shot_menu() -> str:
     return "\n".join(f"  - {k} (cues: {', '.join(v['cues'])}): {v['use']}" for k, v in SHOTS.items())
 
 
-BASE = """You write for "{channel}", a funny but factual YouTube channel. Max and Sam are twin brothers: they grew up in the same house and start at 25 with the same kind of job and the same pay. Then they make different money decisions. In DATA, the spender ({spender}) makes a choice that costs money every month (spender_habit); the saver ({saver}) takes the cheaper path and follows saver_plan with the difference (an S&P 500 index fund). The OUTCOME comes from DATA and differs between videos: sometimes the careful twin comes out far ahead, sometimes a panic or a late start costs him most of it, sometimes he ends with less than he put in. Tell the story the data gives; never assume the saver wins. The years (start_month to end_date) are a real stretch of market history: anchor the story in that period and its turning points. We follow them from 25 to 45. The fund numbers are real history; the twins, their lives and the prices are made up.
+BASE = """You write for "{channel}", a funny but factual YouTube channel. Max and Sam are twin brothers: they grew up in the same house and start at 25 with the same kind of job and the same pay. Then they make different money decisions. In DATA, the spender ({spender}) makes a choice that costs money every month (spender_habit); the saver ({saver}) takes the cheaper path and follows saver_plan with the difference (an S&P 500 index fund). The OUTCOME comes from DATA and differs between videos: sometimes the careful twin comes out far ahead, sometimes a panic or a late start costs him most of it, sometimes he ends with less than he put in. Tell the story the data gives; never assume the saver wins. If DATA has spender_payback, the spender's choice pays him back (an assumed amount a month from an age, e.g. a raise from a degree) and he invests that in the same fund: then the spender can end ahead or level, and the story is about that bet. The years (start_month to end_date) are a real stretch of market history: anchor the story in that period and its turning points. We follow them from 25 to 45. The fund numbers are real history; the twins, their lives and the prices are made up.
 
 THE TWINS (always the same people, whoever saves in this video)
 - Max: glasses, side parting, blue sweater. Careful, dry, a little formal; makes lists, labels things, reads instructions, deadpan one-liners. Secretly sentimental.
@@ -1213,7 +1231,7 @@ def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict)
         "whatIfs": {k: snap["_whatif_paths"][k] for k in used if k in snap["_whatif_paths"]},
         "cards": snap["_cards"],
         "final": {"value": snap[f"{s}_fund_value"], "putIn": snap[f"{s}_put_in"], "spent": snap[f"{p}_spent"],
-                  "valueNum": v["value"], "spentNum": v["spent"]},
+                  "valueNum": v["value"], "spentNum": v["spent"], "spenderValueNum": v.get("spender_value", 0)},
         "fall": snap["fund_biggest_fall"],
         "envelope": timings.get("envelope", ""),
         "footer": ("Hypothetical · fund prices: EODHD, SPY adjusted for dividends · prices of the twins' choices are "

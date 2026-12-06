@@ -1,973 +1,983 @@
 {
-  "_comment": "Prepare topics ahead, so the channel never runs out: one per planned upload slot plus a buffer.",
-  "slots": [
-    {
-      "date": "2026-12-07",
-      "format": "long",
-      "scenario": {
-        "id": "own-studio-vs-roommate",
-        "icon": "calendar",
-        "spend_label": "A downtown studio all to himself",
-        "spend_monthly": 600,
-        "save_label": "Shares a flat, invests the rent gap",
-        "invest_monthly": 600,
-        "habit_scene": "apartment",
-        "assumptions": [
-          "the extra rent for a studio of his own over a shared flat at $600 a month",
-          "the same $600 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "the extra rent for a studio of his own over a shared flat",
-        "units_per_month": 1,
-        "planned_for": "2026-12-07",
-        "plan": "steady",
-        "period_start": "2000-01"
-      }
-    },
-    {
-      "date": "2026-12-07",
-      "format": "short",
-      "scenario": {
-        "id": "name-brand-groceries",
-        "icon": "bag",
-        "spend_label": "Name-brand groceries every week",
-        "spend_monthly": 108.33,
-        "save_label": "Store brands, invests the difference",
-        "invest_monthly": 108.33,
-        "habit_scene": "shop",
-        "assumptions": [
-          "the extra cost of name brands over store brands in a weekly grocery run at $25, once a week = $108.33 a month",
-          "the same $108.33 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "the extra cost of name brands over store brands in a weekly grocery run",
-        "units_per_month": 4.333333333333333,
-        "planned_for": "2026-12-07",
-        "plan": "late_start",
-        "period_start": "1996-06"
-      }
-    },
-    {
-      "date": "2026-12-08",
-      "format": "short",
-      "scenario": {
-        "id": "weekend-getaways",
-        "icon": "bag",
-        "spend_label": "A hotel getaway every month",
-        "spend_monthly": 250,
-        "save_label": "Camping weekends, invests the rest",
-        "invest_monthly": 210,
-        "habit_scene": "beach",
-        "assumptions": [
-          "a weekend hotel getaway at $250 a month",
-          "a camping weekend at $40 a month, so $210 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a weekend hotel getaway",
-        "units_per_month": 1,
-        "planned_for": "2026-12-08",
-        "plan": "pause_in_fall",
-        "period_start": "1997-01"
-      }
-    },
-    {
-      "date": "2026-12-09",
-      "format": "long",
-      "scenario": {
-        "id": "meal-kit-box",
-        "icon": "food",
-        "spend_label": "A meal-kit box delivered every week",
-        "spend_monthly": 173.33,
-        "save_label": "Buys the groceries, invests the gap",
-        "invest_monthly": 173.33,
-        "habit_scene": "kitchen",
-        "assumptions": [
-          "the extra cost of a $75 weekly meal-kit box over $35 of groceries for the same meals at $40, once a week = $173.33 a month",
-          "the same $173.33 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "the extra cost of a $75 weekly meal-kit box over $35 of groceries for the same meals",
-        "units_per_month": 4.333333333333333,
-        "planned_for": "2026-12-09",
-        "plan": "panic_sell",
-        "period_start": "2004-06"
-      }
-    },
-    {
-      "date": "2026-12-09",
-      "format": "short",
-      "scenario": {
-        "id": "barber-vs-home-clippers",
-        "icon": "calendar",
-        "spend_label": "Barber haircut every two weeks",
-        "spend_monthly": 80,
-        "save_label": "Cuts his own hair, invests the rest",
-        "invest_monthly": 75.83,
-        "habit_scene": "shop",
-        "assumptions": [
-          "a barbershop haircut with tip at $40, twice a month = $80 a month",
-          "a set of hair clippers and blades at $50 a year = $4.17 a month, so $75.83 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a barbershop haircut with tip",
-        "units_per_month": 2,
-        "planned_for": "2026-12-09",
-        "plan": "steady",
-        "period_start": "1998-01"
-      }
-    },
-    {
-      "date": "2026-12-10",
-      "format": "short",
-      "scenario": {
-        "id": "seasonal-decor-vs-secondhand",
-        "icon": "bag",
-        "spend_label": "New home decor every season",
-        "spend_monthly": 100.0,
-        "save_label": "Secondhand finds, invests the rest",
-        "invest_monthly": 83.33,
-        "habit_scene": "shop",
-        "assumptions": [
-          "a seasonal home decor refresh at $300, 4 times a year = $100 a month",
-          "a secondhand decor find at $50, 4 times a year = $16.67 a month, so $83.33 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a seasonal home decor refresh",
-        "units_per_month": 0.3333333333333333,
-        "planned_for": "2026-12-10",
-        "plan": "panic_sell",
-        "period_start": "2003-03"
-      }
-    },
-    {
-      "date": "2026-12-11",
-      "format": "long",
-      "scenario": {
-        "id": "house-cleaner-vs-diy",
-        "icon": "calendar",
-        "spend_label": "A house cleaner every two weeks",
-        "spend_monthly": 300,
-        "save_label": "Cleans himself, invests the difference",
-        "invest_monthly": 285,
-        "habit_scene": "apartment",
-        "assumptions": [
-          "a professional home cleaning visit at $150, twice a month = $300 a month",
-          "a month of cleaning supplies at $15 a month, so $285 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a professional home cleaning visit",
-        "units_per_month": 2,
-        "planned_for": "2026-12-11",
-        "plan": "late_start",
-        "period_start": "2005-06"
-      }
-    },
-    {
-      "date": "2026-12-11",
-      "format": "short",
-      "scenario": {
-        "id": "grocery-delivery-vs-shopping",
-        "icon": "bag",
-        "spend_label": "Groceries delivered every week",
-        "spend_monthly": 78.0,
-        "save_label": "Shops in person, invests the fees",
-        "invest_monthly": 78.0,
-        "habit_scene": "apartment",
-        "assumptions": [
-          "the delivery fee, service fee and tip on a grocery order at $18, once a week = $78 a month",
-          "the same $78 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "the delivery fee, service fee and tip on a grocery order",
-        "units_per_month": 4.333333333333333,
-        "planned_for": "2026-12-11",
-        "plan": "pause_in_fall",
-        "period_start": "1995-01"
-      }
-    },
-    {
-      "date": "2026-12-12",
-      "format": "short",
-      "scenario": {
-        "id": "parking-spot-vs-street-parking",
-        "icon": "car",
-        "spend_label": "Rents a parking spot by his building",
-        "spend_monthly": 150,
-        "save_label": "Parks on the street, invests the rent",
-        "invest_monthly": 150,
-        "habit_scene": "street",
-        "assumptions": [
-          "a month of rent for a reserved parking spot at $150 a month",
-          "the same $150 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a month of rent for a reserved parking spot",
-        "units_per_month": 1,
-        "planned_for": "2026-12-12",
-        "plan": "steady",
-        "period_start": "2001-06"
-      }
-    },
-    {
-      "date": "2026-12-13",
-      "format": "short",
-      "scenario": {
-        "id": "cafe-breakfast-vs-home",
-        "icon": "food",
-        "spend_label": "Café breakfast every workday",
-        "spend_monthly": 126,
-        "save_label": "Breakfast at home, invests the gap",
-        "invest_monthly": 126,
-        "habit_scene": "cafe",
-        "assumptions": [
-          "the extra cost of a café breakfast over one made at home at $6 every workday (21 a month) = $126 a month",
-          "the same $126 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "the extra cost of a café breakfast over one made at home",
-        "units_per_month": 21,
-        "planned_for": "2026-12-13",
-        "plan": "panic_sell",
-        "period_start": "2000-01"
-      }
-    },
-    {
-      "date": "2026-12-14",
-      "format": "long",
-      "scenario": {
-        "id": "coworking-desk-vs-library",
-        "icon": "laptop",
-        "spend_label": "Coworking desk for his side project",
-        "spend_monthly": 300,
-        "save_label": "Works at the library, invests the rent",
-        "invest_monthly": 300,
-        "habit_scene": "office",
-        "assumptions": [
-          "a monthly dedicated coworking desk membership at $300 a month",
-          "the same $300 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a monthly dedicated coworking desk membership",
-        "units_per_month": 1,
-        "planned_for": "2026-12-14",
-        "plan": "pause_in_fall",
-        "period_start": "2002-10"
-      }
-    },
-    {
-      "date": "2026-12-14",
-      "format": "short",
-      "scenario": {
-        "id": "dog-groomer-vs-home-bath",
-        "icon": "calendar",
-        "spend_label": "Dog groomer every month",
-        "spend_monthly": 80,
-        "save_label": "Washes the dog himself, invests the rest",
-        "invest_monthly": 76.0,
-        "habit_scene": "shop",
-        "assumptions": [
-          "a full dog grooming appointment at $80 a month",
-          "a bottle of dog shampoo at $12, 4 times a year = $4 a month, so $76 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a full dog grooming appointment",
-        "units_per_month": 1,
-        "planned_for": "2026-12-14",
-        "plan": "late_start",
-        "period_start": "2004-06"
-      }
-    },
-    {
-      "date": "2026-12-15",
-      "format": "short",
-      "scenario": {
-        "id": "dry-cleaned-shirts-vs-ironing",
-        "icon": "bag",
-        "spend_label": "Work shirts dry-cleaned every week",
-        "spend_monthly": 86.67,
-        "save_label": "Irons his own shirts, invests the rest",
-        "invest_monthly": 86.67,
-        "habit_scene": "shop",
-        "assumptions": [
-          "a shirt washed and pressed at the dry cleaner at $4, 5 times a week = $86.67 a month",
-          "the same $86.67 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a shirt washed and pressed at the dry cleaner",
-        "units_per_month": 21.666666666666664,
-        "planned_for": "2026-12-15",
-        "plan": "pause_in_fall",
-        "period_start": "2005-06"
-      }
-    },
-    {
-      "date": "2026-12-16",
-      "format": "long",
-      "scenario": {
-        "id": "timeshare-vs-rental-week",
-        "icon": "calendar",
-        "spend_label": "Buys a timeshare week at the beach",
-        "spend_monthly": 400.0,
-        "save_label": "Rents a beach condo, invests the rest",
-        "invest_monthly": 250.0,
-        "habit_scene": "beach",
-        "assumptions": [
-          "a year of timeshare loan payments and maintenance fees at $4,800 a year = $400 a month",
-          "a rented beach condo for one week at $1,800 a year = $150 a month, so $250 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a year of timeshare loan payments and maintenance fees",
-        "units_per_month": 0.08333333333333333,
-        "planned_for": "2026-12-16",
-        "plan": "steady",
-        "period_start": "1999-01"
-      }
-    },
-    {
-      "date": "2026-12-16",
-      "format": "short",
-      "scenario": {
-        "id": "premium-gym-vs-budget-gym",
-        "icon": "bag",
-        "spend_label": "A premium gym with spa and classes",
-        "spend_monthly": 105,
-        "save_label": "Budget gym, invests the difference",
-        "invest_monthly": 105,
-        "habit_scene": "shop",
-        "assumptions": [
-          "the extra cost of a premium gym over a budget gym at $105 a month",
-          "the same $105 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "the extra cost of a premium gym over a budget gym",
-        "units_per_month": 1,
-        "planned_for": "2026-12-16",
-        "plan": "panic_sell",
-        "period_start": "2002-10"
-      }
-    },
-    {
-      "date": "2026-12-17",
-      "format": "short",
-      "scenario": {
-        "id": "vinyl-records-vs-streaming",
-        "icon": "bag",
-        "spend_label": "A new vinyl record every week",
-        "spend_monthly": 130.0,
-        "save_label": "Streams his music, invests the rest",
-        "invest_monthly": 118.0,
-        "habit_scene": "shop",
-        "assumptions": [
-          "a new vinyl record at $30, once a week = $130 a month",
-          "a music streaming subscription at $12 a month, so $118 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a new vinyl record",
-        "units_per_month": 4.333333333333333,
-        "planned_for": "2026-12-17",
-        "plan": "steady",
-        "period_start": "1999-01"
-      }
-    },
-    {
-      "date": "2026-12-18",
-      "format": "long",
-      "scenario": {
-        "id": "plane-rental-vs-flight-sim",
-        "icon": "plane",
-        "spend_label": "Rents a small plane twice a month",
-        "spend_monthly": 400,
-        "save_label": "Home flight sim, invests the rest",
-        "invest_monthly": 370,
-        "habit_scene": "park",
-        "assumptions": [
-          "an hour of rented flying time in a small plane at $200, twice a month = $400 a month",
-          "a month of flight sim software and controller gear, spread out at $30 a month, so $370 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "an hour of rented flying time in a small plane",
-        "units_per_month": 2,
-        "planned_for": "2026-12-18",
-        "plan": "panic_sell",
-        "period_start": "2006-01"
-      }
-    },
-    {
-      "date": "2026-12-18",
-      "format": "short",
-      "scenario": {
-        "id": "bubble-tea-vs-home-iced-tea",
-        "icon": "mug",
-        "spend_label": "Bubble tea three times a week",
-        "spend_monthly": 91.0,
-        "save_label": "Iced tea at home, invests the rest",
-        "invest_monthly": 73.67,
-        "habit_scene": "cafe",
-        "assumptions": [
-          "a large bubble tea at $7, 3 times a week = $91 a month",
-          "a box of tea bags at $4, once a week = $17.33 a month, so $73.67 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a large bubble tea",
-        "units_per_month": 13.0,
-        "planned_for": "2026-12-18",
-        "plan": "late_start",
-        "period_start": "2006-01"
-      }
-    },
-    {
-      "date": "2026-12-19",
-      "format": "short",
-      "scenario": {
-        "id": "extra-legroom-vs-standard-seat",
-        "icon": "plane",
-        "spend_label": "Extra-legroom seat on every flight",
-        "spend_monthly": 75.0,
-        "save_label": "Standard seat, invests the upgrade fee",
-        "invest_monthly": 75.0,
-        "habit_scene": "apartment",
-        "assumptions": [
-          "an extra-legroom seat upgrade at $75, 12 times a year = $75 a month",
-          "the same $75 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "an extra-legroom seat upgrade",
-        "units_per_month": 1.0,
-        "planned_for": "2026-12-19",
-        "plan": "pause_in_fall",
-        "period_start": "1996-06"
-      }
-    },
-    {
-      "date": "2026-12-20",
-      "format": "short",
-      "scenario": {
-        "id": "craft-cocktail-bar-vs-home-mixing",
-        "icon": "party",
-        "spend_label": "Two bar cocktails every Friday night",
-        "spend_monthly": 138.67,
-        "save_label": "Mixes cocktails at home, invests rest",
-        "invest_monthly": 112.67,
-        "habit_scene": "bar",
-        "assumptions": [
-          "a craft cocktail at a bar, with tip at $16, twice a week = $138.67 a month",
-          "a homemade cocktail at $3, twice a week = $26 a month, so $112.67 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a craft cocktail at a bar, with tip",
-        "units_per_month": 8.666666666666666,
-        "planned_for": "2026-12-20",
-        "plan": "steady",
-        "period_start": "1997-01"
-      }
-    },
-    {
-      "date": "2026-12-21",
-      "format": "long",
-      "scenario": {
-        "id": "family-gifts-vs-secret-santa",
-        "icon": "bag",
-        "spend_label": "Big holiday gifts for the whole family",
-        "spend_monthly": 208.33,
-        "save_label": "Family Secret Santa, invests the rest",
-        "invest_monthly": 204.16,
-        "habit_scene": "shop",
-        "assumptions": [
-          "a big round of holiday gifts for the whole family at $2,500 a year = $208.33 a month",
-          "one Secret Santa gift at $50 a year = $4.17 a month, so $204.16 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a big round of holiday gifts for the whole family",
-        "units_per_month": 0.08333333333333333,
-        "planned_for": "2026-12-21",
-        "plan": "late_start",
-        "period_start": "1996-06"
-      }
-    },
-    {
-      "date": "2026-12-21",
-      "format": "short",
-      "scenario": {
-        "id": "fresh-flowers-vs-houseplants",
-        "icon": "bag",
-        "spend_label": "Fresh flowers for the table every week",
-        "spend_monthly": 108.33,
-        "save_label": "Houseplants, invests the flower money",
-        "invest_monthly": 93.33,
-        "habit_scene": "shop",
-        "assumptions": [
-          "a fresh flower bouquet at $25, once a week = $108.33 a month",
-          "a new houseplant at $15 a month, so $93.33 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a fresh flower bouquet",
-        "units_per_month": 4.333333333333333,
-        "planned_for": "2026-12-21",
-        "plan": "panic_sell",
-        "period_start": "1998-01"
-      }
-    },
-    {
-      "date": "2026-12-22",
-      "format": "short",
-      "scenario": {
-        "id": "spin-class-vs-park-runs",
-        "icon": "ticket",
-        "spend_label": "Boutique spin class twice a week",
-        "spend_monthly": 242.67,
-        "save_label": "Runs in the park, invests the class fees",
-        "invest_monthly": 242.67,
-        "habit_scene": "shop",
-        "assumptions": [
-          "a boutique spin class at $28, twice a week = $242.67 a month",
-          "the same $242.67 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a boutique spin class",
-        "units_per_month": 8.666666666666666,
-        "planned_for": "2026-12-22",
-        "plan": "late_start",
-        "period_start": "2003-03"
-      }
-    },
-    {
-      "date": "2026-12-23",
-      "format": "long",
-      "scenario": {
-        "id": "rideshare-commute-vs-bus-pass",
-        "icon": "car",
-        "spend_label": "Rideshare to work and back every day",
-        "spend_monthly": 756,
-        "save_label": "Monthly bus pass, invests the difference",
-        "invest_monthly": 666,
-        "habit_scene": "street",
-        "assumptions": [
-          "a rideshare trip across town at $18 every workday (21 a month) = $756 a month",
-          "a monthly transit pass at $90 a month, so $666 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a rideshare trip across town",
-        "units_per_month": 42,
-        "planned_for": "2026-12-23",
-        "plan": "pause_in_fall",
-        "period_start": "1997-01"
-      }
-    },
-    {
-      "date": "2026-12-23",
-      "format": "short",
-      "scenario": {
-        "id": "book-box-vs-library-card",
-        "icon": "bag",
-        "spend_label": "A monthly book box subscription",
-        "spend_monthly": 45,
-        "save_label": "Library card, invests the box money",
-        "invest_monthly": 45.0,
-        "habit_scene": "apartment",
-        "assumptions": [
-          "a monthly book box with two new hardcovers at $45 a month",
-          "the same $45 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a monthly book box with two new hardcovers",
-        "units_per_month": 1,
-        "planned_for": "2026-12-23",
-        "plan": "steady",
-        "period_start": "1995-01"
-      }
-    },
-    {
-      "date": "2026-12-24",
-      "format": "short",
-      "scenario": {
-        "id": "sparkling-water-cans-vs-home-fizz",
-        "icon": "bag",
-        "spend_label": "Two 12-packs of fizzy water a week",
-        "spend_monthly": 52.0,
-        "save_label": "Fizzes tap water, invests the rest",
-        "invest_monthly": 37.0,
-        "habit_scene": "shop",
-        "assumptions": [
-          "a 12-pack of sparkling water cans at $6, twice a week = $52 a month",
-          "a gas cylinder refill for his home carbonator at $15 a month, so $37 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a 12-pack of sparkling water cans",
-        "units_per_month": 8.666666666666666,
-        "planned_for": "2026-12-24",
-        "plan": "pause_in_fall",
-        "period_start": "2001-06"
-      }
-    },
-    {
-      "date": "2026-12-25",
-      "format": "long",
-      "scenario": {
-        "id": "birthday-bash-vs-backyard-bbq",
-        "icon": "party",
-        "spend_label": "A big catered birthday bash every year",
-        "spend_monthly": 250.0,
-        "save_label": "Backyard barbecue, invests the rest",
-        "invest_monthly": 225.0,
-        "habit_scene": "bar",
-        "assumptions": [
-          "a catered birthday party in a rented venue at $3,000 a year = $250 a month",
-          "a backyard birthday barbecue at $300 a year = $25 a month, so $225 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a catered birthday party in a rented venue",
-        "units_per_month": 0.08333333333333333,
-        "planned_for": "2026-12-25",
-        "plan": "steady",
-        "period_start": "1998-01"
-      }
-    },
-    {
-      "date": "2026-12-25",
-      "format": "short",
-      "scenario": {
-        "id": "party-wine-vs-homemade-cookies",
-        "icon": "party",
-        "spend_label": "Fancy wine for every party invite",
-        "spend_monthly": 105,
-        "save_label": "Bakes cookies instead, invests the rest",
-        "invest_monthly": 90,
-        "habit_scene": "shop",
-        "assumptions": [
-          "a fancy bottle of wine to bring as a host gift at $35, 3 times a month = $105 a month",
-          "a batch of homemade cookies at $5, 3 times a month = $15 a month, so $90 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a fancy bottle of wine to bring as a host gift",
-        "units_per_month": 3,
-        "planned_for": "2026-12-25",
-        "plan": "panic_sell",
-        "period_start": "2000-01"
-      }
-    },
-    {
-      "date": "2026-12-26",
-      "format": "short",
-      "scenario": {
-        "id": "sneaker-drops-vs-plain-sneakers",
-        "icon": "bag",
-        "spend_label": "New hyped sneakers every month",
-        "spend_monthly": 180,
-        "save_label": "Two plain pairs a year, invests the rest",
-        "invest_monthly": 166.67,
-        "habit_scene": "shop",
-        "assumptions": [
-          "a pair of limited-release sneakers at $180 a month",
-          "a pair of everyday sneakers at $80, twice a year = $13.33 a month, so $166.67 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a pair of limited-release sneakers",
-        "units_per_month": 1,
-        "planned_for": "2026-12-26",
-        "plan": "late_start",
-        "period_start": "2004-06"
-      }
-    },
-    {
-      "date": "2026-12-27",
-      "format": "short",
-      "scenario": {
-        "id": "storage-unit-vs-declutter",
-        "icon": "bag",
-        "spend_label": "Rents a storage unit for extra stuff",
-        "spend_monthly": 150,
-        "save_label": "Sells the extra stuff, invests the rent",
-        "invest_monthly": 150.0,
-        "habit_scene": "street",
-        "assumptions": [
-          "a month of rent for a 10x10 storage unit at $150 a month",
-          "the same $150 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a month of rent for a 10x10 storage unit",
-        "units_per_month": 1,
-        "planned_for": "2026-12-27",
-        "plan": "pause_in_fall",
-        "period_start": "2005-06"
-      }
-    },
-    {
-      "date": "2026-12-28",
-      "format": "long",
-      "scenario": {
-        "id": "spare-room-office-vs-one-bedroom",
-        "icon": "laptop",
-        "spend_label": "Rents a 2-bedroom for a home office",
-        "spend_monthly": 450,
-        "save_label": "Desk in a 1-bedroom, invests the gap",
-        "invest_monthly": 450,
-        "habit_scene": "apartment",
-        "assumptions": [
-          "the extra rent for a second bedroom used as a home office at $450 a month",
-          "the same $450 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "the extra rent for a second bedroom used as a home office",
-        "units_per_month": 1,
-        "planned_for": "2026-12-28",
-        "plan": "panic_sell",
-        "period_start": "2003-03"
-      }
-    },
-    {
-      "date": "2026-12-28",
-      "format": "short",
-      "scenario": {
-        "id": "car-wash-vs-driveway-wash",
-        "icon": "car",
-        "spend_label": "Full-service car wash every two weeks",
-        "spend_monthly": 54.17,
-        "save_label": "Washes it with a bucket, invests the rest",
-        "invest_monthly": 51.67,
-        "habit_scene": "street",
-        "assumptions": [
-          "a full-service car wash at $25, 26 times a year = $54.17 a month",
-          "a bottle of car wash soap at $10, 3 times a year = $2.50 a month, so $51.67 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a full-service car wash",
-        "units_per_month": 2.1666666666666665,
-        "planned_for": "2026-12-28",
-        "plan": "steady",
-        "period_start": "2002-10"
-      }
-    },
-    {
-      "date": "2026-12-29",
-      "format": "short",
-      "scenario": {
-        "id": "in-unit-washer-vs-laundry-room",
-        "icon": "calendar",
-        "spend_label": "Pays extra rent for an in-unit washer",
-        "spend_monthly": 125,
-        "save_label": "Building laundry room, invests the rest",
-        "invest_monthly": 104.0,
-        "habit_scene": "apartment",
-        "assumptions": [
-          "the extra rent for an apartment with its own washer and dryer at $125 a month",
-          "a load in the building's laundry room at $3.50, 6 times a month = $21 a month, so $104 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "the extra rent for an apartment with its own washer and dryer",
-        "units_per_month": 1,
-        "planned_for": "2026-12-29",
-        "plan": "panic_sell",
-        "period_start": "1999-01"
-      }
-    },
-    {
-      "date": "2026-12-30",
-      "format": "long",
-      "scenario": {
-        "id": "restaurant-date-night-vs-home-cooked",
-        "icon": "food",
-        "spend_label": "Restaurant date night every week",
-        "spend_monthly": 520.0,
-        "save_label": "Cooks date night at home, invests rest",
-        "invest_monthly": 368.33,
-        "habit_scene": "cafe",
-        "assumptions": [
-          "a restaurant dinner for two at $120, once a week = $520 a month",
-          "groceries for a home-cooked dinner for two at $35, once a week = $151.67 a month, so $368.33 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a restaurant dinner for two",
-        "units_per_month": 4.333333333333333,
-        "planned_for": "2026-12-30",
-        "plan": "late_start",
-        "period_start": "1995-01"
-      }
-    },
-    {
-      "date": "2026-12-30",
-      "format": "short",
-      "scenario": {
-        "id": "language-tutor-vs-free-app",
-        "icon": "laptop",
-        "spend_label": "A private language tutor every week",
-        "spend_monthly": 173.33,
-        "save_label": "Free app lessons, invests the fee",
-        "invest_monthly": 173.33,
-        "habit_scene": "apartment",
-        "assumptions": [
-          "a one-hour online lesson with a private language tutor at $40, once a week = $173.33 a month",
-          "the same $173.33 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a one-hour online lesson with a private language tutor",
-        "units_per_month": 4.333333333333333,
-        "planned_for": "2026-12-30",
-        "plan": "pause_in_fall",
-        "period_start": "2006-01"
-      }
-    },
-    {
-      "date": "2026-12-31",
-      "format": "short",
-      "scenario": {
-        "id": "dog-walker-vs-own-walks",
-        "icon": "calendar",
-        "spend_label": "Dog walker twice a week",
-        "spend_monthly": 216.67,
-        "save_label": "Walks the dog himself, invests the fee",
-        "invest_monthly": 216.67,
-        "habit_scene": "street",
-        "assumptions": [
-          "a 30-minute dog walk by a hired walker at $25, twice a week = $216.67 a month",
-          "the same $216.67 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a 30-minute dog walk by a hired walker",
-        "units_per_month": 8.666666666666666,
-        "planned_for": "2026-12-31",
-        "plan": "late_start",
-        "period_start": "1996-06"
-      }
-    }
-  ],
-  "buffer": [
-    {
-      "date": "buffer",
-      "format": "long",
-      "scenario": {
-        "id": "trendy-neighborhood-vs-quiet-area",
-        "icon": "coffee",
-        "spend_label": "Lives in the trendiest neighborhood",
-        "spend_monthly": 450,
-        "save_label": "Quieter area, invests the rent gap",
-        "invest_monthly": 450,
-        "habit_scene": "street",
-        "assumptions": [
-          "the extra rent for an apartment in the trendiest neighborhood at $450 a month",
-          "the same $450 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "the extra rent for an apartment in the trendiest neighborhood",
-        "units_per_month": 1,
-        "planned_for": "buffer",
-        "plan": "pause_in_fall",
-        "period_start": "2001-06"
-      }
-    },
-    {
-      "date": "buffer",
-      "format": "long",
-      "scenario": {
-        "id": "camper-van-vs-rental-van",
-        "icon": "car",
-        "spend_label": "Buys his own camper van for road trips",
-        "spend_monthly": 750,
-        "save_label": "Rents a van yearly, invests the rest",
-        "invest_monthly": 633.33,
-        "habit_scene": "street",
-        "assumptions": [
-          "monthly payment and upkeep on his own camper van at $750 a month",
-          "one-week camper van rental at $1,400 a year = $116.67 a month, so $633.33 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "monthly payment and upkeep on his own camper van",
-        "units_per_month": 1,
-        "planned_for": "buffer",
-        "plan": "steady",
-        "period_start": "2000-01"
-      }
-    },
-    {
-      "date": "buffer",
-      "format": "long",
-      "scenario": {
-        "id": "bachelor-trips-vs-local-nights",
-        "icon": "plane",
-        "spend_label": "Every out-of-town bachelor party trip",
-        "spend_monthly": 300.0,
-        "save_label": "Joins the local nights, invests the rest",
-        "invest_monthly": 262.5,
-        "habit_scene": "beach",
-        "assumptions": [
-          "a weekend bachelor party trip with flights, hotel and his share of the fun at $1,200, 3 times a year = $300 a month",
-          "a local bachelor night out in town at $150, 3 times a year = $37.50 a month, so $262.50 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a weekend bachelor party trip with flights, hotel and his share of the fun",
-        "units_per_month": 0.25,
-        "planned_for": "buffer",
-        "plan": "panic_sell",
-        "period_start": "2004-06"
-      }
-    },
-    {
-      "date": "buffer",
-      "format": "short",
-      "scenario": {
-        "id": "rush-delivery-vs-standard-shipping",
-        "icon": "bag",
-        "spend_label": "Pays for rush delivery on every order",
-        "spend_monthly": 54,
-        "save_label": "Free standard shipping, invests the fees",
-        "invest_monthly": 54,
-        "habit_scene": "apartment",
-        "assumptions": [
-          "a rush-delivery fee at $9, 6 times a month = $54 a month",
-          "the same $54 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a rush-delivery fee",
-        "units_per_month": 6,
-        "planned_for": "buffer",
-        "plan": "pause_in_fall",
-        "period_start": "1997-01"
-      }
-    },
-    {
-      "date": "buffer",
-      "format": "short",
-      "scenario": {
-        "id": "rooftop-pool-building-vs-plain-building",
-        "icon": "party",
-        "spend_label": "Pays extra for a building with a pool",
-        "spend_monthly": 150,
-        "save_label": "Plain building, invests the extra",
-        "invest_monthly": 150,
-        "habit_scene": "apartment",
-        "assumptions": [
-          "the extra rent and amenity fee for a building with a rooftop pool at $150 a month",
-          "the same $150 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "the extra rent and amenity fee for a building with a rooftop pool",
-        "units_per_month": 1,
-        "planned_for": "buffer",
-        "plan": "steady",
-        "period_start": "1998-01"
-      }
-    },
-    {
-      "date": "buffer",
-      "format": "short",
-      "scenario": {
-        "id": "juice-bar-smoothie-vs-home-blender",
-        "icon": "mug",
-        "spend_label": "Juice-bar smoothie three times a week",
-        "spend_monthly": 117.0,
-        "save_label": "Blends his own, invests the difference",
-        "invest_monthly": 84.5,
-        "habit_scene": "cafe",
-        "assumptions": [
-          "a juice-bar smoothie at $9, 3 times a week = $117 a month",
-          "a homemade smoothie at $2.50, 3 times a week = $32.50 a month, so $84.50 a month goes into the fund"
-        ],
-        "invented": true,
-        "unit": "a juice-bar smoothie",
-        "units_per_month": 13.0,
-        "planned_for": "buffer",
-        "plan": "panic_sell",
-        "period_start": "2003-03"
-      }
-    }
-  ]
+ "_comment": "Prepare topics ahead, so the channel never runs out: one per planned upload slot plus a buffer.",
+ "slots": [
+  {
+   "date": "2026-12-07",
+   "format": "long",
+   "scenario": {
+    "id": "own-studio-vs-roommate",
+    "icon": "calendar",
+    "spend_label": "A downtown studio all to himself",
+    "spend_monthly": 600,
+    "save_label": "Shares a flat, invests the rent gap",
+    "invest_monthly": 600,
+    "habit_scene": "apartment",
+    "assumptions": [
+     "the extra rent for a studio of his own over a shared flat at $600 a month",
+     "the same $600 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "the extra rent for a studio of his own over a shared flat",
+    "units_per_month": 1,
+    "planned_for": "2026-12-07",
+    "plan": "steady",
+    "period_start": "2000-01"
+   }
+  },
+  {
+   "date": "2026-12-07",
+   "format": "short",
+   "scenario": {
+    "id": "name-brand-groceries",
+    "icon": "bag",
+    "spend_label": "Name-brand groceries every week",
+    "spend_monthly": 108.33,
+    "save_label": "Store brands, invests the difference",
+    "invest_monthly": 108.33,
+    "habit_scene": "shop",
+    "assumptions": [
+     "the extra cost of name brands over store brands in a weekly grocery run at $25, once a week = $108.33 a month",
+     "the same $108.33 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "the extra cost of name brands over store brands in a weekly grocery run",
+    "units_per_month": 4.333333333333333,
+    "planned_for": "2026-12-07",
+    "plan": "late_start",
+    "period_start": "1996-06"
+   }
+  },
+  {
+   "date": "2026-12-08",
+   "format": "short",
+   "scenario": {
+    "id": "weekend-getaways",
+    "icon": "bag",
+    "spend_label": "A hotel getaway every month",
+    "spend_monthly": 250,
+    "save_label": "Camping weekends, invests the rest",
+    "invest_monthly": 210,
+    "habit_scene": "beach",
+    "assumptions": [
+     "a weekend hotel getaway at $250 a month",
+     "a camping weekend at $40 a month, so $210 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a weekend hotel getaway",
+    "units_per_month": 1,
+    "planned_for": "2026-12-08",
+    "plan": "pause_in_fall",
+    "period_start": "1997-01"
+   }
+  },
+  {
+   "date": "2026-12-09",
+   "format": "long",
+   "scenario": {
+    "id": "meal-kit-box",
+    "icon": "food",
+    "spend_label": "A meal-kit box delivered every week",
+    "spend_monthly": 173.33,
+    "save_label": "Buys the groceries, invests the gap",
+    "invest_monthly": 173.33,
+    "habit_scene": "kitchen",
+    "assumptions": [
+     "the extra cost of a $75 weekly meal-kit box over $35 of groceries for the same meals at $40, once a week = $173.33 a month",
+     "the same $173.33 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "the extra cost of a $75 weekly meal-kit box over $35 of groceries for the same meals",
+    "units_per_month": 4.333333333333333,
+    "planned_for": "2026-12-09",
+    "plan": "panic_sell",
+    "period_start": "2004-06"
+   }
+  },
+  {
+   "date": "2026-12-09",
+   "format": "short",
+   "scenario": {
+    "id": "barber-vs-home-clippers",
+    "icon": "calendar",
+    "spend_label": "Barber haircut every two weeks",
+    "spend_monthly": 80,
+    "save_label": "Cuts his own hair, invests the rest",
+    "invest_monthly": 75.83,
+    "habit_scene": "shop",
+    "assumptions": [
+     "a barbershop haircut with tip at $40, twice a month = $80 a month",
+     "a set of hair clippers and blades at $50 a year = $4.17 a month, so $75.83 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a barbershop haircut with tip",
+    "units_per_month": 2,
+    "planned_for": "2026-12-09",
+    "plan": "steady",
+    "period_start": "1998-01"
+   }
+  },
+  {
+   "date": "2026-12-10",
+   "format": "short",
+   "scenario": {
+    "id": "seasonal-decor-vs-secondhand",
+    "icon": "bag",
+    "spend_label": "New home decor every season",
+    "spend_monthly": 100.0,
+    "save_label": "Secondhand finds, invests the rest",
+    "invest_monthly": 83.33,
+    "habit_scene": "shop",
+    "assumptions": [
+     "a seasonal home decor refresh at $300, 4 times a year = $100 a month",
+     "a secondhand decor find at $50, 4 times a year = $16.67 a month, so $83.33 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a seasonal home decor refresh",
+    "units_per_month": 0.3333333333333333,
+    "planned_for": "2026-12-10",
+    "plan": "panic_sell",
+    "period_start": "2003-03"
+   }
+  },
+  {
+   "date": "2026-12-11",
+   "format": "long",
+   "scenario": {
+    "id": "house-cleaner-vs-diy",
+    "icon": "calendar",
+    "spend_label": "A house cleaner every two weeks",
+    "spend_monthly": 300,
+    "save_label": "Cleans himself, invests the difference",
+    "invest_monthly": 285,
+    "habit_scene": "apartment",
+    "assumptions": [
+     "a professional home cleaning visit at $150, twice a month = $300 a month",
+     "a month of cleaning supplies at $15 a month, so $285 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a professional home cleaning visit",
+    "units_per_month": 2,
+    "planned_for": "2026-12-11",
+    "plan": "late_start",
+    "period_start": "2005-06"
+   }
+  },
+  {
+   "date": "2026-12-11",
+   "format": "short",
+   "scenario": {
+    "id": "grocery-delivery-vs-shopping",
+    "icon": "bag",
+    "spend_label": "Groceries delivered every week",
+    "spend_monthly": 78.0,
+    "save_label": "Shops in person, invests the fees",
+    "invest_monthly": 78.0,
+    "habit_scene": "apartment",
+    "assumptions": [
+     "the delivery fee, service fee and tip on a grocery order at $18, once a week = $78 a month",
+     "the same $78 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "the delivery fee, service fee and tip on a grocery order",
+    "units_per_month": 4.333333333333333,
+    "planned_for": "2026-12-11",
+    "plan": "pause_in_fall",
+    "period_start": "1995-01"
+   }
+  },
+  {
+   "date": "2026-12-12",
+   "format": "short",
+   "scenario": {
+    "id": "parking-spot-vs-street-parking",
+    "icon": "car",
+    "spend_label": "Rents a parking spot by his building",
+    "spend_monthly": 150,
+    "save_label": "Parks on the street, invests the rent",
+    "invest_monthly": 150,
+    "habit_scene": "street",
+    "assumptions": [
+     "a month of rent for a reserved parking spot at $150 a month",
+     "the same $150 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a month of rent for a reserved parking spot",
+    "units_per_month": 1,
+    "planned_for": "2026-12-12",
+    "plan": "steady",
+    "period_start": "2001-06"
+   }
+  },
+  {
+   "date": "2026-12-13",
+   "format": "short",
+   "scenario": {
+    "id": "cafe-breakfast-vs-home",
+    "icon": "food",
+    "spend_label": "Caf\u00e9 breakfast every workday",
+    "spend_monthly": 126,
+    "save_label": "Breakfast at home, invests the gap",
+    "invest_monthly": 126,
+    "habit_scene": "cafe",
+    "assumptions": [
+     "the extra cost of a caf\u00e9 breakfast over one made at home at $6 every workday (21 a month) = $126 a month",
+     "the same $126 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "the extra cost of a caf\u00e9 breakfast over one made at home",
+    "units_per_month": 21,
+    "planned_for": "2026-12-13",
+    "plan": "panic_sell",
+    "period_start": "2000-01"
+   }
+  },
+  {
+   "date": "2026-12-14",
+   "format": "long",
+   "scenario": {
+    "id": "coworking-desk-vs-library",
+    "icon": "laptop",
+    "spend_label": "Coworking desk for his side project",
+    "spend_monthly": 300,
+    "save_label": "Works at the library, invests the rent",
+    "invest_monthly": 300,
+    "habit_scene": "office",
+    "assumptions": [
+     "a monthly dedicated coworking desk membership at $300 a month",
+     "the same $300 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a monthly dedicated coworking desk membership",
+    "units_per_month": 1,
+    "planned_for": "2026-12-14",
+    "plan": "pause_in_fall",
+    "period_start": "2002-10"
+   }
+  },
+  {
+   "date": "2026-12-14",
+   "format": "short",
+   "scenario": {
+    "id": "dog-groomer-vs-home-bath",
+    "icon": "calendar",
+    "spend_label": "Dog groomer every month",
+    "spend_monthly": 80,
+    "save_label": "Washes the dog himself, invests the rest",
+    "invest_monthly": 76.0,
+    "habit_scene": "shop",
+    "assumptions": [
+     "a full dog grooming appointment at $80 a month",
+     "a bottle of dog shampoo at $12, 4 times a year = $4 a month, so $76 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a full dog grooming appointment",
+    "units_per_month": 1,
+    "planned_for": "2026-12-14",
+    "plan": "late_start",
+    "period_start": "2004-06"
+   }
+  },
+  {
+   "date": "2026-12-15",
+   "format": "short",
+   "scenario": {
+    "id": "dry-cleaned-shirts-vs-ironing",
+    "icon": "bag",
+    "spend_label": "Work shirts dry-cleaned every week",
+    "spend_monthly": 86.67,
+    "save_label": "Irons his own shirts, invests the rest",
+    "invest_monthly": 86.67,
+    "habit_scene": "shop",
+    "assumptions": [
+     "a shirt washed and pressed at the dry cleaner at $4, 5 times a week = $86.67 a month",
+     "the same $86.67 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a shirt washed and pressed at the dry cleaner",
+    "units_per_month": 21.666666666666664,
+    "planned_for": "2026-12-15",
+    "plan": "pause_in_fall",
+    "period_start": "2005-06"
+   }
+  },
+  {
+   "date": "2026-12-16",
+   "format": "long",
+   "scenario": {
+    "id": "coding-bootcamp-vs-skip",
+    "icon": "laptop",
+    "spend_label": "A year of coding bootcamp",
+    "spend_monthly": 1000,
+    "spend_months": 12,
+    "save_label": "Skips it, invests the fees",
+    "invest_monthly": 1000,
+    "habit_scene": "office",
+    "payback_monthly": 250,
+    "payback_from_month": 12,
+    "payback_label": "the raise from his new job",
+    "assumptions": [
+     "a coding bootcamp at $1,000 a month for 12 months",
+     "the same $1,000 a month goes into the fund for those 12 months",
+     "after it, the course brings a raise of $250 a month, which goes into the same fund"
+    ],
+    "unit": "month of bootcamp",
+    "units_per_month": 1,
+    "invented": false,
+    "planned_for": "2026-12-16",
+    "plan": "steady",
+    "period_start": "1999-01"
+   }
+  },
+  {
+   "date": "2026-12-16",
+   "format": "short",
+   "scenario": {
+    "id": "premium-gym-vs-budget-gym",
+    "icon": "bag",
+    "spend_label": "A premium gym with spa and classes",
+    "spend_monthly": 105,
+    "save_label": "Budget gym, invests the difference",
+    "invest_monthly": 105,
+    "habit_scene": "shop",
+    "assumptions": [
+     "the extra cost of a premium gym over a budget gym at $105 a month",
+     "the same $105 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "the extra cost of a premium gym over a budget gym",
+    "units_per_month": 1,
+    "planned_for": "2026-12-16",
+    "plan": "panic_sell",
+    "period_start": "2002-10"
+   }
+  },
+  {
+   "date": "2026-12-17",
+   "format": "short",
+   "scenario": {
+    "id": "vinyl-records-vs-streaming",
+    "icon": "bag",
+    "spend_label": "A new vinyl record every week",
+    "spend_monthly": 130.0,
+    "save_label": "Streams his music, invests the rest",
+    "invest_monthly": 118.0,
+    "habit_scene": "shop",
+    "assumptions": [
+     "a new vinyl record at $30, once a week = $130 a month",
+     "a music streaming subscription at $12 a month, so $118 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a new vinyl record",
+    "units_per_month": 4.333333333333333,
+    "planned_for": "2026-12-17",
+    "plan": "steady",
+    "period_start": "1999-01"
+   }
+  },
+  {
+   "date": "2026-12-18",
+   "format": "long",
+   "scenario": {
+    "id": "plane-rental-vs-flight-sim",
+    "icon": "plane",
+    "spend_label": "Rents a small plane twice a month",
+    "spend_monthly": 400,
+    "save_label": "Home flight sim, invests the rest",
+    "invest_monthly": 370,
+    "habit_scene": "park",
+    "assumptions": [
+     "an hour of rented flying time in a small plane at $200, twice a month = $400 a month",
+     "a month of flight sim software and controller gear, spread out at $30 a month, so $370 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "an hour of rented flying time in a small plane",
+    "units_per_month": 2,
+    "planned_for": "2026-12-18",
+    "plan": "panic_sell",
+    "period_start": "2006-01"
+   }
+  },
+  {
+   "date": "2026-12-18",
+   "format": "short",
+   "scenario": {
+    "id": "bubble-tea-vs-home-iced-tea",
+    "icon": "mug",
+    "spend_label": "Bubble tea three times a week",
+    "spend_monthly": 91.0,
+    "save_label": "Iced tea at home, invests the rest",
+    "invest_monthly": 73.67,
+    "habit_scene": "cafe",
+    "assumptions": [
+     "a large bubble tea at $7, 3 times a week = $91 a month",
+     "a box of tea bags at $4, once a week = $17.33 a month, so $73.67 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a large bubble tea",
+    "units_per_month": 13.0,
+    "planned_for": "2026-12-18",
+    "plan": "late_start",
+    "period_start": "2006-01"
+   }
+  },
+  {
+   "date": "2026-12-19",
+   "format": "short",
+   "scenario": {
+    "id": "extra-legroom-vs-standard-seat",
+    "icon": "plane",
+    "spend_label": "Extra-legroom seat on every flight",
+    "spend_monthly": 75.0,
+    "save_label": "Standard seat, invests the upgrade fee",
+    "invest_monthly": 75.0,
+    "habit_scene": "apartment",
+    "assumptions": [
+     "an extra-legroom seat upgrade at $75, 12 times a year = $75 a month",
+     "the same $75 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "an extra-legroom seat upgrade",
+    "units_per_month": 1.0,
+    "planned_for": "2026-12-19",
+    "plan": "pause_in_fall",
+    "period_start": "1996-06"
+   }
+  },
+  {
+   "date": "2026-12-20",
+   "format": "short",
+   "scenario": {
+    "id": "craft-cocktail-bar-vs-home-mixing",
+    "icon": "party",
+    "spend_label": "Two bar cocktails every Friday night",
+    "spend_monthly": 138.67,
+    "save_label": "Mixes cocktails at home, invests rest",
+    "invest_monthly": 112.67,
+    "habit_scene": "bar",
+    "assumptions": [
+     "a craft cocktail at a bar, with tip at $16, twice a week = $138.67 a month",
+     "a homemade cocktail at $3, twice a week = $26 a month, so $112.67 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a craft cocktail at a bar, with tip",
+    "units_per_month": 8.666666666666666,
+    "planned_for": "2026-12-20",
+    "plan": "steady",
+    "period_start": "1997-01"
+   }
+  },
+  {
+   "date": "2026-12-21",
+   "format": "long",
+   "scenario": {
+    "id": "family-gifts-vs-secret-santa",
+    "icon": "bag",
+    "spend_label": "Big holiday gifts for the whole family",
+    "spend_monthly": 208.33,
+    "save_label": "Family Secret Santa, invests the rest",
+    "invest_monthly": 204.16,
+    "habit_scene": "shop",
+    "assumptions": [
+     "a big round of holiday gifts for the whole family at $2,500 a year = $208.33 a month",
+     "one Secret Santa gift at $50 a year = $4.17 a month, so $204.16 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a big round of holiday gifts for the whole family",
+    "units_per_month": 0.08333333333333333,
+    "planned_for": "2026-12-21",
+    "plan": "late_start",
+    "period_start": "1996-06"
+   }
+  },
+  {
+   "date": "2026-12-21",
+   "format": "short",
+   "scenario": {
+    "id": "fresh-flowers-vs-houseplants",
+    "icon": "bag",
+    "spend_label": "Fresh flowers for the table every week",
+    "spend_monthly": 108.33,
+    "save_label": "Houseplants, invests the flower money",
+    "invest_monthly": 93.33,
+    "habit_scene": "shop",
+    "assumptions": [
+     "a fresh flower bouquet at $25, once a week = $108.33 a month",
+     "a new houseplant at $15 a month, so $93.33 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a fresh flower bouquet",
+    "units_per_month": 4.333333333333333,
+    "planned_for": "2026-12-21",
+    "plan": "panic_sell",
+    "period_start": "1998-01"
+   }
+  },
+  {
+   "date": "2026-12-22",
+   "format": "short",
+   "scenario": {
+    "id": "spin-class-vs-park-runs",
+    "icon": "ticket",
+    "spend_label": "Boutique spin class twice a week",
+    "spend_monthly": 242.67,
+    "save_label": "Runs in the park, invests the class fees",
+    "invest_monthly": 242.67,
+    "habit_scene": "shop",
+    "assumptions": [
+     "a boutique spin class at $28, twice a week = $242.67 a month",
+     "the same $242.67 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a boutique spin class",
+    "units_per_month": 8.666666666666666,
+    "planned_for": "2026-12-22",
+    "plan": "late_start",
+    "period_start": "2003-03"
+   }
+  },
+  {
+   "date": "2026-12-23",
+   "format": "long",
+   "scenario": {
+    "id": "rideshare-commute-vs-bus-pass",
+    "icon": "car",
+    "spend_label": "Rideshare to work and back every day",
+    "spend_monthly": 756,
+    "save_label": "Monthly bus pass, invests the difference",
+    "invest_monthly": 666,
+    "habit_scene": "street",
+    "assumptions": [
+     "a rideshare trip across town at $18 every workday (21 a month) = $756 a month",
+     "a monthly transit pass at $90 a month, so $666 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a rideshare trip across town",
+    "units_per_month": 42,
+    "planned_for": "2026-12-23",
+    "plan": "pause_in_fall",
+    "period_start": "1997-01"
+   }
+  },
+  {
+   "date": "2026-12-23",
+   "format": "short",
+   "scenario": {
+    "id": "book-box-vs-library-card",
+    "icon": "bag",
+    "spend_label": "A monthly book box subscription",
+    "spend_monthly": 45,
+    "save_label": "Library card, invests the box money",
+    "invest_monthly": 45.0,
+    "habit_scene": "apartment",
+    "assumptions": [
+     "a monthly book box with two new hardcovers at $45 a month",
+     "the same $45 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a monthly book box with two new hardcovers",
+    "units_per_month": 1,
+    "planned_for": "2026-12-23",
+    "plan": "steady",
+    "period_start": "1995-01"
+   }
+  },
+  {
+   "date": "2026-12-24",
+   "format": "short",
+   "scenario": {
+    "id": "sparkling-water-cans-vs-home-fizz",
+    "icon": "bag",
+    "spend_label": "Two 12-packs of fizzy water a week",
+    "spend_monthly": 52.0,
+    "save_label": "Fizzes tap water, invests the rest",
+    "invest_monthly": 37.0,
+    "habit_scene": "shop",
+    "assumptions": [
+     "a 12-pack of sparkling water cans at $6, twice a week = $52 a month",
+     "a gas cylinder refill for his home carbonator at $15 a month, so $37 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a 12-pack of sparkling water cans",
+    "units_per_month": 8.666666666666666,
+    "planned_for": "2026-12-24",
+    "plan": "pause_in_fall",
+    "period_start": "2001-06"
+   }
+  },
+  {
+   "date": "2026-12-25",
+   "format": "long",
+   "scenario": {
+    "id": "birthday-bash-vs-backyard-bbq",
+    "icon": "party",
+    "spend_label": "A big catered birthday bash every year",
+    "spend_monthly": 250.0,
+    "save_label": "Backyard barbecue, invests the rest",
+    "invest_monthly": 225.0,
+    "habit_scene": "bar",
+    "assumptions": [
+     "a catered birthday party in a rented venue at $3,000 a year = $250 a month",
+     "a backyard birthday barbecue at $300 a year = $25 a month, so $225 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a catered birthday party in a rented venue",
+    "units_per_month": 0.08333333333333333,
+    "planned_for": "2026-12-25",
+    "plan": "steady",
+    "period_start": "1998-01"
+   }
+  },
+  {
+   "date": "2026-12-25",
+   "format": "short",
+   "scenario": {
+    "id": "party-wine-vs-homemade-cookies",
+    "icon": "party",
+    "spend_label": "Fancy wine for every party invite",
+    "spend_monthly": 105,
+    "save_label": "Bakes cookies instead, invests the rest",
+    "invest_monthly": 90,
+    "habit_scene": "shop",
+    "assumptions": [
+     "a fancy bottle of wine to bring as a host gift at $35, 3 times a month = $105 a month",
+     "a batch of homemade cookies at $5, 3 times a month = $15 a month, so $90 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a fancy bottle of wine to bring as a host gift",
+    "units_per_month": 3,
+    "planned_for": "2026-12-25",
+    "plan": "panic_sell",
+    "period_start": "2000-01"
+   }
+  },
+  {
+   "date": "2026-12-26",
+   "format": "short",
+   "scenario": {
+    "id": "sneaker-drops-vs-plain-sneakers",
+    "icon": "bag",
+    "spend_label": "New hyped sneakers every month",
+    "spend_monthly": 180,
+    "save_label": "Two plain pairs a year, invests the rest",
+    "invest_monthly": 166.67,
+    "habit_scene": "shop",
+    "assumptions": [
+     "a pair of limited-release sneakers at $180 a month",
+     "a pair of everyday sneakers at $80, twice a year = $13.33 a month, so $166.67 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a pair of limited-release sneakers",
+    "units_per_month": 1,
+    "planned_for": "2026-12-26",
+    "plan": "late_start",
+    "period_start": "2004-06"
+   }
+  },
+  {
+   "date": "2026-12-27",
+   "format": "short",
+   "scenario": {
+    "id": "storage-unit-vs-declutter",
+    "icon": "bag",
+    "spend_label": "Rents a storage unit for extra stuff",
+    "spend_monthly": 150,
+    "save_label": "Sells the extra stuff, invests the rent",
+    "invest_monthly": 150.0,
+    "habit_scene": "street",
+    "assumptions": [
+     "a month of rent for a 10x10 storage unit at $150 a month",
+     "the same $150 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a month of rent for a 10x10 storage unit",
+    "units_per_month": 1,
+    "planned_for": "2026-12-27",
+    "plan": "pause_in_fall",
+    "period_start": "2005-06"
+   }
+  },
+  {
+   "date": "2026-12-28",
+   "format": "long",
+   "scenario": {
+    "id": "evening-licence-vs-overtime",
+    "icon": "calendar",
+    "spend_label": "Evening classes for a pro licence",
+    "spend_monthly": 400,
+    "spend_months": 24,
+    "save_label": "Skips it, invests the fees",
+    "invest_monthly": 400,
+    "habit_scene": "office",
+    "payback_monthly": 200,
+    "payback_from_month": 24,
+    "payback_label": "the raise the licence brings",
+    "assumptions": [
+     "evening classes for a professional licence at $400 a month for 24 months",
+     "the same $400 a month goes into the fund for those 24 months",
+     "after it, the licence brings a raise of $200 a month, which goes into the same fund"
+    ],
+    "unit": "month of classes",
+    "units_per_month": 1,
+    "invented": false,
+    "planned_for": "2026-12-28",
+    "plan": "panic_sell",
+    "period_start": "2003-03"
+   }
+  },
+  {
+   "date": "2026-12-28",
+   "format": "short",
+   "scenario": {
+    "id": "car-wash-vs-driveway-wash",
+    "icon": "car",
+    "spend_label": "Full-service car wash every two weeks",
+    "spend_monthly": 54.17,
+    "save_label": "Washes it with a bucket, invests the rest",
+    "invest_monthly": 51.67,
+    "habit_scene": "street",
+    "assumptions": [
+     "a full-service car wash at $25, 26 times a year = $54.17 a month",
+     "a bottle of car wash soap at $10, 3 times a year = $2.50 a month, so $51.67 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a full-service car wash",
+    "units_per_month": 2.1666666666666665,
+    "planned_for": "2026-12-28",
+    "plan": "steady",
+    "period_start": "2002-10"
+   }
+  },
+  {
+   "date": "2026-12-29",
+   "format": "short",
+   "scenario": {
+    "id": "in-unit-washer-vs-laundry-room",
+    "icon": "calendar",
+    "spend_label": "Pays extra rent for an in-unit washer",
+    "spend_monthly": 125,
+    "save_label": "Building laundry room, invests the rest",
+    "invest_monthly": 104.0,
+    "habit_scene": "apartment",
+    "assumptions": [
+     "the extra rent for an apartment with its own washer and dryer at $125 a month",
+     "a load in the building's laundry room at $3.50, 6 times a month = $21 a month, so $104 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "the extra rent for an apartment with its own washer and dryer",
+    "units_per_month": 1,
+    "planned_for": "2026-12-29",
+    "plan": "panic_sell",
+    "period_start": "1999-01"
+   }
+  },
+  {
+   "date": "2026-12-30",
+   "format": "long",
+   "scenario": {
+    "id": "restaurant-date-night-vs-home-cooked",
+    "icon": "food",
+    "spend_label": "Restaurant date night every week",
+    "spend_monthly": 520.0,
+    "save_label": "Cooks date night at home, invests rest",
+    "invest_monthly": 368.33,
+    "habit_scene": "cafe",
+    "assumptions": [
+     "a restaurant dinner for two at $120, once a week = $520 a month",
+     "groceries for a home-cooked dinner for two at $35, once a week = $151.67 a month, so $368.33 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a restaurant dinner for two",
+    "units_per_month": 4.333333333333333,
+    "planned_for": "2026-12-30",
+    "plan": "late_start",
+    "period_start": "1995-01"
+   }
+  },
+  {
+   "date": "2026-12-30",
+   "format": "short",
+   "scenario": {
+    "id": "language-tutor-vs-free-app",
+    "icon": "laptop",
+    "spend_label": "A private language tutor every week",
+    "spend_monthly": 173.33,
+    "save_label": "Free app lessons, invests the fee",
+    "invest_monthly": 173.33,
+    "habit_scene": "apartment",
+    "assumptions": [
+     "a one-hour online lesson with a private language tutor at $40, once a week = $173.33 a month",
+     "the same $173.33 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a one-hour online lesson with a private language tutor",
+    "units_per_month": 4.333333333333333,
+    "planned_for": "2026-12-30",
+    "plan": "pause_in_fall",
+    "period_start": "2006-01"
+   }
+  },
+  {
+   "date": "2026-12-31",
+   "format": "short",
+   "scenario": {
+    "id": "dog-walker-vs-own-walks",
+    "icon": "calendar",
+    "spend_label": "Dog walker twice a week",
+    "spend_monthly": 216.67,
+    "save_label": "Walks the dog himself, invests the fee",
+    "invest_monthly": 216.67,
+    "habit_scene": "street",
+    "assumptions": [
+     "a 30-minute dog walk by a hired walker at $25, twice a week = $216.67 a month",
+     "the same $216.67 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a 30-minute dog walk by a hired walker",
+    "units_per_month": 8.666666666666666,
+    "planned_for": "2026-12-31",
+    "plan": "late_start",
+    "period_start": "1996-06"
+   }
+  }
+ ],
+ "buffer": [
+  {
+   "date": "buffer",
+   "format": "long",
+   "scenario": {
+    "id": "trendy-neighborhood-vs-quiet-area",
+    "icon": "coffee",
+    "spend_label": "Lives in the trendiest neighborhood",
+    "spend_monthly": 450,
+    "save_label": "Quieter area, invests the rent gap",
+    "invest_monthly": 450,
+    "habit_scene": "street",
+    "assumptions": [
+     "the extra rent for an apartment in the trendiest neighborhood at $450 a month",
+     "the same $450 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "the extra rent for an apartment in the trendiest neighborhood",
+    "units_per_month": 1,
+    "planned_for": "buffer",
+    "plan": "pause_in_fall",
+    "period_start": "2001-06"
+   }
+  },
+  {
+   "date": "buffer",
+   "format": "long",
+   "scenario": {
+    "id": "camper-van-vs-rental-van",
+    "icon": "car",
+    "spend_label": "Buys his own camper van for road trips",
+    "spend_monthly": 750,
+    "save_label": "Rents a van yearly, invests the rest",
+    "invest_monthly": 633.33,
+    "habit_scene": "street",
+    "assumptions": [
+     "monthly payment and upkeep on his own camper van at $750 a month",
+     "one-week camper van rental at $1,400 a year = $116.67 a month, so $633.33 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "monthly payment and upkeep on his own camper van",
+    "units_per_month": 1,
+    "planned_for": "buffer",
+    "plan": "steady",
+    "period_start": "2000-01"
+   }
+  },
+  {
+   "date": "buffer",
+   "format": "long",
+   "scenario": {
+    "id": "bachelor-trips-vs-local-nights",
+    "icon": "plane",
+    "spend_label": "Every out-of-town bachelor party trip",
+    "spend_monthly": 300.0,
+    "save_label": "Joins the local nights, invests the rest",
+    "invest_monthly": 262.5,
+    "habit_scene": "beach",
+    "assumptions": [
+     "a weekend bachelor party trip with flights, hotel and his share of the fun at $1,200, 3 times a year = $300 a month",
+     "a local bachelor night out in town at $150, 3 times a year = $37.50 a month, so $262.50 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a weekend bachelor party trip with flights, hotel and his share of the fun",
+    "units_per_month": 0.25,
+    "planned_for": "buffer",
+    "plan": "panic_sell",
+    "period_start": "2004-06"
+   }
+  },
+  {
+   "date": "buffer",
+   "format": "short",
+   "scenario": {
+    "id": "rush-delivery-vs-standard-shipping",
+    "icon": "bag",
+    "spend_label": "Pays for rush delivery on every order",
+    "spend_monthly": 54,
+    "save_label": "Free standard shipping, invests the fees",
+    "invest_monthly": 54,
+    "habit_scene": "apartment",
+    "assumptions": [
+     "a rush-delivery fee at $9, 6 times a month = $54 a month",
+     "the same $54 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a rush-delivery fee",
+    "units_per_month": 6,
+    "planned_for": "buffer",
+    "plan": "pause_in_fall",
+    "period_start": "1997-01"
+   }
+  },
+  {
+   "date": "buffer",
+   "format": "short",
+   "scenario": {
+    "id": "rooftop-pool-building-vs-plain-building",
+    "icon": "party",
+    "spend_label": "Pays extra for a building with a pool",
+    "spend_monthly": 150,
+    "save_label": "Plain building, invests the extra",
+    "invest_monthly": 150,
+    "habit_scene": "apartment",
+    "assumptions": [
+     "the extra rent and amenity fee for a building with a rooftop pool at $150 a month",
+     "the same $150 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "the extra rent and amenity fee for a building with a rooftop pool",
+    "units_per_month": 1,
+    "planned_for": "buffer",
+    "plan": "steady",
+    "period_start": "1998-01"
+   }
+  },
+  {
+   "date": "buffer",
+   "format": "short",
+   "scenario": {
+    "id": "juice-bar-smoothie-vs-home-blender",
+    "icon": "mug",
+    "spend_label": "Juice-bar smoothie three times a week",
+    "spend_monthly": 117.0,
+    "save_label": "Blends his own, invests the difference",
+    "invest_monthly": 84.5,
+    "habit_scene": "cafe",
+    "assumptions": [
+     "a juice-bar smoothie at $9, 3 times a week = $117 a month",
+     "a homemade smoothie at $2.50, 3 times a week = $32.50 a month, so $84.50 a month goes into the fund"
+    ],
+    "invented": true,
+    "unit": "a juice-bar smoothie",
+    "units_per_month": 13.0,
+    "planned_for": "buffer",
+    "plan": "panic_sell",
+    "period_start": "2003-03"
+   }
+  }
+ ]
 }

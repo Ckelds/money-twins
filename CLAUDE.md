@@ -51,7 +51,7 @@ fund. Twenty years later we see where each of them stands. American names and US
   storylines, or AI personas giving financial advice). Each topic has its own stretch of market history
   (`period_start`: 20 years from that month, where fund prices exist) and its own saver's plan (`plan`: steady,
   panic_sell, late_start, pause_in_fall; `PLANS` in `studio/twopaths.py`), so the outcome differs: sometimes the careful
-  twin wins big, sometimes a panic or a late start costs him most of it, sometimes he ends with less than he put in.
+  twin wins big, sometimes a panic or a late start costs him most of it, sometimes he ends with less than he put in. Some topics are bets that pay back (`spend_months`, `payback_monthly`, `payback_from_month`, `payback_label` on a scenario: a course or degree paid for a limited time, then an assumed raise the spender puts in the same fund), so the spender can end ahead or level.
   `scripts/plan_topics.py` assigns them in rotation (never the same plan twice in a row, the day's Short differs from
   its long video). Every video has an `angle` (its own question or surprise) that the narration asks and answers and
   the critic checks. The twins are story characters: they never advise the viewer or present as experts (`ADVICE`

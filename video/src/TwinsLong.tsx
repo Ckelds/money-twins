@@ -59,7 +59,7 @@ export type TwinsLongProps = {
   prices: { d: string; c: number }[];
   whatIfs: Record<string, number[]>;
   cards: Record<string, Card>;
-  final: { value: string; putIn: string; spent: string; valueNum: number; spentNum: number };
+  final: { value: string; putIn: string; spent: string; valueNum: number; spentNum: number; spenderValueNum?: number };
   fall: { fund_fall_pct: number; from: string; to: string; from_label: string; to_label: string; age: number;
     back_to_peak_label?: string; months_from_bottom_to_peak?: number } | null;
   footer: string;
@@ -835,6 +835,11 @@ const Reveal: React.FC<SP> = ({ t, cue, s, p, dur }) => {
         <rect x={-380} y={-120} width={760} height={230} rx={30} fill={C.white} stroke={C.ink} strokeWidth={8} />
         <text y={-60} fontSize={36} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.inkSoft}>{`${p.spender} spent`}</text>
         <text y={60} fontSize={120} fontFamily={display} textAnchor="middle" fill={C.red}>{usd(p.final.spentNum * ease((t - SP_ + 0.2) / 0.9))}</text>
+        {p.final.spenderValueNum ? <g transform={`translate(0, ${150 + 200 * (1 - ease((t - F - 0.4) / 0.6))})`} opacity={clamp((t - F - 0.4) / 0.4, 0, 1)}>
+          <rect x={-340} y={10} width={680} height={150} rx={26} fill={C.white} stroke={C.ink} strokeWidth={7} />
+          <text y={58} fontSize={30} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.inkSoft}>{`...and ${p.spender}'s fund`}</text>
+          <text y={135} fontSize={78} fontFamily={display} textAnchor="middle" fill={C.green}>{usd(p.final.spenderValueNum * ease((t - F - 0.4) / 1.0))}</text>
+        </g> : null}
       </g> : null}
       {t > F - 0.2 ? <g transform={`translate(${fundX}, 300) scale(${pop(t, F - 0.2)})`}>
         <rect x={-380} y={-120} width={760} height={230} rx={30} fill={C.white} stroke={C.ink} strokeWidth={8} />
