@@ -37,7 +37,7 @@ SFX = True  # sound effects on the cue words (studio/sfx.py)
 NAMES = tp.NAMES
 START_AGE, YEARS = tp.START_AGE, tp.YEARS
 END_AGE = START_AGE + YEARS
-WPM = 125  # Kokoro bm_fable at speed 1.0, with the gaps and pauses between shots (measured ~121)
+WPM = 118  # Kokoro am_michael at speed 0.92 (~144 words a minute) with the gaps and pauses between shots
 TITLE_TEXT = "This is Money Twins."  # spoken over the title shot after the cold open
 SCENES = [s for s in tp.SCENES]
 ACTIONS = tp.ACTIONS
@@ -47,10 +47,10 @@ SHOTS = {
     "fork": dict(cues=["left", "right"], use="The choice itself: both twins at a signpost; the left sign is Max's path, the right sign Sam's (signs from the plan). On 'left' Max walks off his way, on 'right' Sam walks off his. Once, in the cold open or the first chapter."),
     "pricetag": dict(cues=["hit", "react"], use="The spender's monthly price (spend_per_month) as a big tag that drops on 'hit' (the word that says the price) while he is in his place; on 'react' he switches to react. Narration says the price as an assumption. At most twice."),
     "jar": dict(cues=["first", "rest"], use="The saver drops the monthly amount into a glass jar: the first coin on 'first' (say the amount), the other 11 months of that year from 'rest' while a calendar flips; the jar label counts the fund. Shows the 12 months that end at this shot's age (age 25 or 26 = the first year). At most twice."),
-    "race": dict(cues=["spent", "fund", "putin"], use="Left: what the spender has spent so far, a pile of his things and a counter; right: the saver's jar, put in and the fund value, at this shot's age (the by_age row: say its numbers). On 'spent' the pile and counter build, on 'putin' the put-in label shows, on 'fund' the fund counter rolls."),
+    "race": dict(cues=["spent", "fund", "putin"], use="Left: what the spender has spent so far, a pile of his things and a counter; right: the saver's jar, put in and the fund value, at this shot's age (the by_age row). The screen shows the numbers: say what they mean, or one of them if it is the chapter's turn. On 'spent' the pile and counter build, on 'putin' the put-in label shows, on 'fund' the fund counter rolls."),
     "bignumber": dict(cues=["number", "react"], use="One number from card_keys (set card) rolls up to its value on 'number' (the word that says it); a twin pops in; on 'react' the other twin reacts. For the strongest numbers: the cold-open teaser, a what-if, the reveal."),
     "chart": dict(cues=["top", "bottom", "drop", "hit"], use="The fund's own price, drawn from from_age to age while you talk; the camera follows the line. If the range holds the biggest fall: 'top' marks the old high, 'bottom' the low, 'drop' slams the fall % (say it). Otherwise 'hit' shows the sticker. For how the fund moved."),
-    "money": dict(cues=["hit"], use="The race of the two totals from from_age to age: the saver's fund (green) against what the spender has spent (coral) and what the saver put in (dashed); on 'hit' both end values pop (from the by_age row at age: say them)."),
+    "money": dict(cues=["hit"], use="The race of the two totals from from_age to age: the saver's fund (green) against what the spender has spent (coral) and what the saver put in (dashed); on 'hit' both end values pop (from the by_age row at age). The screen shows the numbers: say what they mean, or say one only if it is the chapter's turn."),
     "whatif": dict(cues=["ghost", "number"], use="A what-if version (card = a whatif_* key): the real fund line is drawn, then on 'ghost' the what-if line draws next to it as a dashed ghost, and on 'number' its end value pops (say it)."),
     "closeup": dict(cues=["hit"], use="One twin (twin) close up in place doing action; on 'hit' he switches to react and the sticker pops. For a punchline, a reaction, a line of dialogue, a feeling. Short shots (3-6 s) are fine."),
     "together": dict(cues=["hit"], use="Both twins in one place (place), Max left doing action, Sam right doing action2; on 'hit' they switch to react / react2 and the sticker pops. Birthdays, family dinners, moving day, the gate."),
@@ -174,6 +174,30 @@ def extra_facts(snap: dict, bars: list[dict], scn: dict) -> dict:
         what_if["saver_paused_during_the_fall"] = {
             "paused_from": fall["from_label"], "paused_to": fall["to_label"],
             "money_at_45": money(shares * rows[-1]["adj"] + paused[0]), "put_in": money(paused[1])}
+    # the insight of the fall: the saver is back to even long before the fund is back at its old high, because the
+    # months at the bottom bought more of the fund (computed here, so the writer never does arithmetic)
+    series = snap["_series"]
+    if fall:
+        low = min(r["adj"] for r in rows if fall["from"] <= r["date"] <= fall["to"])
+        peak_px = next(r["adj"] for r in rows if r["date"] == fall["from"])
+        fall["a_month_at_the_bottom_bought_this_many_times_more_than_at_the_top"] = round(peak_px / low, 1)
+        below = [i for i, r in enumerate(series) if r["d"] >= fall["from"] and r["v"] < r["p"]]
+        if below:
+            even = next((series[i] for i in range(below[0], len(series)) if series[i]["v"] >= series[i]["p"]), None)
+            if even:
+                k = series.index(even)
+                fall["saver_back_to_even"] = {"month": f"{dt.date.fromisoformat(even['d']):%B %Y}", "age": START_AGE + (k + 1) // 12}
+                back = fall.get("back_to_peak_label")
+                if back:
+                    bk = next((j for j, r in enumerate(series) if f"{dt.date.fromisoformat(r['d']):%B %Y}" == back), None)
+                    if bk is not None and bk > k:
+                        fall["saver_even_this_many_months_before_the_fund_regained_its_high"] = bk - k
+    real = snap["_values"]["value"]
+    for key, w in (("saver_started_at_30", "fund_value_at_45"), ("spender_started_investing_at_35", "fund_value_at_45"),
+                   ("saver_sold_everything_at_the_bottom", "money_at_45_kept_as_cash"), ("saver_paused_during_the_fall", "money_at_45")):
+        if key in what_if:
+            v = float(what_if[key][w].replace("$", "").replace(",", ""))
+            what_if[key]["less_than_the_real_plan_by"] = money(real - v) if real > v else None
     facts["what_if"] = what_if
     # the what-if lines, by card key (money not invested counts as kept cash, as in the stated values)
     paths = {"whatif_started_at_30": _path(rows, amt, buy=lambda k: k >= 60),
@@ -260,10 +284,20 @@ OUTLINE_SCHEMA = {
     "properties": {
         "title": {"type": "string", "description": "YouTube title, max 70 characters"},
         "thumbnail_text": {"type": "string", "description": "2-4 words for the thumbnail"},
-        "minutes": {"type": "integer", "description": "planned length, 5 to 20"},
+        "minutes": {"type": "integer", "description": "planned length, 5 to 9"},
         "why_this_length": {"type": "string"},
         "running_gag": {"type": "string"},
         "life": {"type": "string", "description": "4-6 life events with ages that the chapters hang on (new job, a partner, moving, a wedding, a kid, mom's 60th...), the same for the whole video"},
+        "spine": {"type": "object", "properties": {
+            "question": {"type": "string", "description": "the one question the viewer waits on, asked in the cold open, answered in the ending"},
+            "saver_crisis": {"type": "string", "description": "age and moment when the saver nearly stops (the fall or the flattest stretch)"},
+            "spender_pushback": {"type": "string", "description": "age and moment when the spender argues back or nearly switches"},
+            "insight": {"type": "string", "description": "the one money insight of this video in one plain sentence, from DATA"}},
+            "required": ["question", "saver_crisis", "spender_pushback", "insight"], "additionalProperties": False},
+        "cast": {"type": "array", "description": "everyone besides the twins who appears (partners, kids, Mom), with the age of the twins when they arrive",
+                 "items": {"type": "object", "properties": {"name": {"type": "string"}, "role": {"type": "string", "enum": ["mom", "partner", "kid"]},
+                                                            "of": {"type": "string", "enum": list(NAMES) + ["both"]}, "from_age": {"type": "integer"}},
+                           "required": ["name", "role", "of", "from_age"], "additionalProperties": False}},
         "sign_spender": {"type": "string", "description": "the spender's path on a signpost, 1-2 words, max 14 characters (e.g. BUSINESS)"},
         "sign_saver": {"type": "string", "description": "the saver's path on a signpost, 1-2 words, max 14 characters (e.g. ECONOMY)"},
         "chapters": {"type": "array", "items": {"type": "object", "properties": {
@@ -274,13 +308,14 @@ OUTLINE_SCHEMA = {
             "words": {"type": "integer", "description": "planned narration words for this chapter"},
             "plan": {"type": "string", "description": "what happens, which DATA it uses"},
             "opening_hook": {"type": "string"},
-            "ends_with": {"type": "string", "description": "the open question that pulls into the next chapter (the ending: the callback)"}},
-            "required": ["kind", "title", "age_from", "age_to", "words", "plan", "opening_hook", "ends_with"],
+            "ends_with": {"type": "string", "description": "the open question that pulls into the next chapter (the ending: the callback)"},
+            "mood": {"type": "string", "enum": ["light", "warm", "tense"], "description": "the music under it: light (playful), warm (family, feelings), tense (the fall, nervous stretches)"}},
+            "required": ["kind", "title", "age_from", "age_to", "words", "plan", "opening_hook", "ends_with", "mood"],
             "additionalProperties": False}},
         "description": {"type": "string", "description": "3-5 plain sentences for YouTube, before the chapter list"},
         "tags": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["title", "thumbnail_text", "minutes", "why_this_length", "running_gag", "life", "sign_spender", "sign_saver",
+    "required": ["title", "thumbnail_text", "minutes", "why_this_length", "running_gag", "life", "spine", "cast", "sign_spender", "sign_saver",
                  "chapters", "description", "tags"],
     "additionalProperties": False,
 }
@@ -341,21 +376,27 @@ HOW IT SHOULD SOUND
 - Few spoken numbers. The screen shows the totals in its number shots; the narration says only the numbers that matter in that moment (about 3 per chapter, more only in a what-if game or the ending). Never read out a year-by-year list of returns.
 - Every joke has a setup and a payoff, built from a concrete detail (the label maker, the cracked guitar string, the coupon), not a random quip. Fewer, better jokes.
 - Full, natural sentences with varied length, the way a person tells a story out loud. No telegraph fragments ("Silence. Couch. Window."), no captions-as-jokes.
-- Dialogue in quotes is welcome: a line from Max or Sam often says more than narration."""
+- Dialogue in quotes is welcome: a line from Max or Sam often says more than narration.
+- Avoid stock AI phrasing: "somehow", "a clock nobody could see", "he just kept going", "didn't X. Didn't Y either.", "little did they know", colon reveals ("Back to 25: two passes") more than once a chapter. Each exact money amount is said at most twice in the whole video."""
 
 OUTLINE_SYSTEM = BASE + """
 
 YOUR JOB NOW: plan the video.
-- minutes: pick 5 to 9 from how much good material DATA really has. A thin story gets 5-6 minutes; never stretch. Narration runs about 125 words a minute with the pauses, so the chapters' words must add up to about minutes x 125.
-- chapters: first a cold_open (age_from = age_to = 25 is not required; it can flash forward), max 45 words: start with the strongest fact or image, no greeting, the hook lands in the first sentence. Then 4 to 7 chapters in age order covering 25 to 45, then one ending (age 45) with the reveal (fund value, put in, spent) and a callback to the cold open.
+- minutes: pick 5 to 9 from how much good material DATA really has. A thin story gets 5-6 minutes; never stretch. Narration runs about 118 words a minute with the pauses, so the chapters' words must add up to about minutes x 118.
+- spine first: the question the viewer waits on, the saver's crisis (when he nearly stops: the fall or the flattest stretch), the spender's pushback (when he argues back or nearly switches) and the insight in one plain sentence. The insight comes from DATA, e.g. fund_biggest_fall.saver_back_to_even and saver_even_this_many_months_before_the_fund_regained_its_high, or a what-if's less_than_the_real_plan_by. Each chapter raises the stakes over the last.
+- cast: name everyone besides the twins who appears (partners, kids, Mom) once, here; the chapters keep them consistent (a partner who marries in stays in the story).
+- chapters: first a cold_open (max 45 words, it can flash forward): set up the bet (what the spender gets and what it costs, said as an assumption) and the scariest moment ahead, and end on the spine's question. NEVER the final fund value, the gain or any whole-story total there: the ending pays that off. No greeting. Then 4 to 7 chapters in age order covering 25 to 45, then one ending (age 45) with the reveal (fund value, put in, spent), the answer to the question and a callback to the cold open. The ending does not judge either choice as right.
+- The twins disagree out loud at least twice in the video, and a question one twin asks is answered in that chapter or the next.
+- Comedy: ONE running gag that escalates, plus at most 2 other recurring props. Every joke must work with the sound only (the viewer may not be looking).
+- A price paid once a year is said as yearly first ("say $3,000 a year more, about $250 a month").
 - life: plan the twins' lives first (4-6 events with ages). Each chapter is built around a life moment AND one real money turn from DATA (the fall, a big year, a what-if, the reveal); a chapter that is only "the fund went up again" is not a chapter.
 - Each chapter: its own opening hook, real material from DATA (by_age rows, the fall, calendar years, what_if versions, card_keys), and an ending that pulls into the next one.
 - No template feel (YouTube does not pay for repetitive, mass-produced videos): build the chapters differently. One can be a what-if game, one a flash-forward, one a single day in each twin's life, one a race against the clock of the fall. Endings vary too: an open question at most twice in the whole video; otherwise a twist, a reveal of a number, a cut to the other twin, a line of dialogue.
-- The running gag shows up in at most 4 chapters, in a new form each time; no catchphrase or refrain is repeated.
+- The running gag shows up in at most 4 chapters, in a new form each time; no catchphrase or refrain is repeated. "By December..." style year-end updates at most twice in the whole video.
 - Plan 2 or 3 mirror moments at real turning points (the fall, a big year, the reveal): both twins doing exactly the same thing at the same moment, twins being twins. Write them into those chapters' plans.
 - Plan when the twins are together (birthdays, family dinners, helping each other move) and when they are apart; the picture changes with it.
 - sign_spender / sign_saver: the two paths as signpost words (the fork shot shows them).
-- title: max 70 characters, curious and specific. thumbnail_text: 2-4 words. description: 3-5 plain sentences that say the result and that the prices are assumptions. tags: 6-10 plain words.
+- title: max 70 characters; says the two choices and the time span in plain words, no final number (e.g. "He Flew Business Every Year for 20 Years. His Twin Flew Economy."). thumbnail_text: 2-4 words that raise a question the title does not answer, never the final fund value (e.g. "$60,000 OF LEGROOM?"). description: 3-5 plain sentences that say the result and that the prices are assumptions. tags: 6-10 plain words.
 - Vary against RECENT TITLES."""
 
 CHAPTER_SYSTEM = BASE + """
@@ -378,7 +419,11 @@ YOUR JOB NOW: write one chapter of the planned video, in two steps.
 
 
 def _plan_text(outline: dict) -> str:
-    return f"Life: {outline.get('life', '')}\n" + "\n".join(
+    sp = outline.get("spine", {})
+    cast = ", ".join(f"{c['name']} ({c['role']} of {c['of']}, from age {c['from_age']})" for c in outline.get("cast", []))
+    return (f"Life: {outline.get('life', '')}\nCast: {cast or 'only the twins'}\nSpine: question: {sp.get('question', '')}; "
+            f"saver's crisis: {sp.get('saver_crisis', '')}; spender's pushback: {sp.get('spender_pushback', '')}; "
+            f"insight: {sp.get('insight', '')}\n") + "\n".join(
         f"{i}. [{c['kind']}] {c['title']} (ages {c['age_from']}-{c['age_to']}, ~{c['words']} words): {c['plan']}"
         for i, c in enumerate(outline["chapters"]))
 
@@ -389,6 +434,27 @@ def _outline(snap: dict, cfg: dict, history: list[str], feedback: list[str]) -> 
               + ("\n".join(f"- {t}" for t in history[-15:]) or "- (none yet)") + f"\n{fb}\nPlan the video now.")
     return llm.structured(system=OUTLINE_SYSTEM.format(**_names(snap, cfg)), prompt=prompt, schema=OUTLINE_SCHEMA,
                           model=cfg["llm"]["writer_model"], backend=cfg["llm"]["backend"], effort="high")
+
+
+EDITOR_SCHEMA = {"type": "object", "properties": {
+    "verdict": {"type": "string", "enum": ["go", "revise"]},
+    "notes": {"type": "array", "items": {"type": "string"}}}, "required": ["verdict", "notes"], "additionalProperties": False}
+
+EDITOR_SYSTEM = """You are the story editor of a YouTube channel of funny, factual money stories about two fictional twin brothers. You get DATA and the PLAN of one video before any chapter is written. Fixing the plan is cheap; fixing written chapters is not. Say "revise" if any of these is weak, with one concrete note per problem:
+- Hook: does the cold open set up a bet and a question a viewer wants answered, without giving away the final result? Do the title and thumbnail text state the bet plainly and make you curious?
+- Stakes: does each chapter raise them? Is there a real moment where the saver nearly stops and one where the spender pushes back? Do the twins disagree out loud?
+- Middle: does any stretch of chapters repeat the same build (a quirk, a family scene, a year-end balance, a button line)?
+- Payoff: does the ending answer the question and call back to the cold open? Is the insight clear, from DATA, said once?
+- People: is the cast consistent (partners and kids who arrive stay), are the twins' lives specific?
+- Comedy: one escalating running gag, few other recurring props, jokes that work with sound only.
+Otherwise "go" with no notes. Be strict but do not ask for things the rules forbid (new numbers, advice)."""
+
+
+def _edit_outline(snap: dict, cfg: dict, outline: dict) -> dict:
+    prompt = (f"DATA (JSON):\n{json.dumps(llm_view(snap), indent=1)}\n\nPLAN:\n{json.dumps(outline, indent=1)}\n\n"
+              "Review the plan now.")
+    return llm.structured(system=EDITOR_SYSTEM, prompt=prompt, schema=EDITOR_SCHEMA, model=cfg["llm"]["critic_model"],
+                          backend=cfg["llm"]["backend"], effort="medium")
 
 
 def _names(snap: dict, cfg: dict) -> dict:
@@ -416,8 +482,14 @@ def _write_chapter(snap: dict, cfg: dict, outline: dict, i: int, feedback: list[
     return {"title": ch["title"], "kind": ch["kind"], "draft": out["draft"], "beats": out["beats"]}
 
 
-def check_outline(o: dict) -> list[str]:
+def check_outline(o: dict, snap: dict | None = None) -> list[str]:
     out = []
+    if snap:
+        final = snap[f"{snap['saver']}_fund_value"]
+        if final in o["title"] + " " + o["thumbnail_text"]:
+            out.append(f"The title or thumbnail text gives away the final fund value {final}; state the bet and ask the question instead")
+    if len(o["thumbnail_text"].split()) > 5:
+        out.append("thumbnail_text must be 2-4 words")
     kinds = [c["kind"] for c in o["chapters"]]
     if not kinds or kinds[0] != "cold_open" or kinds[-1] != "ending" or kinds.count("cold_open") != 1 or kinds.count("ending") != 1:
         out.append("Chapters must be one cold_open first, then chapters, then one ending last")
@@ -573,6 +645,67 @@ def _check_words(texts: list[str]) -> list[str]:
     return out
 
 
+AI_TELLS = [r"\bsomehow\b", r"nobody could see", r"\bjust kept going\b", r"little did (he|they) know", r"\bin the end,",
+            r"\bit turns out\b", r"\bbuckle up\b", r"\bspoiler\b"]
+
+
+def _ngrams(text: str, n: int = 3) -> list[str]:
+    w = [x for x in re.findall(r"[a-z']+", text.lower()) if x not in STOP and x not in ("max", "sam")]
+    return [" ".join(w[i:i + n]) for i in range(len(w) - n + 1)]
+
+
+def _whole_video_problems(script: dict, snap: dict) -> dict[int, list[str]]:
+    """Problems that only show across chapters; each is filed under the chapter that should change."""
+    probs: dict[int, list[str]] = {}
+    add = lambda i, m: probs.setdefault(i, []).append(m)  # noqa: E731
+    chs = script["chapters"]
+    s, p = snap["saver"], snap["spender"]
+    # the cold open sets up the question; the ending pays it off
+    final = {snap[f"{s}_fund_value"], snap[f"{s}_gain"], f"{snap[f'{s}_value_times_put_in']}"}
+    cold = " ".join(b["narration"] + " " + b["sticker"] for b in chs[0]["beats"])
+    for v in final:
+        if v and v in cold:
+            add(0, f"The cold open says {v}, the final result; set up the bet and the question instead and keep the answer for the ending")
+    if any(b["card"] in ("fund_value", "gain", "times_put_in") for b in chs[0]["beats"]):
+        add(0, "The cold open shows the final result card; keep it for the ending")
+    # phrases repeated across chapters (template feel)
+    seen: dict[str, list[int]] = {}
+    for i, ch in enumerate(chs):
+        for g in set(_ngrams(" ".join(b["narration"] for b in ch["beats"]))):
+            seen.setdefault(g, []).append(i)
+    for g, where in seen.items():
+        if len(where) >= 3:
+            for i in where[2:]:
+                add(i, f"The phrase '{g}' is in chapters {where}; say it differently here")
+    # each exact amount at most twice
+    said: dict[str, list[int]] = {}
+    for i, ch in enumerate(chs):
+        for m in re.findall(r"\$\d[\d,]*(?:\.\d+)?", " ".join(b["narration"] for b in ch["beats"])):
+            said.setdefault(m, []).append(i)
+    for m, where in said.items():
+        if len(where) > 2:
+            add(where[-1], f"{m} is said {len(where)} times in the video; say it at most twice (the screen can show it)")
+    # balance read-outs and closeups
+    tallies = [(i, k) for i, ch in enumerate(chs) for k, b in enumerate(ch["beats"]) if b["shot"] in ("race", "money")]
+    if len(tallies) > 5:
+        add(tallies[-1][0], f"{len(tallies)} race/money shots in the video; use at most 5, the rest of the story is people")
+    for i, ch in enumerate(chs):
+        close = sum(b["shot"] == "closeup" for b in ch["beats"])
+        if len(ch["beats"]) >= 6 and close > 0.4 * len(ch["beats"]):
+            add(i, f"{close} of {len(ch['beats'])} shots are closeups; vary with together, split and number shots")
+        text = " ".join(b["narration"] for b in ch["beats"]).lower()
+        for pat in AI_TELLS:
+            m = re.search(pat, text)
+            if m:
+                add(i, f"Stock phrasing '{m.group(0)}'; say it in a fresher, more specific way")
+        if len(re.findall(r"\w: [A-Za-z]", " ".join(b["narration"] for b in ch["beats"]))) > 1:
+            add(i, "More than one colon reveal ('X: Y') in the chapter; vary the sentence shapes")
+        for b in ch["beats"]:
+            if b["shot"] == "chart" and any(c["event"] == "drop" for c in b["cues"]) and "%" in b["sticker"]:
+                add(i, "A chart with the fall must not carry a second percentage sticker; leave the sticker empty")
+    return probs
+
+
 def chapter_problems(script: dict, snap: dict) -> dict[int, list[str]]:
     """Problems per chapter index; -1 holds problems of the whole video."""
     probs: dict[int, list[str]] = {}
@@ -594,6 +727,8 @@ def chapter_problems(script: dict, snap: dict) -> dict[int, list[str]]:
     for name in NAMES:
         if name not in narration:
             whole.append(f"{name} is never named in the narration")
+    for i, ps in _whole_video_problems(script, snap).items():
+        probs[i] = list(dict.fromkeys(probs.get(i, []) + ps))
     if whole:
         probs[-1] = whole
     return probs
@@ -635,11 +770,17 @@ def write_script(snap: dict, cfg: dict, history_titles: list[str], feedback: lis
         outline, chapters = _STATE["outline"], _STATE["chapters"]
         todo = tagged or {i: [f for f in feedback] for i in range(len(chapters)) if chapters[i]["kind"] == "chapter"}
     else:
-        outline, problems = None, list(feedback or [])
+        outline, problems, edited = None, list(feedback or []), False
+        _STATE.pop("polished", None)
         for _ in range(cfg["llm"]["max_attempts"]):
             print("   outline ...")
             outline = _outline(snap, cfg, history_titles, problems)
-            problems = check_outline(outline)
+            problems = check_outline(outline, snap)
+            if not problems and not edited:
+                edited = True  # one story-editor pass on the plan, before any chapter is written
+                review = _edit_outline(snap, cfg, outline)
+                if review["verdict"] == "revise" and review["notes"]:
+                    problems = [f"Story editor: {n}" for n in review["notes"]]
             if not problems:
                 break
             print("   outline rejected:", *problems, sep="\n   - ")
@@ -688,15 +829,20 @@ Check the TEXT against DATA. Mark an issue "high" if:
 - it gives investment advice, a prediction or a promise ("you should", "will", "guaranteed");
 - a joke is mean, or about a group of people;
 - a chapter repeats another chapter almost word for word, or the video feels like a template (every chapter built the same way);
-- a chapter reads like a ledger (numbers one after another with no story) or has no life moment of the twins at all.
-Mark "low" for style problems, jokes that do not land (say how to fix them) and scenes that do not fit the words. Give the chapter index of each issue (-1 for title or description). verdict = "revise" only if there is at least one high issue."""
+- a chapter reads like a ledger (numbers one after another with no story) or has no life moment of the twins at all;
+- three or more chapters share the same build; the cold open gives away the final result; a line sounds like a lesson or judges a choice as right ("that's why you...", "worth every penny of investing");
+- a shot's picture (shot type, place, sticker) cannot show what its narration says (e.g. a plane cabin moment drawn on a beach);
+- more than 3 jokes in a chapter do not land.
+Mark "low" for other style problems, single jokes that do not land (say how to fix them), stock AI phrasing and small picture mismatches. Give the chapter index of each issue (-1 for title or description). verdict = "revise" only if there is at least one high issue."""
 
 
 def critic_review(snap: dict, script: dict, cfg: dict) -> dict:
     demo = ("NOTE: this is a pipeline test on fictional demo prices; the video is watermarked DEMO and never "
             "published. Do not flag the demo status itself.\n\n" if snap.get("is_demo") else "")
-    shown = {"title": script["title"], "description": script["description"],
-             "chapters": [{"index": i, "title": c["title"], "narration": " ".join(b["narration"] for b in c["beats"])}
+    shown = {"title": script["title"], "thumbnail_text": script["thumbnail_text"], "description": script["description"],
+             "spine": script["outline"].get("spine"), "cast": script["outline"].get("cast"),
+             "chapters": [{"index": i, "title": c["title"],
+                           "shots": [f"[{b['shot']} | {b['place']}/{b['place2']} | {b['sticker']}] {b['narration']}" for b in c["beats"]]}
                           for i, c in enumerate(script["chapters"])]}
     r = llm.structured(system=CRITIC_SYSTEM, prompt=f"{demo}DATA:\n{json.dumps(llm_view(snap), indent=1)}\n\nTEXT:\n"
                        f"{json.dumps(shown, indent=1)}", schema=CRITIC_SCHEMA, model=cfg["llm"]["critic_model"],
@@ -704,6 +850,14 @@ def critic_review(snap: dict, script: dict, cfg: dict) -> dict:
     for i in r["issues"]:  # the pipeline only sees "problem": tag it so only that chapter is rewritten
         if i["chapter"] >= 0:
             i["problem"] = f"[chapter {i['chapter']}] {i['problem']}"
+    # once per video, the low notes on chapters count too: one polishing rewrite of those chapters
+    lows = [i for i in r["issues"] if i["severity"] == "low" and i["chapter"] >= 0]
+    if lows and not any(i["severity"] == "high" for i in r["issues"]) and not _STATE.get("polished"):
+        _STATE["polished"] = True
+        for i in lows:
+            i["severity"] = "high"
+            i["problem"] += " (polish)"
+        r["verdict"] = "revise"
     return r
 
 
@@ -722,6 +876,35 @@ def chapter_starts(script: dict, timings: dict) -> list[tuple[float, str]]:
     return out
 
 
+def _music_spans(script: dict, timings: dict) -> list[tuple[float, float, str]]:
+    """(start, end, mood) per chapter in voice time; the title belongs to the cold open."""
+    moods = [c.get("mood", "light") for c in script["outline"]["chapters"]]
+    starts: dict[int, float] = {}
+    for seg, t in zip(script["segments"], timings["segments"]):
+        ch = seg.get("chapter", -1)
+        if ch >= 0 and ch not in starts:
+            starts[ch] = 0.0 if not starts else t["start"]
+    order = sorted(starts)
+    return [(starts[c], starts[order[k + 1]] if k + 1 < len(order) else timings["duration"], moods[c] if c < len(moods) else "light")
+            for k, c in enumerate(order)]
+
+
+def mix_music(voice_wav, script: dict, timings: dict, cfg: dict) -> list[dict]:
+    from . import musicbed
+    return musicbed.mix(voice_wav, _music_spans(script, timings), script["title"])
+
+
+def music_credits(script: dict) -> list[str]:
+    from . import musicbed
+    moods = [c.get("mood", "light") for c in script["outline"]["chapters"]]
+    used, seen = [], set()
+    for t in musicbed.pick(moods, script["title"]):
+        if t["file"] not in seen:
+            seen.add(t["file"])
+            used.append(t)
+    return musicbed.credits(used)
+
+
 def build_description(script: dict, snap: dict, cfg: dict, timings: dict | None = None) -> str:
     lines = [script["description"], ""]
     if timings:
@@ -736,7 +919,10 @@ def build_description(script: dict, snap: dict, cfg: dict, timings: dict | None 
         "",
         cfg["owner_disclosure"],
         "Script drafted with AI assistance (Claude) from the data above and reviewed by a human before publishing. "
-        "Voice is synthetic (AI). Characters, animation and music made in code.",
+        "Voice is synthetic (AI). Characters and animation made in code.",
+        "",
+        "Music:",
+        *music_credits(script),
         "For information and entertainment only. Not financial advice.",
         "",
         "#personalfinance #investing #moneytwins",

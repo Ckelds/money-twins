@@ -10,8 +10,9 @@
   ],
   "voice": {
     "engine": "kokoro",
-    "voice": "bm_fable",
-    "speed": 1.0
+    "voice": "am_michael",
+    "speed": 0.92,
+    "gap": 0.3
   },
   "music_styles": [
     "playful",

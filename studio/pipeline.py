@@ -71,7 +71,8 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
             if not problems:
                 print("4/6 voice-over ...")
                 timings = tts.synthesize(draft["segments"], channel_cfg["voice"]["voice"],
-                                         channel_cfg["voice"]["speed"], job_dir / "voice.wav")
+                                         channel_cfg["voice"]["speed"], job_dir / "voice.wav",
+                                         gap=channel_cfg["voice"].get("gap"))
                 if timings["duration"] > target[1] + 2:
                     over = timings["duration"] - target[1]
                     problems = [f"Spoken length is {timings['duration']:.0f}s; cut about {int(over * 2.4) + 5} words "
@@ -103,7 +104,10 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
         if getattr(fmt, "ENVELOPE", False):  # mouths follow the voice, measured before the music goes in
             timings["envelope"] = fmt.envelope(job_dir / "voice.wav")
             write_json(job_dir / "timings.json", timings)
-        mix_music(job_dir / "voice.wav", job_id, styles=channel_cfg.get("music_styles"))
+        if hasattr(fmt, "mix_music"):  # the format's own bed (long videos: royalty-free tracks by chapter mood)
+            fmt.mix_music(job_dir / "voice.wav", script, timings, channel_cfg)
+        else:
+            mix_music(job_dir / "voice.wav", job_id, styles=channel_cfg.get("music_styles"))
         if not render_video:
             write_review_sheet(job_dir, script, metadata, status, fmt.CHECKLIST, getattr(fmt, "review_lines", None))
             save_status("script_ready")

@@ -1,0 +1,15 @@
+{
+  "_comment": "Royalty-free music by Kevin MacLeod (incompetech.com), licensed under Creative Commons Attribution 4.0 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Every video that uses a track credits it in the description (studio/twinslong.py music_credits). Files re-encoded to mono 72 kbps for size. mood: light = playful everyday, warm = family and feelings, tense = the fall and other nervous stretches.",
+  "tracks": [
+    {"file": "life_of_riley.mp3", "title": "Life of Riley", "mood": "light"},
+    {"file": "carefree.mp3", "title": "Carefree", "mood": "light"},
+    {"file": "cheery_monday.mp3", "title": "Cheery Monday", "mood": "light"},
+    {"file": "daily_beetle.mp3", "title": "Daily Beetle", "mood": "light"},
+    {"file": "local_forecast_elevator.mp3", "title": "Local Forecast - Elevator", "mood": "light"},
+    {"file": "wholesome.mp3", "title": "Wholesome", "mood": "warm"},
+    {"file": "easy_lemon.mp3", "title": "Easy Lemon", "mood": "warm"},
+    {"file": "bossa_antigua.mp3", "title": "Bossa Antigua", "mood": "warm"},
+    {"file": "investigations.mp3", "title": "Investigations", "mood": "tense"},
+    {"file": "sneaky_snitch.mp3", "title": "Sneaky Snitch", "mood": "tense"}
+  ]
+}

@@ -78,6 +78,7 @@ def _spoken_dates(t: str) -> str:
 
 # Words the voice gets wrong, spelled the way it should say them (shared with the owner's other channels).
 SAY_AS = {"pokémon": "Pokemon"}
+INITIALISMS = {"ETF", "USA", "CEO", "ATM", "FAQ", "NASA", "GDP", "IRA", "SUV", "TV", "DIY"}
 
 
 def _say_as(t: str) -> str:
@@ -89,6 +90,8 @@ def _say_as(t: str) -> str:
 def speakable(text: str) -> str:
     """Make numbers and symbols read naturally."""
     t = _spoken_dates(_say_as(text))
+    # a shouted word ("SAM", "BUSINESS") is read as a word, not spelled out; real initialisms stay
+    t = re.sub(r"\b[A-Z]{3,}\b", lambda m: m[0] if m[0] in INITIALISMS else m[0].capitalize(), t)
     # "$3.6 million" / "$3.6M" -> "3.6 million dollars" (the amount first, then "dollars")
     scale = {"k": "thousand", "m": "million", "b": "billion", "bn": "billion", "t": "trillion"}
     t = re.sub(r"\$(\d[\d,]*(?:\.\d+)?)\s?(thousand|million|billion|trillion|bn|[KMBT])\b",
@@ -114,7 +117,7 @@ def _word_weights(words: list[str]) -> list[float]:
     return weights
 
 
-def synthesize(segments: list[dict], voice: str, speed: float, out_wav: Path) -> dict:
+def synthesize(segments: list[dict], voice: str, speed: float, out_wav: Path, gap: float | None = None) -> dict:
     kokoro = _engine()
     sr_out = None
     chunks: list[np.ndarray] = []
@@ -143,9 +146,9 @@ def synthesize(segments: list[dict], voice: str, speed: float, out_wav: Path) ->
             cursor += wd
         seg_timings.append({"index": i, "kind": seg["kind"], "start": round(start, 3), "end": round(end, 3)})
         chunks.append(audio.astype(np.float32))
-        gap = GAP if i < len(segments) - 1 else TAIL
-        chunks.append(np.zeros(int(gap * sr), dtype=np.float32))
-        t = end + gap
+        pause = (GAP if gap is None else gap) if i < len(segments) - 1 else TAIL
+        chunks.append(np.zeros(int(pause * sr), dtype=np.float32))
+        t = end + pause
     wav = np.concatenate(chunks)
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     sf.write(out_wav, wav, sr_out)

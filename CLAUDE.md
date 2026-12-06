@@ -11,7 +11,7 @@ fund. Twenty years later we see where each of them stands. American names and US
   where every picture is built from the numbers or shows exactly what is said. Facts are computed in code: every
   birthday, calendar-year returns, the biggest fall and the months back to the old high, and "what if" versions
   (started at 30, sold at the bottom, paused during the fall, the spender switched at 35) with their month-by-month
-  lines. Writing: an outline (cold open max ~20 s, 4-7 chapters, ending with a callback; ~125 words a minute with pauses), then
+  lines. Writing: an outline (cold open max ~20 s, 4-7 chapters, ending with a callback; ~118 words a minute with pauses), then
   chapters written one after another (each sees the others, so nothing repeats) as SHOT LISTS, then only the chapters
   with problems are rewritten. A shot is one picture from the library `SHOTS` in `studio/twinslong.py` (fork,
   pricetag, jar, race, bignumber, chart, money, whatif, closeup, together, split, mirror, calendar, reveal; drawn in
@@ -38,7 +38,7 @@ fund. Twenty years later we see where each of them stands. American names and US
   Footnotes channel; Money Twins keeps its own palette): ink outlines, flat fills, a hand-drawn line "boil", paper grain,
   scenes that slide in like paper sheets, big word-by-word captions. The twins age (hair greys, Sam's beard grows,
   laugh lines), blink, react at the reveal; counters climb, an age ruler fills, the reveal opens with a "years later"
-  card and draws the chart. Voice: Kokoro `bm_fable`.
+  card and draws the chart. Voice: Kokoro `am_michael` at speed 0.92 for the long videos (an American voice, ~144 words a minute, 0.3 s between shots).
 - Palette (`video/src/theme.tsx`): ledger-green paper `#EEF1DD`, green-black ink `#1F2B25`, money green `#2E9E6A`
   (the fund), coral `#EC6A48` (the habit), Max blue `#3E7BD0`, Sam yellow `#F3B73F`. Fonts: Lilita One + Nunito (OFL).
 - Which twin saves is random per video, so neither is always "the bad one". Without invented topics
