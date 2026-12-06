@@ -1,0 +1,69 @@
+{
+  "_comment": "Prepare topics ahead, so the channel never runs out: one per planned upload slot plus a buffer.",
+  "slots": [
+    {
+      "date": "2026-12-07",
+      "format": "long",
+      "scenario": {
+        "id": "own-studio-vs-roommate",
+        "icon": "calendar",
+        "spend_label": "A downtown studio all to himself",
+        "spend_monthly": 600,
+        "save_label": "Shares a flat, invests the rent gap",
+        "invest_monthly": 600,
+        "habit_scene": "apartment",
+        "assumptions": [
+          "the extra rent for a studio of his own over a shared flat at $600 a month",
+          "the same $600 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "the extra rent for a studio of his own over a shared flat",
+        "units_per_month": 1,
+        "planned_for": "2026-12-07"
+      }
+    },
+    {
+      "date": "2026-12-07",
+      "format": "short",
+      "scenario": {
+        "id": "name-brand-groceries",
+        "icon": "bag",
+        "spend_label": "Name-brand groceries every week",
+        "spend_monthly": 108.33,
+        "save_label": "Store brands, invests the difference",
+        "invest_monthly": 108.33,
+        "habit_scene": "shop",
+        "assumptions": [
+          "the extra cost of name brands over store brands in a weekly grocery run at $25, once a week = $108.33 a month",
+          "the same $108.33 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "the extra cost of name brands over store brands in a weekly grocery run",
+        "units_per_month": 4.333333333333333,
+        "planned_for": "2026-12-07"
+      }
+    },
+    {
+      "date": "2026-12-08",
+      "format": "short",
+      "scenario": {
+        "id": "weekend-getaways",
+        "icon": "bag",
+        "spend_label": "A hotel getaway every month",
+        "spend_monthly": 250,
+        "save_label": "Camping weekends, invests the rest",
+        "invest_monthly": 210,
+        "habit_scene": "beach",
+        "assumptions": [
+          "a weekend hotel getaway at $250 a month",
+          "a camping weekend at $40 a month, so $210 a month goes into the fund"
+        ],
+        "invented": true,
+        "unit": "a weekend hotel getaway",
+        "units_per_month": 1,
+        "planned_for": "2026-12-08"
+      }
+    }
+  ],
+  "buffer": []
+}
