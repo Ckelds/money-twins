@@ -19,8 +19,10 @@ fund. Twenty years later we see where each of them stands. American names and US
   Thumbnails (`video/src/Thumbnails.tsx`, 1280x720): `Thumbnail` (the chart) is uploaded with the video (needs a
   phone-verified channel); `ThumbBigNumber` and `ThumbVersus` are rendered next to it for YouTube Studio's
   "Test & compare". Small subtitles are burned in.
-- Old Shorts format `two-paths` (`studio/twopaths.py`, composition `TwoPaths`, channel `two-paths`, no longer
-  scheduled). Topics for both formats: Claude invents a new topic for every video
+- Shorts format `two-paths` (`studio/twopaths.py`, composition `TwoPaths`, channel `two-paths`): one Short a day
+  (`.github/workflows/daily-short.yml`, 17:37 UTC), uploaded private and scheduled to go public 24 hours later
+  (`--publish-in-hours 24`); the owner watches it in YouTube Studio and stops it there if needed. Later: Shorts cut
+  from approved long videos (cold open and chapters), as Deep Dive does. Topics for both formats: Claude invents a new topic for every video
   (`invent_scenario`: it picks the items, prices and how often; code computes the monthly amounts and writes the
   assumption sentences; a second pass checks the prices are realistic and the topic is kind). Invented topics are kept
   in `history/two-paths/invented.json` so they are not repeated. The story bank `config/scenarios.json` is the
@@ -63,7 +65,8 @@ python -m studio auth youtube                           # once, for this channel
 2. No investment advice, predictions or promises ("you should", "will grow", "guaranteed", "get rich"). The story
    shows what happened in the past with one hypothetical plan. Not a recommendation of any specific fund.
 3. Max and Sam are fictional twins. No real people, brands, logos or copyrighted clips. Jokes stay kind.
-4. A human approves every video before it goes public. Automated uploads are private only.
+4. A human approves every long video before it goes public. Daily Shorts are uploaded private and scheduled public
+   24 hours later, so the owner can watch and stop them first (owner's decision). Nothing is ever uploaded public.
 5. Disclose AI assistance and the synthetic voice (description + `containsSyntheticMedia`).
 6. Never publish a video made from demo/fixture data (`approve` refuses it).
 7. This channel has its own look and story format. Do not copy another creator's characters, scripts or style;
@@ -84,6 +87,7 @@ python -m studio auth youtube                           # once, for this channel
   - `Sheets.tsx`: contact sheets (`CastSheet`, `PlacesSheet`, `ObjectsSheet`) for checking drawings by eye.
   - The value lists in `studio/twopaths.py` (SCENES, ACTIONS) and the icons in `config/scenarios.json` must match the
     arrays exported in `video/src`. Update both when adding a drawing.
+- `.github/workflows/daily-short.yml`: the daily Short (see above).
 - `.github/workflows/two-paths.yml`: Money Twins long videos, Monday/Wednesday/Friday, uploads as private for
   review. Paused until the owner approves the first long video; artifacts kept 3 days.
 

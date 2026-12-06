@@ -1,6 +1,6 @@
 """Command line.
 
-  python -m studio run two-paths [--demo] [--no-render] [--upload-private] [--topic coffee]
+  python -m studio run two-paths [--demo] [--no-render] [--upload-private [--publish-in-hours 24]] [--topic coffee]
   python -m studio queue
   python -m studio approve <job_id> [--publish-at 2026-12-03T14:00:00Z]
   python -m studio reject <job_id> --reason "..."
@@ -38,7 +38,10 @@ def cmd_run(a):
         if read_json(OUT_DIR / job_id / "metadata.json")["is_demo"]:
             print("demo job: not uploading")
         else:
-            _upload_youtube(job_id, cfg, privacy="private")
+            publish_at = None
+            if a.publish_in_hours:  # private now, YouTube publishes it later unless the owner stops it in Studio
+                publish_at = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=a.publish_in_hours)).strftime("%Y-%m-%dT%H:%M:00Z")
+            _upload_youtube(job_id, cfg, privacy="private", publish_at=publish_at)
     if st["state"] == "failed":
         sys.exit(1)
 
@@ -56,7 +59,7 @@ def _upload_youtube(job_id: str, cfg: dict, privacy: str, publish_at: str | None
             youtube.set_thumbnail(vid, thumb)
         except Exception as e:  # e.g. the channel is not phone-verified yet; the video stays uploaded
             print(f"  ! thumbnail not set ({type(e).__name__}: {e})")
-    st["state"] = "uploaded_private" if privacy == "private" and not publish_at else "published"
+    st["state"] = "scheduled" if publish_at else "uploaded_private" if privacy == "private" else "published"
     write_json(path, st)
     print(f"YouTube: https://youtu.be/{vid} ({st['state']})")
 
@@ -116,6 +119,7 @@ def main(argv=None):
     r.add_argument("--no-render", action="store_true", help="stop after script + voice")
     r.add_argument("--topic", help="scenario id from config/scenarios.json, e.g. coffee")
     r.add_argument("--upload-private", action="store_true", help="upload to YouTube as private for review")
+    r.add_argument("--publish-in-hours", type=float, help="with --upload-private: schedule it to go public after N hours")
     r.set_defaults(fn=cmd_run)
     sub.add_parser("queue", help="list jobs").set_defaults(fn=cmd_queue)
     ap = sub.add_parser("approve", help="publish a reviewed job")
