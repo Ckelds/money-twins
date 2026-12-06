@@ -7,7 +7,8 @@ import { Audio } from "@remotion/media";
 import React from "react";
 import { AbsoluteFill, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import "./fonts";
-import { Action, Character } from "./Character";
+import { Action, Character, type Travel, type TwinKey } from "./Character";
+import { envelopeAt, rampDistance, type LookKey } from "./motion";
 import { Obj } from "./Objects";
 import { Place } from "./Places";
 import { C, Defs, InkText, body, clamp, display, ease, easeIO, mix, pop } from "./theme";
@@ -23,9 +24,11 @@ export type Shot = {
   age: number; fromAge: number; twin: string; place: string; action: Action; react: Action; place2: string;
   action2: Action; react2: Action; card: string; sticker: string; cueAt: Record<string, number>; words: Word[];
   talk?: { who: string; start: number; end: number }[];
+  accents?: number[];
 };
 /** The lines a twin speaks in the current shot (absolute times), so his mouth moves while the narrator says them. */
-const TalkCtx = React.createContext<{ talk: { who: string; start: number; end: number }[]; shotStart: number }>({ talk: [], shotStart: 0 });
+const TalkCtx = React.createContext<{ talk: { who: string; start: number; end: number }[]; shotStart: number; envelope?: string; accents: number[] }>(
+  { talk: [], shotStart: 0, accents: [] });
 type Chapter = { index: number; kind: string; title: string; start: number; spent: string; fund: string };
 
 export type TwinsLongProps = {
@@ -58,6 +61,7 @@ export type TwinsLongProps = {
   final: { value: string; putIn: string; spent: string; valueNum: number; spentNum: number };
   fall: { fund_fall_pct: number; from: string; to: string; from_label: string; to_label: string; age: number } | null;
   footer: string;
+  envelope?: string;
 };
 
 export const TWIN: Record<string, string> = { Max: C.blue, Sam: C.mustard };
@@ -121,20 +125,37 @@ const Lined: React.FC<{ color?: string }> = ({ color = C.paper }) => (
 );
 
 /** A twin at (x, y) whose pose eases from `from` to `action` starting at `at`, with a little squash and stretch. */
+/** A twin in a shot: his beats (start pose, then `action` from `at`), where he looks, his lines (mouth from the voice,
+ *  a "talk" pose and nods on stressed words while he speaks), and walking when `travel` says he is moving. */
 const Twin: React.FC<{ name: string; x: number; y: number; s?: number; t: number; age: number; action: Action; from?: Action; at?: number;
-  facing?: number; cup?: string }> = ({ name, x, y, s = 1, t, age, action, from, at = -9, facing = 1, cup }) => {
-  const talkCtx = React.useContext(TalkCtx);
-  const abs = t + talkCtx.shotStart;
-  const talking = talkCtx.talk.some((l) => l.who === name && abs >= l.start - 0.05 && abs <= l.end + 0.05);
-  const changing = from !== undefined && from !== action && t >= at;
-  const k = changing ? clamp((t - at) / 0.25) : 1;
-  const d = t - at;
-  const sq = changing && d > 0 && d < 0.4 ? Math.sin((d / 0.4) * Math.PI) * 0.06 * (1 - d / 0.4) : 0;
-  const shown = from !== undefined && t < at ? from : action;
+  facing?: number; cup?: string; look?: number; travel?: (tt: number) => Travel | null; land?: number }> = (
+  { name, x, y, s = 1, t, age, action, from, at = -9, facing = 1, cup, look = 0.45, travel, land }) => {
+  const ctx = React.useContext(TalkCtx);
+  const keys: TwinKey[] = [{ at: -99, action: from ?? action }];
+  if (from !== undefined && from !== action) keys.push({ at, action });
+  // his lines in this shot: a talk pose (unless his hands are busy), back to what he was doing after the line
+  const lines = ctx.talk.filter((l) => l.who === name).map((l) => ({ start: l.start - ctx.shotStart, end: l.end - ctx.shotStart }));
+  for (const l of lines) {
+    const before = [...keys].reverse().find((k) => k.at <= l.start)?.action ?? action;
+    if (["idle", "walk", "relax", "shrug", "count"].includes(before)) {
+      keys.push({ at: l.start - 0.1, action: "talk" }, { at: l.end + 0.25, action: before });
+    }
+  }
+  keys.sort((a, b) => a.at - b.at);
+  const speaking = lines.find((l) => t >= l.start - 0.05 && t <= l.end + 0.05);
+  const mouth = speaking ? envelopeAt(ctx.envelope, t + ctx.shotStart) : undefined;
+  const accents = lines.flatMap((l) => ctx.accents.filter((a) => a >= l.start + ctx.shotStart && a <= l.end + ctx.shotStart)
+    .map((a) => a - ctx.shotStart));
+  // eyes: toward `look` (the other twin by default), at the camera for a moment when his beat lands,
+  // and at the other twin while the other one speaks
+  const looks: LookKey[] = [{ at: -99, x: look, y: 0 }];
+  if (from !== undefined && from !== action) looks.push({ at: at + 0.12, x: 0, y: 0 }, { at: at + 1.4, x: look, y: 0 });
+  for (const l of ctx.talk.filter((l) => l.who !== name)) looks.push({ at: l.start - ctx.shotStart + 0.13, x: 0.8, y: 0 });
+  looks.sort((a, b) => a.at - b.at);
   return (
-    <g transform={`translate(${x}, ${y}) scale(${s * (1 - sq)}, ${s * (1 + sq)})`}>
-      <Character name={name} action={shown} from={changing ? from : undefined} blend={k} age={ageFrac(age)}
-        t={t + (name === "Sam" ? 1.3 : 0)} facing={facing} cup={cup} talking={talking || undefined} />
+    <g transform={`translate(${x}, ${y}) scale(${s})`}>
+      <Character name={name} t={t} age={ageFrac(age)} facing={facing} cup={cup} keys={keys} looks={looks}
+        mouth={mouth} accents={accents} travel={travel} land={land} />
     </g>
   );
 };
@@ -279,8 +300,9 @@ const Fork: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const x = key(t, [[0, 960], [1.6, 960], [L - 0.2, 960], [L + 0.6, 800], [R - 0.2, 800], [R + 0.6, 1120]]);
   const z = key(t, [[0, 1.9], [0.6, 1.9], [Math.min(2.6, L - 0.3), 1.05], [L, 1.05], [L + 0.6, 1.15], [R + 0.6, 1.15]]);
   const y = key(t, [[0, 520], [0.6, 520], [Math.min(2.6, L - 0.3), 560]]);
-  const maxX = t < L + 0.15 ? 740 : 740 - Math.pow(Math.max(0, t - L - 0.15), 1.25) * 640;
-  const samX = t < R + 0.15 ? 1180 : 1180 + Math.pow(Math.max(0, t - R - 0.15), 1.25) * 640;
+  const go = (at: number) => (tt: number): Travel | null => (tt >= at + 0.15 ? { dist: rampDistance(tt - at - 0.15, 560) / 0.85, run: false, moving: true } : null);
+  const maxX = 740 - rampDistance(t - L - 0.15, 560);
+  const samX = 1180 + rampDistance(t - R - 0.15, 560);
   const color = (name: string) => (name === p.spender ? C.red : C.teal);
   return (
     <Cam x={x} y={y} z={z} t={t}>
@@ -288,8 +310,8 @@ const Fork: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       <rect x={950} y={250} width={22} height={600} fill="#8A6A48" stroke={C.ink} strokeWidth={6} />
       <ArrowSign x={950} y={300} dir={-1} text={p.signs[0]} fill={color("Max")} wob={wobAt(t, L)} glow={t > L ? clamp(1 - (t - L) / 1.5) : 0} />
       <ArrowSign x={972} y={410} dir={1} text={p.signs[1]} fill={color("Sam")} wob={wobAt(t, R)} glow={t > R ? clamp(1 - (t - R) / 1.5) : 0} />
-      <Twin name="Max" x={maxX} y={930} s={0.85} t={t} age={s.age} action={t > L ? "walk" : "idle"} from="idle" at={L} facing={t > L + 0.1 ? -1 : 1} />
-      <Twin name="Sam" x={samX} y={930} s={0.85} t={t} age={s.age} action={t > R ? "walk" : "idle"} from="idle" at={R} facing={t > R + 0.1 ? 1 : -1} />
+      <Twin name="Max" x={maxX} y={930} s={0.85} t={t} age={s.age} action="walk" from="idle" at={L} facing={t > L + 0.1 ? -1 : 1} travel={go(L)} />
+      <Twin name="Sam" x={samX} y={930} s={0.85} t={t} age={s.age} action="walk" from="idle" at={R} facing={t > R + 0.1 ? 1 : -1} travel={go(R)} />
     </Cam>
   );
 };
@@ -698,8 +720,8 @@ const CalendarShot: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   return (
     <Cam x={960} y={540} z={key(t, [[0, 1.0], [H, 1.04], [H + 0.3, 1.0]])} t={t} shakeAt={[H]}>
       <Rays t={t * 3} color={C.navy} />
-      <Twin name="Max" x={420} y={1000} s={0.95} t={t} age={age} action="walk" />
-      <Twin name="Sam" x={1500} y={1000} s={0.95} t={t} age={age} action="walk" facing={-1} />
+      <Twin name="Max" x={420} y={1000} s={0.95} t={t} age={age} action="idle" from="idle" at={H} />
+      <Twin name="Sam" x={1500} y={1000} s={0.95} t={t} age={age} action={s.react2 === "idle" ? "shrug" : s.react2} from="idle" at={H + 0.1} facing={-1} />
       <g transform="translate(960, 520) rotate(-3)">
         <rect x={-260} y={-280} width={520} height={520} rx={30} fill={C.ink} opacity={0.35} transform="translate(12, 14)" />
         <rect x={-260} y={-280} width={520} height={520} rx={30} fill={C.white} stroke={C.ink} strokeWidth={9} />
@@ -926,7 +948,7 @@ export const TwinsLong: React.FC<TwinsLongProps> = (p) => {
           const k = i === 0 ? 1 : (time - vStart(i)) / TRANS;
           return (
             <Transition key={i} kind={s.transition} k={k} id={String(i)}>
-              <TalkCtx.Provider value={{ talk: s.talk ?? [], shotStart: s.start }}>
+              <TalkCtx.Provider value={{ talk: s.talk ?? [], shotStart: s.start, envelope: p.envelope, accents: s.accents ?? [] }}>
                 <g filter="url(#boil)"><Comp s={s} t={t} cue={cue} p={p} dur={s.end - s.start} prevAge={i > 0 ? shots[i - 1].age : 25} /></g>
               </TalkCtx.Provider>
             </Transition>

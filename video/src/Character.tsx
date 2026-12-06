@@ -1,16 +1,22 @@
 // Max and Sam, two fictional twin brothers drawn in the paper-and-ink cartoon style. Feet at (0, 0), about 540 px tall.
 // Max: glasses, side-parted brown hair, blue sweater. Sam: curly dark hair, yellow hoodie, a beard that grows.
-// A small rig: big head that tilts and turns a little toward where he looks, a pear-shaped body that breathes, arms and
-// legs with elbows and knees, mitten hands. Each action is a little piece of acting over time (anticipation, the move,
-// overshoot, settle), not a frozen pose. `from` + `blend` ease from one action into the next. `age` (0 at 25, 1 at 45)
-// greys the hair, grows Sam's beard and adds laugh lines. Both blink; the mouth moves when `talking`.
+// The rig: a big head that tilts and turns toward where he looks, a pear-shaped body that breathes, arms and legs
+// with elbows and knees, mitten hands. It moves like our Odd Footnotes people (video/src/motion.ts): poses are HELD
+// and change on KEYS with anticipation, a spring overshoot and follow-through; small moving holds keep him alive;
+// a gesture (a cheer, a shrug, a take) happens once on its key and is not looped. Walking only happens while he
+// travels (legs locked to the ground). Eyes follow `looks`, blinks come on a timer and on every key, the mouth
+// follows the voice (`mouth`), and he nods on stressed words (`accents`). `age` (0 at 25, 1 at 45) greys the hair,
+// grows Sam's beard and adds laugh lines.
 import React from "react";
-import { C, STROKE, InkText, clamp, mix, rand } from "./theme";
+import { C, STROKE, InkText, clamp, mix } from "./theme";
 import { Obj } from "./Objects";
+import { SPRINGS, accent, anticipation, blink, bump, gait, idle, lookAt, springAt, startle, wiggle, type LookKey } from "./motion";
 
 export const ACTIONS = ["idle", "walk", "sip", "dance", "phone", "shop", "cook", "work", "sleep", "cheer", "shock",
-  "facepalm", "shrug", "count", "worry", "relax"] as const;
+  "facepalm", "shrug", "count", "worry", "relax", "talk", "think", "point", "wave", "laugh"] as const;
 export type Action = (typeof ACTIONS)[number];
+export type TwinKey = { at: number; action: Action; expression?: string };
+export type Travel = { dist: number; run: boolean; moving: boolean };
 
 type Look = { top: string; legs: string; shoes: string; hair: string; skin: string };
 const LOOKS: Record<string, Look> = {
@@ -22,7 +28,7 @@ const GREY = "#CACDC4";
 const EXPR: Record<Action, string> = {
   idle: "neutral", walk: "happy", sip: "content", dance: "happy", phone: "neutral", shop: "happy", cook: "neutral",
   work: "focused", sleep: "asleep", cheer: "happy", shock: "shock", facepalm: "sad", shrug: "confused", count: "smug",
-  worry: "scared", relax: "smug",
+  worry: "scared", relax: "smug", talk: "neutral", think: "focused", point: "happy", wave: "happy", laugh: "happy",
 };
 
 const O = { stroke: C.ink, strokeWidth: STROKE, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -30,80 +36,95 @@ const HEAD_R = 112;
 const HEAD_Y = -408;
 const SHOULDER_Y = -292;
 const HIP_Y = -138;
+const F = 1 / 30;
 
 /** Arms [back upper, back fore, front upper, front fore] in degrees from hanging down (90 = out sideways);
  *  legs [back hip, back knee, front hip, front knee] (hip > 0 swings forward, knee > 0 bends back). */
 type Pose = {
   arms: [number, number, number, number]; legs: [number, number, number, number];
-  lean: number; bob: number; tilt: number; look: number; shake: number; squash: number; lift: number; frontBehind?: boolean;
+  lean: number; bob: number; head: number; shake: number; lift: number; squash: number; frontBehind?: boolean;
 };
-
+const HOLD = (arms: Pose["arms"], o: Partial<Pose> = {}): Pose =>
+  ({ arms, legs: [-3, 2, 3, 2], lean: 0, bob: 0, head: 0, shake: 0, lift: 0, squash: 1, ...o });
 const ease3 = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k); };
-/** Repeating acting: a beat every `period` s; returns 0..1..0 with a quick rise and a soft fall. */
-const beat = (t: number, period: number, seed = 0) => {
-  const k = ((t + seed) % period) / period;
-  return k < 0.25 ? ease3(k / 0.25) : 1 - ease3((k - 0.25) / 0.75);
-};
 
-function pose(action: Action, t: number, seed: number): Pose {
-  const s = (f: number, a: number, p = 0) => Math.sin(t * f * Math.PI * 2 + p + seed) * a;
-  const breathe = s(0.4, 2.5);
-  const sway = s(0.23, 1.6);
-  const base: Pose = { arms: [8 + s(0.4, 2), -8, 8 - s(0.4, 2, 1), -8], legs: [-3, 2, 3, 2], lean: sway, bob: breathe,
-    tilt: s(0.17, 3), look: 0.25 + s(0.11, 0.12), shake: 0, squash: 0, lift: 0 };
+/** The HELD pose of each action, `since` seconds after its key. One-off gestures play once and then hold. */
+function pose(action: Action, t: number, seed: number, since: number): Pose {
   switch (action) {
-    case "walk": {
-      const ph = t * 1.7 * Math.PI * 2 + seed;
-      const a = Math.sin(ph);
-      return { ...base, arms: [14 - a * 24, -14 - Math.max(0, a) * 18, 14 + a * 24, -14 - Math.max(0, -a) * 18],
-        legs: [a * 24, 6 + Math.max(0, -Math.cos(ph)) * 34, -a * 24, 6 + Math.max(0, Math.cos(ph)) * 34],
-        lean: 4, bob: -Math.abs(Math.cos(ph)) * 12 + 4, tilt: 2 + a * 2, look: 0.5 };
+    case "walk": return HOLD([10, -10, 10, -10], { legs: [-6, 4, 6, 4] }); // standing; real walking comes from travel
+    case "talk": return HOLD([12, -8, 26, 78], { head: 2 });
+    case "think": return HOLD([10, -6, 30, 156], { head: 8, lean: -2 });
+    case "point": return HOLD([10, -6, 96, 4], { lean: 4, head: -2 });
+    case "wave": return HOLD([10, -6, 140, since < 2.4 ? -20 + 26 * Math.sin(since * Math.PI * 2 * 1.6) : -20], { head: 4 });
+    case "laugh": {
+      const k = Math.max(0, 1 - since / 2.2); // a burst that dies down
+      return HOLD([26, 112, 26, 112], { lean: -6 + Math.sin(since * 22) * 3 * k, bob: -Math.abs(Math.sin(since * 11)) * 8 * k, head: -9 });
     }
     case "sip": {
-      const up = beat(t, 3.2, seed);
-      return { ...base, arms: [10, -8, 30 + up * 12, 150 + up * 12], tilt: -3 - up * 6, look: 0.35, lean: -2 - up * 2 };
+      const s = bump((since + seed) % 4.2, 1.2, 2.2); // a sip now and then, not a loop of the arm
+      return HOLD([10, -8, 30 + 8 * s, 150 + 10 * s], { head: -3 - 6 * s, lean: -2 });
     }
     case "dance": {
       const ph = t * 1.1 * Math.PI * 2 + seed;
-      return { ...base, arms: [120 + Math.sin(ph) * 40, 50 + Math.sin(ph) * 35, 40 - Math.sin(ph) * 30, -60 + Math.cos(ph) * 40],
+      return HOLD([120 + Math.sin(ph) * 40, 50 + Math.sin(ph) * 35, 40 - Math.sin(ph) * 30, -60 + Math.cos(ph) * 40], {
         legs: [Math.sin(ph) * 10, 12 + Math.max(0, Math.sin(ph)) * 22, -Math.sin(ph) * 10, 12 + Math.max(0, -Math.sin(ph)) * 22],
-        lean: Math.sin(ph) * 9, bob: -Math.abs(Math.sin(ph)) * 18, tilt: Math.sin(ph + 1) * 10, look: Math.sin(ph) * 0.5 };
+        lean: Math.sin(ph) * 9, bob: -Math.abs(Math.sin(ph)) * 18, head: Math.sin(ph + 1) * 10 });
     }
-    case "phone": {
-      const nod = beat(t, 2.4, seed);
-      return { ...base, arms: [10, -10, 26, 158], tilt: 10 + nod * 4, look: 0.15, bob: breathe - nod * 3 };
-    }
-    case "shop": return { ...base, arms: [20 + s(0.9, 6), -16, 20 - s(0.9, 6), -16], bob: breathe - Math.abs(s(0.9, 4)), look: 0.4, tilt: 4 };
-    case "cook": return { ...base, arms: [24, 70, 34, 92 + s(1.2, 10)], lean: 3, tilt: 8, look: 0.5 };
-    case "work": return { ...base, arms: [52, -118 + s(4, 8), 52, -118 - s(4, 8)], lean: 4, tilt: 6, look: 0.1 };
-    case "sleep": return { ...base, arms: [6, -2, 6, -2], lean: -4, bob: s(0.25, 2), tilt: 16 + s(0.25, 2), look: 0, legs: [-2, 2, 2, 2] };
+    case "phone": return HOLD([10, -10, 26, 158], { head: 10 });
+    case "shop": return HOLD([20, -16, 20, -16], { head: 4 });
+    case "cook": return HOLD([24, 70, 34, 96 + 5 * Math.sin(t * 7)], { lean: 3, head: 8 });
+    case "work": return HOLD([52, -118 + 3 * Math.sin(t * 25), 52, -118 - 3 * Math.sin(t * 25 + 1)], { lean: 4, head: 6 });
+    case "sleep": return HOLD([6, -2, 6, -2], { lean: -4, head: 16 + Math.sin(t * 1.6) * 2, legs: [-2, 2, 2, 2] });
     case "cheer": {
-      const j = beat(t, 1.05, seed);
-      return { ...base, arms: [132 + j * 18, 26 + j * 10, 132 + j * 18, 26 + j * 10], legs: [-4, j * 40, 4, j * 40], bob: -j * 46, squash: (1 - j) * 0.04 - j * 0.05,
-        tilt: s(0.6, 6), look: 0, lean: 0 };
+      const hop = bump(since, 0.06, 0.56); // one jump on the key, then arms up and hold
+      return HOLD([124 + 10 * hop, 24, 124 + 10 * hop, 24], { legs: [-4, 40 * hop, 4, 40 * hop], bob: -70 * hop,
+        squash: since < 0.08 ? 0.9 : 1 + 0.06 * hop, head: -2 });
     }
     case "shock": {
-      const k = clamp((t % 4) / 0.18);
-      return { ...base, arms: [118 - (1 - k) * 60, 34, 118 - (1 - k) * 60, 34], lean: -7 * k, bob: -10 * k, tilt: -6 * k,
-        look: 0, shake: 1.6, lift: 1 };
+      const take = startle(since, 0);
+      return HOLD([122, -26, 122, -26], { lean: -7, bob: -10, head: -6, shake: 1.6 * Math.max(0, 1 - since / 0.8), lift: 1, squash: 1 - 0.12 * take });
     }
-    case "facepalm": {
-      const k = ease3((t % 6) / 0.45);
-      return { ...base, arms: [12, -8, 18 + k * 22, k * 158], lean: 6 * k, tilt: 16 * k, look: -0.1, bob: breathe + 6 * k };
-    }
+    case "facepalm": return HOLD([12, -8, 48, 160], { lean: 6, head: 18, bob: 6 });
     case "shrug": {
-      const u = beat(t, 2.6, seed);
-      return { ...base, arms: [44 + u * 22, 90 + u * 22, 44 + u * 22, 90 + u * 22], bob: breathe - u * 8, tilt: u * 12, look: 0.2,
-        lift: u };
+      const up = ease3(since / 0.3) - 0.45 * ease3((since - 0.9) / 0.5); // lift, then settle half way
+      return HOLD([46 + 18 * up, 94 + 16 * up, 46 + 18 * up, 94 + 16 * up], { lift: up, head: 12 * up, bob: -4 * up });
     }
     case "count": {
-      const flick = beat(t, 0.7, seed);
-      return { ...base, arms: [38, 108, 44, 100 + flick * 16], tilt: 8, look: 0.05, lean: 2 };
+      const flick = bump((since + seed) % 1.6, 0.2, 0.45);
+      return HOLD([38, 108, 44, 100 + 12 * flick], { head: 8, lean: 2 });
     }
-    case "worry": return { ...base, arms: [36, 142 + s(3, 4), 36, 142 - s(3, 4)], lean: -3, bob: 4, tilt: -4 + s(2.3, 2), look: s(0.7, 0.6), shake: 1.4 };
-    case "relax": return { ...base, arms: [148, 78, 148, 78], lean: -5, tilt: -6 + s(0.2, 3), look: 0.3, frontBehind: true };
-    default: return base;
+    case "worry": return HOLD([36, 142, 36, 142], { lean: -3, bob: 4, head: -4, shake: 0.4 + 1.2 * Math.max(0, 1 - since / 1.2) });
+    case "relax": return HOLD([148, 78, 148, 78], { lean: -5, head: -6, frontBehind: true });
+    default: return HOLD([8, -8, 8, -8]);
   }
+}
+
+const mixPose = (p: Pose, q: Pose, w: number): Pose => {
+  const l = (a: number, b: number) => a + (b - a) * w;
+  return {
+    arms: p.arms.map((a, i) => l(a, q.arms[i])) as Pose["arms"], legs: p.legs.map((a, i) => l(a, q.legs[i])) as Pose["legs"],
+    lean: l(p.lean, q.lean), bob: l(p.bob, q.bob), head: l(p.head, q.head), shake: l(p.shake, q.shake), lift: l(p.lift, q.lift),
+    squash: l(p.squash, q.squash), frontBehind: w < 0.5 ? p.frontBehind : q.frontBehind,
+  };
+};
+const distance = (p: Pose, q: Pose) =>
+  clamp((p.arms.reduce((s, a, i) => s + Math.abs(a - q.arms[i]), 0) + 4 * Math.abs(p.lean - q.lean) + Math.abs(p.bob - q.bob)) / 260);
+
+/** Body pose at time t from the keys: each key springs in from the pose before it, after an anticipation dip. */
+function blend(keys: TwinKey[], t: number, seed: number): Pose {
+  let p = pose(keys[0].action, t, seed, t - keys[0].at);
+  let squash = 1;
+  for (let k = 1; k < keys.length; k++) {
+    const at = keys[k].at;
+    if (t < at - 0.3) break;
+    const q = pose(keys[k].action, t, seed, t - at);
+    const size = distance(p, q);
+    const antic = anticipation(t, at) * (0.08 + 0.17 * size);
+    const w = springAt(t, at, SPRINGS.pose) - antic;
+    squash *= 1 - 0.07 * size * anticipation(t, at) + 0.06 * size * bump(t, at + F, at + 8 * F);
+    p = mixPose(p, q, w);
+  }
+  return { ...p, squash: p.squash * squash };
 }
 
 const limb = (sx: number, sy: number, a1: number, a2: number, side: number, l1: number, l2: number) => {
@@ -139,16 +160,16 @@ const Leg: React.FC<{ hx: number; hip: number; knee: number; color: string; shoe
   );
 };
 
-const Face: React.FC<{ expression: string; t: number; seed: number; talking: boolean; skin: string; look: number; isSam: boolean; wrinkles: number }> = (
-  { expression, t, seed, talking, skin, look, isSam, wrinkles }) => {
-  const period = 2.8 + rand(seed) * 1.8;
-  const blink = (t + rand(seed + 1) * period) % period < 0.12;
+const Face: React.FC<{ expression: string; t: number; open: number; lid: number; skin: string; look: number; lookY: number; isSam: boolean; wrinkles: number }> = (
+  { expression, t, open, lid: blinkLid, skin, look, lookY, isSam, wrinkles }) => {
+  const blink = blinkLid > 0.5;
   const big = expression === "shock" || expression === "scared";
   const ry = big ? 34 : 29;
   const lid = expression === "smug" ? 0.42 : expression === "sad" ? 0.28 : expression === "focused" ? 0.2 : 0;
   const closed = expression === "asleep" || expression === "content";
   const fx = look * 22; // features shift toward where he looks (a little 3/4 turn)
   const px = look * 7;
+  const py = lookY * 6;
   const eyes = [-38, 38].map((x, i) => {
     const near = (x > 0) === (look > 0);
     const w = 24 * (near ? 1 + Math.abs(look) * 0.12 : 1 - Math.abs(look) * 0.2);
@@ -163,8 +184,9 @@ const Face: React.FC<{ expression: string; t: number; seed: number; talking: boo
         ) : (
           <>
             <ellipse rx={w} ry={ry} fill={C.white} stroke={C.ink} strokeWidth={5} />
-            <circle cx={px} cy={big ? 0 : 5} r={big ? 8 : 13} fill={C.ink} />
-            <circle cx={px + 5} cy={big ? -3 : 0} r={4.5} fill={C.white} />
+            <circle cx={px} cy={(big ? 0 : 5) + py} r={big ? 8 : 13} fill={C.ink} />
+            <circle cx={px + 5} cy={(big ? -3 : 0) + py} r={4.5} fill={C.white} />
+            {blinkLid > 0.05 && blinkLid <= 0.5 ? <path d={`M ${-w - 1} ${-ry} L ${w + 1} ${-ry} L ${w + 1} ${-ry + ry * 2 * blinkLid} L ${-w - 1} ${-ry + ry * 2 * blinkLid} Z`} fill={skin} stroke={C.ink} strokeWidth={5} /> : null}
             {lid ? <path d={`M ${-w - 1} ${-ry} L ${w + 1} ${-ry} L ${w + 1} ${-ry + ry * 2 * lid} L ${-w - 1} ${-ry + ry * 2 * lid} Z`} fill={skin} stroke={C.ink} strokeWidth={5} /> : null}
           </>
         )}
@@ -179,7 +201,6 @@ const Face: React.FC<{ expression: string; t: number; seed: number; talking: boo
   const [bi, bo, raise] = brows[expression] ?? [0, 0, 0];
   const lift = (expression === "confused" ? Math.sin(t * 2) * 4 : 0);
   const by = -58 + raise;
-  const open = talking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 9.5 + seed)) * Math.abs(Math.sin(t * 4.1)) : 0;
   const line = { fill: "none", stroke: C.ink, strokeWidth: 6, strokeLinecap: "round" as const };
   const my = 52;
   let mouth: React.ReactNode;
@@ -246,33 +267,54 @@ const Curls: React.FC<{ color: string; t: number; bounce: number }> = ({ color, 
   );
 };
 
+
 export const Character: React.FC<{
-  name: string; action?: Action; age?: number; t: number; facing?: number; cup?: string; talking?: boolean;
-  /** Pose the twin is coming from, and how far (0..1) he has moved into `action`: smooth changes of pose. */
-  from?: Action; blend?: number;
-}> = ({ name, action = "idle", age = 0, t, facing = 1, cup = "coffee", talking, from, blend = 1 }) => {
+  name: string; t: number; age?: number; facing?: number; cup?: string;
+  /** simple use: one action (optionally easing in from `from`, `blend` 0..1), synthetic talking */
+  action?: Action; from?: Action; blend?: number; talking?: boolean;
+  /** acted use: beats, eye targets, mouth opening 0..1 now, stressed-word times, travel, landing squash */
+  keys?: TwinKey[]; looks?: LookKey[]; mouth?: number; accents?: number[]; travel?: (tt: number) => Travel | null; land?: number;
+}> = (props) => {
+  const { name, t, age = 0, facing = 1, cup = "coffee" } = props;
   const isSam = name === "Sam";
   const look = LOOKS[name] ?? LOOKS.Max;
   const seed = isSam ? 23 : 7;
   const valid = (a?: string): Action => ((ACTIONS as readonly string[]).includes(a ?? "") ? a : "idle") as Action;
-  const k = from ? clamp(blend) : 1;
-  const ke = ease3(k);
-  const act: Action = k < 0.5 ? valid(from) : valid(action);
-  const p1 = pose(valid(action), t, seed);
-  // follow-through: the arms lag the body a little
-  const p1late = pose(valid(action), t - 0.06, seed);
-  const p0 = from ? pose(valid(from), t, seed) : p1;
-  const lerp = (a: number, b: number) => a + (b - a) * ke;
-  const p: Pose = {
-    arms: p1late.arms.map((v, i) => lerp(p0.arms[i], v)) as Pose["arms"],
-    legs: p1.legs.map((v, i) => lerp(p0.legs[i], v)) as Pose["legs"],
-    lean: lerp(p0.lean, p1.lean), bob: lerp(p0.bob, p1.bob), tilt: lerp(p0.tilt, p1.tilt), look: lerp(p0.look, p1.look),
-    shake: lerp(p0.shake, p1.shake), squash: lerp(p0.squash, p1.squash), lift: lerp(p0.lift, p1.lift),
-    frontBehind: (k < 0.5 ? p0 : p1).frontBehind,
+  const keys: TwinKey[] = props.keys?.length ? props.keys.map((k) => ({ ...k, action: valid(k.action) }))
+    : props.from && (props.blend ?? 1) < 1
+      ? [{ at: -99, action: valid(props.from) }, { at: t - clamp(props.blend ?? 1) * 0.3, action: valid(props.action) }]
+      : [{ at: -99, action: valid(props.action) }];
+  let ki = 0;
+  for (let i = 1; i < keys.length; i++) if (t >= keys[i].at) ki = i;
+  const cur = keys[ki];
+  const act = cur.action;
+
+  const bodyAt = (tt: number): Pose => {
+    let p = blend(keys, tt, seed);
+    const tr = props.travel?.(tt);
+    if (tr?.moving) { // legs locked to the ground; arms swing against the legs
+      const g = gait(tr.dist, tr.run);
+      const knee = (x: number) => 6 + Math.max(0, -x) * 1.1;
+      p = { ...p, legs: [g.legs, knee(g.legs), -g.legs, knee(-g.legs)], bob: g.bob + 4, lean: 4,
+        arms: [12 - g.arms, -14, 12 + g.arms, -14], shake: 0, frontBehind: false };
+    }
+    const id = idle(seed, tt);
+    return { ...p, arms: [p.arms[0] + id.arms[0], p.arms[1] + id.arms[1], p.arms[2] + id.arms[2], p.arms[3] + id.arms[3]],
+      lean: p.lean + id.lean, head: p.head + id.head };
   };
-  // anticipation: a quick dip just before the new pose lands
-  const antic = from && k > 0 && k < 1 ? Math.sin(k * Math.PI) * 10 : 0;
-  const expression = EXPR[act];
+  const p0 = bodyAt(t), p2 = bodyAt(t - 2 * F), p3 = bodyAt(t - 3 * F), p6 = bodyAt(t - 6 * F);
+  const nod = accent(t, props.accents ?? []);
+  // follow-through: forearms lag the shoulders, the head lags the torso, the hair lags the head
+  const p: Pose = { ...p0, arms: [p0.arms[0], p2.arms[1], p0.arms[2], p2.arms[3]] };
+  const headTilt = p0.head + 0.7 * (p3.lean - p0.lean) + 5 * nod;
+  const hairRot = Math.max(-12, Math.min(12, 0.9 * (p6.lean - p0.lean) + 0.7 * (p3.head - p0.head)));
+  const lk = lookAt(props.looks?.length ? props.looks : [{ at: 0, x: 0.25, y: 0 }], t);
+  const lookX = clamp(lk.x * 0.6 + wiggle(seed + 9, t, 0.3) * 0.06, -0.8, 0.8);
+  const lid = blink(t, seed, keys.slice(1).map((k) => k.at));
+  const expression = cur.expression ?? EXPR[act];
+  const open = props.mouth !== undefined ? clamp(props.mouth * 1.15)
+    : props.talking ? 0.35 + 0.65 * Math.abs(Math.sin(t * 9.5 + seed)) * Math.abs(Math.sin(t * 4.1))
+      : act === "laugh" ? 0.4 + 0.4 * Math.abs(Math.sin(t * 11 + seed)) : 0;
   const hair = mix(look.hair, GREY, clamp(age * 0.85));
   const skin = look.skin;
   const jitter = p.shake ? Math.sin(t * 60) * p.shake : 0;
@@ -282,8 +324,9 @@ export const Character: React.FC<{
   const beard = isSam ? clamp(age * 1.15) : 0;
   const wrinkles = clamp((age - 0.55) * 2.2);
   const recede = isSam ? 0 : age * 14;
-  const lookX = p.look; // the face turns toward +x, which `facing` mirrors toward the other twin
-  const breatheScale = 1 + Math.sin(t * 0.4 * Math.PI * 2 + seed) * 0.012;
+  const breatheScale = 1 + idle(seed, t).breathe;
+  const sy = p.squash * (1 - 0.12 * (props.land ?? 0));
+  const sx = 1 / sy;
 
   const held = (side: "back" | "front"): React.ReactNode => {
     const h = side === "back" ? back : front;
@@ -299,13 +342,12 @@ export const Character: React.FC<{
     return null;
   };
 
-  const legsY = Math.min(0, p.bob) < -20 ? 0 : 0;
   return (
     <g>
-      <g transform={`translate(${jitter}, 0) scale(${facing}, 1)`}>
+      <g transform={`translate(${jitter}, 0) scale(${facing * sx}, ${sy})`}>
         <ellipse cx={0} cy={6} rx={115 * (1 + Math.min(0, p.bob) / 200)} ry={18} fill={C.ink} opacity={0.18} />
-        <g transform={`translate(0, ${p.bob + antic}) scale(${1 + p.squash}, ${1 - p.squash})`}>
-          <g transform={`translate(0, ${legsY})`}>
+        <g transform={`translate(0, ${p.bob + nod * 6})`}>
+          <g>
             <Leg hx={-32} hip={p.legs[0]} knee={p.legs[1]} color={look.legs} shoe={look.shoes} isSam={isSam} />
             <Leg hx={32} hip={p.legs[2]} knee={p.legs[3]} color={look.legs} shoe={look.shoes} isSam={isSam} />
           </g>
@@ -336,7 +378,7 @@ export const Character: React.FC<{
             </g>
             {act === "work" ? <g transform="translate(0, -232)"><Obj kind="laptop" size={190} t={t} /></g> : null}
             {/* head: tilts on the neck, turns a little toward where he looks */}
-            <g transform={`translate(0, ${-shoulderLift * 0.4}) rotate(${p.tilt}, 0, ${SHOULDER_Y - 10})`}>
+            <g transform={`translate(0, ${-shoulderLift * 0.4}) rotate(${headTilt}, 0, ${SHOULDER_Y - 10})`}>
               <rect x={-24} y={SHOULDER_Y - 40} width={48} height={40} fill={skin} {...O} />
               <g transform={`translate(0, ${HEAD_Y})`}>
                 {/* ears: the far one slips behind the head as he turns */}
@@ -349,19 +391,19 @@ export const Character: React.FC<{
                 {beard >= 0.3 ? (
                   <path d={`M -106 -2 Q -112 ${96 + 44 * beard} 0 ${100 + 44 * beard} Q 112 ${96 + 44 * beard} 106 -2 Q 82 62 ${lookX * 20} 66 Q -82 62 -106 -2 Z`} fill={hair} {...O} />
                 ) : null}
-                <Face expression={expression} t={t} seed={seed} talking={talking ?? act === "phone"} skin={skin} look={lookX} isSam={isSam} wrinkles={wrinkles} />
+                <Face expression={expression} t={t} open={open} lid={lid} skin={skin} look={lookX} lookY={lk.y} isSam={isSam} wrinkles={wrinkles} />
                 {beard >= 0.55 ? <path d={`M ${-46 + lookX * 20} 36 Q ${-22 + lookX * 20} 20 ${lookX * 20} 32 Q ${24 + lookX * 20} 20 ${48 + lookX * 20} 36 Q ${30 + lookX * 20} 46 ${lookX * 20} 40 Q ${-30 + lookX * 20} 46 ${-46 + lookX * 20} 36 Z`} fill={hair} {...O} strokeWidth={5} /> : null}
                 {isSam ? (
                   <>
                     <path d="M -110 -10 L -104 44 L -88 38 L -92 -10 Z M 110 -10 L 104 44 L 88 38 L 92 -10 Z" fill={hair} />
-                    <Curls color={hair} t={t} bounce={Math.abs(p.bob) / 20} />
+                    <g transform={`rotate(${hairRot * 0.5}, 0, 40)`}><Curls color={hair} t={t} bounce={Math.abs(p0.bob - p6.bob) / 12} /></g>
                   </>
                 ) : (
                   <>
-                    <path d={`M -112 8 Q -124 -108 -12 -120 Q 50 -152 86 -112 Q 122 -84 112 8 Q 104 ${-48 - recede} 54 ${-62 - recede} Q 14 ${-48 - recede} -36 ${-64 - recede} Q -90 ${-56 - recede} -112 8 Z`}
+                    <g transform={`rotate(${hairRot * 0.4}, 0, 40)`}><path d={`M -112 8 Q -124 -108 -12 -120 Q 50 -152 86 -112 Q 122 -84 112 8 Q 104 ${-48 - recede} 54 ${-62 - recede} Q 14 ${-48 - recede} -36 ${-64 - recede} Q -90 ${-56 - recede} -112 8 Z`}
                       fill={hair} {...O} />
                     <path d="M -36 -108 Q 0 -128 46 -116" fill="none" stroke={C.ink} strokeWidth={4} strokeLinecap="round" opacity={0.35} />
-                    <path d="M -64 -86 Q -30 -102 6 -98" fill="none" stroke={mix(hair, "#FFFFFF", 0.3)} strokeWidth={6} strokeLinecap="round" />
+                    <path d="M -64 -86 Q -30 -102 6 -98" fill="none" stroke={mix(hair, "#FFFFFF", 0.3)} strokeWidth={6} strokeLinecap="round" /></g>
                     <g fill="none" stroke={C.ink} strokeWidth={6} transform={`translate(${lookX * 22}, 0)`}>
                       <circle cx={-38} cy={-6} r={33} fill={C.white} fillOpacity={0.16} />
                       <circle cx={38} cy={-6} r={33} fill={C.white} fillOpacity={0.16} />

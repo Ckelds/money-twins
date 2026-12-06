@@ -85,7 +85,11 @@ python -m studio auth youtube                           # once, for this channel
   - `TwinsLong.tsx`: the long 16:9 composition (the shot library, camera, transitions, sound effects). `Thumbnails.tsx`: the thumbnails. `Branding.tsx`: channel avatar and banner.
   - `TwoPaths.tsx`: the old Shorts composition (paper-slide cuts, split "Meanwhile" screens, counters, age ruler, chart, captions).
   - `theme.tsx`: palette, boil/grain filters, ink text, tags. `fonts.ts` + `public/fonts/` (licences included).
-  - `Character.tsx`: Max and Sam, the 16 actions of `ACTIONS` in `studio/twopaths.py`, ageing.
+  - `Character.tsx`: Max and Sam, the 21 actions of `ACTIONS` in `studio/twopaths.py`, ageing. Poses are held and
+    change on keys; `motion.ts` (the same motion layer as our Odd Footnotes rig) gives springs with anticipation,
+    follow-through, small moving holds, eye targets, blinks, a mouth from the voice envelope, nods on stressed words
+    and walking locked to the ground. A gesture plays once on its key; nothing loops except dancing, sleeping and
+    small busy hands (typing, stirring). `CharTest` is a short acted scene for checking the motion by eye.
   - `Places.tsx`: the 11 places of `SCENES` in `studio/twopaths.py`. `Objects.tsx`: every scenario `icon` plus props.
   - `Sheets.tsx`: contact sheets (`CastSheet`, `PlacesSheet`, `ObjectsSheet`) for checking drawings by eye.
   - The value lists in `studio/twopaths.py` (SCENES, ACTIONS) and the icons in `config/scenarios.json` must match the

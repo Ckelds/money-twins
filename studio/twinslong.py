@@ -368,7 +368,7 @@ YOUR JOB NOW: write one chapter of the planned video, in two steps.
 {shots}
 - cues: pin the shot's events to words. Each cue is an event the shot has and one word copied exactly from this shot's narration (its first occurrence is used): the word on which it should happen, usually the number or the key word. Give the shot's first listed cues (they make it work); the others when they help.
 - age: the twins' age at the end of the shot; from_age: where a range starts (chart, money, whatif, calendar), else the same as age. Ages rise through the chapter. A money number in a shot must be from the by_age row for its age (or a card, or what_if).
-- twin, place, action, react, place2, action2, react2: who and what is on screen (see each shot). Places: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park; the spender is in habit_scene when his choice happens; "storm" for the fall, "stage" for the big reveal. Actions: idle, walk, sip, dance, phone, shop, cook, work, sleep, cheer, shock, facepalm, shrug, count, worry, relax. react is the action after the 'hit' cue (same as action if nothing changes). Fill every field; unused ones are ignored.
+- twin, place, action, react, place2, action2, react2: who and what is on screen (see each shot). Places: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park; the spender is in habit_scene when his choice happens; "storm" for the fall, "stage" for the big reveal. Actions: idle, walk (standing; only the fork shot really walks), sip, dance, phone, shop, cook, work, sleep, cheer (one jump, then arms up), shock (a take), facepalm, shrug, count, worry, relax, talk, think, point, wave, laugh. Each gesture happens once on its cue and then holds, so pick the one the moment needs. react is the action after the 'hit' cue (same as action if nothing changes). A twin's line in quotes makes his mouth move with the voice; say who speaks just before the quote ("Max says, '...'"). Fill every field; unused ones are ignored.
 - card: a card key for bignumber and whatif (whatif_* keys), else "none". The narration must say that number.
 - sticker: usually "". At most one shot in four gets one: a word that adds to the picture ("SAME FACE", a sign, a label), never one that explains the joke. Max 24 characters; numbers in it follow the same rules.
 - pause: "short" or "long" lets a picture land after a big number or a punchline; mostly "none".
@@ -772,6 +772,55 @@ def _prices(bars: list[dict], fall: dict | None) -> list[dict]:
     return out
 
 
+STOP = {"the", "a", "an", "and", "or", "but", "of", "to", "in", "on", "at", "for", "with", "from", "by", "it", "its",
+        "was", "were", "is", "are", "be", "been", "had", "has", "have", "he", "she", "they", "them", "his", "her",
+        "their", "that", "this", "then", "than", "as", "so", "not", "no", "about", "into", "over", "after", "still"}
+
+
+def _accents(ws: list[dict]) -> list[float]:
+    """Stressed words (absolute times) for nods: 1 per phrase, 2 in a long one. Numbers, names and long words win."""
+    out, phrase = [], []
+
+    def flush():
+        scored = []
+        for j, w in enumerate(phrase):
+            k = _norm(w["text"])
+            if not k or k in STOP:
+                continue
+            score = len(k) / 8 + (3 if any(c.isdigit() for c in k) else 0) + (2 if j and w["text"][:1].isupper() else 0)
+            scored.append((score, w["start"]))
+        for _, at in sorted(scored, reverse=True)[:2 if len(phrase) >= 8 else 1]:
+            if all(abs(at - o) > 0.6 for o in out):
+                out.append(at)
+        phrase.clear()
+
+    for w in ws:
+        phrase.append(w)
+        if re.search(r"[.?!,;:]['\"’”]?$", w["text"]):
+            flush()
+    flush()
+    return sorted(round(a, 2) for a in out)
+
+
+ENVELOPE = True  # the pipeline stores the voice loudness per frame (mouths) before the music goes in
+
+
+def envelope(wav_path, fps: int = 30) -> str:
+    """Voice loudness per video frame as one digit 0-9: RMS per frame, scaled to the loud end, with a gate so
+    pauses read as a closed mouth."""
+    import numpy as np
+    import soundfile as sf
+    voice, sr = sf.read(str(wav_path))
+    mono = voice.mean(axis=1) if voice.ndim > 1 else voice
+    hop = sr / fps
+    n = int(len(mono) / hop)
+    rms = np.array([np.sqrt(np.mean(mono[int(i * hop):int((i + 1) * hop)] ** 2) + 1e-12) for i in range(n)])
+    ref = np.percentile(rms, 95) or 1.0
+    lvl = np.clip(rms / ref, 0, 1)
+    lvl[lvl < 0.12] = 0
+    return "".join(str(int(round(x * 9))) for x in lvl)
+
+
 def _talk(narration: str, ws: list[dict], default: str) -> list[dict]:
     """Who speaks when: words inside quotes are a twin's line (the name said just before or after it, else `default`)."""
     words = narration.split()
@@ -823,6 +872,7 @@ def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict)
             "card": x.get("card", "none"), "sticker": x.get("sticker", ""), "cueAt": cue_at,
             "words": [{"text": w["text"], "start": w["start"], "end": w["end"]} for w in ws],
             "talk": _talk(x["narration"], ws, x.get("twin", s)) if x.get("shot") != "title" else [],
+            "accents": _accents(ws),
         })
     for i in range(len(shots)):
         shots[i]["transition"] = _transition(shots, i)
@@ -863,6 +913,7 @@ def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict)
         "final": {"value": snap[f"{s}_fund_value"], "putIn": snap[f"{s}_put_in"], "spent": snap[f"{p}_spent"],
                   "valueNum": v["value"], "spentNum": v["spent"]},
         "fall": snap["fund_biggest_fall"],
+        "envelope": timings.get("envelope", ""),
         "footer": ("Hypothetical · fund prices: EODHD, SPY adjusted for dividends · prices of the twins' choices are "
                    "assumptions · not adjusted for inflation · not advice") if snap["provider"] == "eodhd" else "DEMO prices",
     }

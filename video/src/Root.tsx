@@ -91,7 +91,7 @@ export const RemotionRoot: React.FC = () => (
     defaultProps={defaults}
     calculateMetadata={fromDuration<TwoPathsProps>()}
   />
-  <Composition id="CharTest" component={CharTest} durationInFrames={Math.round(2.6 * 16 * 2 * FPS)} fps={FPS} width={1920} height={1080} />
+  <Composition id="CharTest" component={CharTest} durationInFrames={22 * FPS} fps={FPS} width={1920} height={1080} />
   <Composition id="TwinsLong" component={TwinsLong} durationInFrames={24 * FPS} fps={FPS} width={LW} height={LH}
     defaultProps={longDefaults} calculateMetadata={fromDuration<TwinsLongProps>()} />
   <Still id="Thumbnail" component={Thumbnail} width={1280} height={720} defaultProps={longDefaults} />

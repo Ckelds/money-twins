@@ -310,7 +310,7 @@ def llm_view(snap: dict) -> dict:
 KINDS = ["hook", "setup", "choices", "life", "crash", "reveal", "punchline"]
 SCENES = ["apartment", "office", "cafe", "bar", "shop", "street", "kitchen", "beach", "storm", "stage", "park"]
 ACTIONS = ["idle", "walk", "sip", "dance", "phone", "shop", "cook", "work", "sleep", "cheer", "shock", "facepalm",
-           "shrug", "count", "worry", "relax"]
+           "shrug", "count", "worry", "relax", "talk", "think", "point", "wave", "laugh"]
 
 SCHEMA = {
     "type": "object",

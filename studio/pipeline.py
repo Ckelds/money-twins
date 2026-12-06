@@ -100,6 +100,9 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
                     "description": fmt.build_description(script, snapshot, channel_cfg, timings),
                     "tags": script["tags"][:15], "is_demo": bool(snapshot.get("is_demo"))}
         write_json(job_dir / "metadata.json", metadata)
+        if getattr(fmt, "ENVELOPE", False):  # mouths follow the voice, measured before the music goes in
+            timings["envelope"] = fmt.envelope(job_dir / "voice.wav")
+            write_json(job_dir / "timings.json", timings)
         mix_music(job_dir / "voice.wav", job_id, styles=channel_cfg.get("music_styles"))
         if not render_video:
             write_review_sheet(job_dir, script, metadata, status, fmt.CHECKLIST, getattr(fmt, "review_lines", None))
