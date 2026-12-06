@@ -374,7 +374,7 @@ def _check_chapter(ch: dict, plan: dict, snap: dict) -> list[str]:
         if plan["kind"] == "ending":
             break
         ok = allowed | {v for v in rows.get(b["age"], {}).values() if isinstance(v, str)}
-        for m in re.finditer(r"\$[\d,]+(?:\.\d+)?(?: million)?", b["narration"]):
+        for m in re.finditer(r"\$\d{1,3}(?:,\d{3})*(?:\.\d+)?(?: million)?", b["narration"]):
             if m.group(0) not in ok:
                 out.append(f"{m.group(0)} in beat {k} (age {b['age']}) is not in the by_age row for age {b['age']}, a card or what_if; "
                            "the screen shows that row")

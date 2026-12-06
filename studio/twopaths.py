@@ -438,7 +438,7 @@ def _check_structure(segs: list[dict], snap: dict) -> list[str]:
             continue
         row = rows.get(x["age"], {})
         ok = allowed_any | {v for v in row.values() if isinstance(v, str)}
-        for m in re.finditer(r"\$[\d,]+(?:\.\d+)?", x["narration"]):
+        for m in re.finditer(r"\$\d{1,3}(?:,\d{3})*(?:\.\d+)?", x["narration"]):
             if m.group(0) not in ok:
                 out.append(f"{m.group(0)} in the age {x['age']} segment is not in the by_age row for age {x['age']}; "
                            "the counters on screen show that row")
