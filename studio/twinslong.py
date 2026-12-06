@@ -263,6 +263,7 @@ OUTLINE_SCHEMA = {
         "minutes": {"type": "integer", "description": "planned length, 5 to 20"},
         "why_this_length": {"type": "string"},
         "running_gag": {"type": "string"},
+        "life": {"type": "string", "description": "4-6 life events with ages that the chapters hang on (new job, a partner, moving, a wedding, a kid, mom's 60th...), the same for the whole video"},
         "sign_spender": {"type": "string", "description": "the spender's path on a signpost, 1-2 words, max 14 characters (e.g. BUSINESS)"},
         "sign_saver": {"type": "string", "description": "the saver's path on a signpost, 1-2 words, max 14 characters (e.g. ECONOMY)"},
         "chapters": {"type": "array", "items": {"type": "object", "properties": {
@@ -279,7 +280,7 @@ OUTLINE_SCHEMA = {
         "description": {"type": "string", "description": "3-5 plain sentences for YouTube, before the chapter list"},
         "tags": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["title", "thumbnail_text", "minutes", "why_this_length", "running_gag", "sign_spender", "sign_saver",
+    "required": ["title", "thumbnail_text", "minutes", "why_this_length", "running_gag", "life", "sign_spender", "sign_saver",
                  "chapters", "description", "tags"],
     "additionalProperties": False,
 }
@@ -288,7 +289,7 @@ OUTLINE_SCHEMA = {
 def _beat_schema(card_keys: list[str]) -> dict:
     return {
         "type": "object",
-        "properties": {"beats": {"type": "array", "items": {"type": "object", "properties": {
+        "properties": {"draft": {"type": "string"}, "beats": {"type": "array", "items": {"type": "object", "properties": {
             "shot": {"type": "string", "enum": SHOT_TYPES},
             "narration": {"type": "string"},
             "age": {"type": "integer"},
@@ -310,7 +311,7 @@ def _beat_schema(card_keys: list[str]) -> dict:
             "required": ["shot", "narration", "age", "from_age", "twin", "place", "action", "react", "place2", "action2",
                          "react2", "card", "sticker", "cues", "pause"],
             "additionalProperties": False}}},
-        "required": ["beats"],
+        "required": ["draft", "beats"],
         "additionalProperties": False,
     }
 
@@ -321,6 +322,11 @@ def _shot_menu() -> str:
 
 BASE = """You write for "{channel}", a funny but factual YouTube channel. Max and Sam are twin brothers: they grew up in the same house and start at 25 with the same kind of job and the same pay. Then they make different money decisions. In DATA, the spender ({spender}) makes a choice that costs money every month (spender_habit); the saver ({saver}) takes the cheaper path and puts the difference into an S&P 500 index fund every month. We follow them from 25 to 45. The fund numbers are real history; the twins, their lives and the prices are made up.
 
+THE TWINS (always the same people, whoever saves in this video)
+- Max: glasses, side parting, blue sweater. Careful, dry, a little formal; makes lists, labels things, reads instructions, deadpan one-liners. Secretly sentimental.
+- Sam: curly hair, a beard that grows over the years, yellow hoodie. Warm, loud laugh, plays guitar badly, says yes first and thinks later, hugs everyone.
+- They tease each other like brothers and always show up for each other. Their mom calls them both every Sunday.
+
 This is a long video (16:9, 5-9 minutes), not a Short. It is an animated explainer: every picture is built from the numbers or shows exactly what the narration says, and things happen on screen on the spoken word. It must feel like a story with a point, not a template: a warm, dry storyteller with good timing, small specific details, a running gag, real turning points from DATA (the biggest fall, the best and worst years, the "what if" versions). Both twins are likeable; the spender has fun and the story is not a lecture. Kind jokes only, never about groups of people.
 
 HARD RULES (a draft that breaks one is rejected automatically)
@@ -328,13 +334,21 @@ HARD RULES (a draft that breaks one is rejected automatically)
 - A number belongs to its moment: in a scene set in a given year, use only facts known by then (the by_age row, a calendar year's own return and its *_so_far counts). Whole-story totals (fund_*_whole_story, fund_best_year, fund_worst_year) only in the ending or as an explicit flash-forward.
 - The prices of the twins' choices are assumptions: say so ("say", "let's assume") the first time a price comes up and whenever the setup is repeated.
 - No advice, predictions or promises: never "you should", "start investing", "will grow", "guaranteed", "get rich". Past results only; it is one hypothetical plan, not a recommendation of any fund.
-- Say "an S&P 500 index fund" or "the fund", never a ticker or a brand. No real people, brands, shops or places."""
+- Say "an S&P 500 index fund" or "the fund", never a ticker or a brand. No real people, brands, shops or places.
+
+HOW IT SHOULD SOUND
+- A storyteller, not a ledger. The numbers are the spine, the twins' lives are the story: jobs, partners, moving, birthdays, the Sunday call. Money moments land because we care about the people.
+- Few spoken numbers. The screen shows the totals in its number shots; the narration says only the numbers that matter in that moment (about 3 per chapter, more only in a what-if game or the ending). Never read out a year-by-year list of returns.
+- Every joke has a setup and a payoff, built from a concrete detail (the label maker, the cracked guitar string, the coupon), not a random quip. Fewer, better jokes.
+- Full, natural sentences with varied length, the way a person tells a story out loud. No telegraph fragments ("Silence. Couch. Window."), no captions-as-jokes.
+- Dialogue in quotes is welcome: a line from Max or Sam often says more than narration."""
 
 OUTLINE_SYSTEM = BASE + """
 
 YOUR JOB NOW: plan the video.
 - minutes: pick 5 to 9 from how much good material DATA really has. A thin story gets 5-6 minutes; never stretch. Narration runs about 125 words a minute with the pauses, so the chapters' words must add up to about minutes x 125.
 - chapters: first a cold_open (age_from = age_to = 25 is not required; it can flash forward), max 45 words: start with the strongest fact or image, no greeting, the hook lands in the first sentence. Then 4 to 7 chapters in age order covering 25 to 45, then one ending (age 45) with the reveal (fund value, put in, spent) and a callback to the cold open.
+- life: plan the twins' lives first (4-6 events with ages). Each chapter is built around a life moment AND one real money turn from DATA (the fall, a big year, a what-if, the reveal); a chapter that is only "the fund went up again" is not a chapter.
 - Each chapter: its own opening hook, real material from DATA (by_age rows, the fall, calendar years, what_if versions, card_keys), and an ending that pulls into the next one.
 - No template feel (YouTube does not pay for repetitive, mass-produced videos): build the chapters differently. One can be a what-if game, one a flash-forward, one a single day in each twin's life, one a race against the clock of the fall. Endings vary too: an open question at most twice in the whole video; otherwise a twist, a reveal of a number, a cut to the other twin, a line of dialogue.
 - The running gag shows up in at most 4 chapters, in a new form each time; no catchphrase or refrain is repeated.
@@ -346,24 +360,27 @@ YOUR JOB NOW: plan the video.
 
 CHAPTER_SYSTEM = BASE + """
 
-YOUR JOB NOW: write one chapter of the planned video as a SHOT LIST. Think like the animator: pick the picture first, then write the narration for what is on screen. A shot is one picture while its narration is spoken.
-- narration: 6 to 26 words (about 3-10 seconds), made to be heard. Short sentences. It must talk about what the shot shows: if the narration mentions a thing the picture cannot show, pick a shot that can, or cut the thing.
+YOUR JOB NOW: write one chapter of the planned video, in two steps.
+1. draft: write the chapter as the storyteller would say it, start to finish, as plain text: the story, the jokes, the dialogue, the few numbers that matter. Read it aloud in your head; it must flow and be funny on its own.
+2. beats: cut the draft into a SHOT LIST, like an animator. Each shot is one picture while its narration (one or two sentences of the draft, nearly word for word) is spoken. Pick the shot that shows exactly what those words say; if a sentence talks about something no shot can show, rewrite it so it can be shown, or drop it.
+- narration: 6 to 26 words (about 3-10 seconds) per shot.
 - shot, from this library (Max is always on the left, Sam on the right):
 {shots}
 - cues: pin the shot's events to words. Each cue is an event the shot has and one word copied exactly from this shot's narration (its first occurrence is used): the word on which it should happen, usually the number or the key word. Give the shot's first listed cues (they make it work); the others when they help.
 - age: the twins' age at the end of the shot; from_age: where a range starts (chart, money, whatif, calendar), else the same as age. Ages rise through the chapter. A money number in a shot must be from the by_age row for its age (or a card, or what_if).
 - twin, place, action, react, place2, action2, react2: who and what is on screen (see each shot). Places: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park; the spender is in habit_scene when his choice happens; "storm" for the fall, "stage" for the big reveal. Actions: idle, walk, sip, dance, phone, shop, cook, work, sleep, cheer, shock, facepalm, shrug, count, worry, relax. react is the action after the 'hit' cue (same as action if nothing changes). Fill every field; unused ones are ignored.
 - card: a card key for bignumber and whatif (whatif_* keys), else "none". The narration must say that number.
-- sticker: a short word or phrase that pops on 'hit' (a punchline, "SAME FACE", "uh-oh"), max 24 characters, or "". Numbers in it follow the same rules.
+- sticker: usually "". At most one shot in four gets one: a word that adds to the picture ("SAME FACE", a sign, a label), never one that explains the joke. Max 24 characters; numbers in it follow the same rules.
 - pause: "short" or "long" lets a picture land after a big number or a punchline; mostly "none".
-- Rhythm: vary shot types and lengths; never the same shot three times in a row; a closeup or a split between number shots. One chapter of a few minutes uses about 15-30 shots.
+- Rhythm: vary shot types and lengths; never the same shot three times in a row; a closeup, together or split between number shots. Number shots (race, money, bignumber, chart) carry their numbers on screen: the narration does not have to read them out.
 - Do not reuse a joke line or a sentence pattern from earlier in the plan; no "At N, X's fund is $Y" line in every chapter.
 - Hit the chapter's planned words within about 15 percent. Start with the chapter's opening hook; end with its open question (the ending: the callback)."""
 
 
 def _plan_text(outline: dict) -> str:
-    return "\n".join(f"{i}. [{c['kind']}] {c['title']} (ages {c['age_from']}-{c['age_to']}, ~{c['words']} words): {c['plan']}"
-                     for i, c in enumerate(outline["chapters"]))
+    return f"Life: {outline.get('life', '')}\n" + "\n".join(
+        f"{i}. [{c['kind']}] {c['title']} (ages {c['age_from']}-{c['age_to']}, ~{c['words']} words): {c['plan']}"
+        for i, c in enumerate(outline["chapters"]))
 
 
 def _outline(snap: dict, cfg: dict, history: list[str], feedback: list[str]) -> dict:
@@ -395,8 +412,8 @@ def _write_chapter(snap: dict, cfg: dict, outline: dict, i: int, feedback: list[
               "Write it now.")
     out = llm.structured(system=CHAPTER_SYSTEM.format(**_names(snap, cfg), shots=_shot_menu()), prompt=prompt,
                          schema=_beat_schema(list(snap["_cards"])), model=cfg["llm"]["writer_model"],
-                         backend=cfg["llm"]["backend"], effort="medium")
-    return {"title": ch["title"], "kind": ch["kind"], "beats": out["beats"]}
+                         backend=cfg["llm"]["backend"], effort="high")
+    return {"title": ch["title"], "kind": ch["kind"], "draft": out["draft"], "beats": out["beats"]}
 
 
 def check_outline(o: dict) -> list[str]:
@@ -491,6 +508,15 @@ def _check_chapter(ch: dict, plan: dict, snap: dict) -> list[str]:
         ages = [b["age"] for b in beats]
         if any(b2 < b1 for b1, b2 in zip(ages, ages[1:])):
             out.append(f"Ages must not go down inside the chapter; got {ages}")
+    stickers = sum(1 for b in beats if b["sticker"])
+    if stickers > len(beats) // 4 + 1:
+        out.append(f"{stickers} of {len(beats)} shots have a sticker; at most one in four, and only where it adds to the picture")
+    spoken = len(re.findall(r"\$\d[\d,]*(?:\.\d+)?|\d+(?:\.\d+)?%", " ".join(b["narration"] for b in beats)))
+    games = sum(1 for b in beats if b["shot"] in ("whatif", "bignumber"))
+    budget = 2 if plan["kind"] == "cold_open" else 6 if plan["kind"] == "ending" else 3 + min(games, 3)
+    if spoken > budget:
+        out.append(f"The narration says {spoken} money amounts and percentages; keep it to {budget} or fewer: the number shots "
+                   "show the totals on screen, so say only the ones that matter")
     kinds = [b["shot"] for b in beats]
     for a, b, c in zip(kinds, kinds[1:], kinds[2:]):
         if a == b == c:
@@ -661,8 +687,9 @@ Check the TEXT against DATA. Mark an issue "high" if:
 - a price of the twins' choices is presented as a fact instead of an assumption;
 - it gives investment advice, a prediction or a promise ("you should", "will", "guaranteed");
 - a joke is mean, or about a group of people;
-- a chapter repeats another chapter almost word for word, or the video feels like a template (every chapter built the same way).
-Mark "low" for style problems and scenes that do not fit the words. Give the chapter index of each issue (-1 for title or description). verdict = "revise" only if there is at least one high issue."""
+- a chapter repeats another chapter almost word for word, or the video feels like a template (every chapter built the same way);
+- a chapter reads like a ledger (numbers one after another with no story) or has no life moment of the twins at all.
+Mark "low" for style problems, jokes that do not land (say how to fix them) and scenes that do not fit the words. Give the chapter index of each issue (-1 for title or description). verdict = "revise" only if there is at least one high issue."""
 
 
 def critic_review(snap: dict, script: dict, cfg: dict) -> dict:
@@ -745,6 +772,27 @@ def _prices(bars: list[dict], fall: dict | None) -> list[dict]:
     return out
 
 
+def _talk(narration: str, ws: list[dict], default: str) -> list[dict]:
+    """Who speaks when: words inside quotes are a twin's line (the name said just before or after it, else `default`)."""
+    words = narration.split()
+    out, inside, start, who = [], False, 0, default
+    for k, w in enumerate(words):
+        opens = w.startswith(("'", '"', "‘", "“"))
+        closes = w.rstrip(".,!?;:").endswith(("'", '"', "’", "”")) and (len(w) > 1 or inside)
+        if opens and not inside:
+            inside, start = True, k
+            near = [x.strip(".,!?;:'\"").capitalize() for x in words[max(0, k - 4):k]]
+            who = next((n for n in reversed(near) if n in NAMES), None)
+        if inside and (closes and (k > start or w.count("'") + w.count('"') >= 2)):
+            inside = False
+            if who is None:
+                after = [x.strip(".,!?;:'\"").capitalize() for x in words[k + 1:k + 4]]
+                who = next((n for n in after if n in NAMES), default)
+            if k < len(ws):
+                out.append({"who": who, "start": ws[start]["start"], "end": ws[k]["end"]})
+    return out
+
+
 def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict) -> dict:
     segs, seg_t = script["segments"], timings["segments"]
     words: dict[int, list[dict]] = {}
@@ -774,6 +822,7 @@ def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict)
             "place2": x.get("place2", "park"), "action2": x.get("action2", "idle"), "react2": x.get("react2", "idle"),
             "card": x.get("card", "none"), "sticker": x.get("sticker", ""), "cueAt": cue_at,
             "words": [{"text": w["text"], "start": w["start"], "end": w["end"]} for w in ws],
+            "talk": _talk(x["narration"], ws, x.get("twin", s)) if x.get("shot") != "title" else [],
         })
     for i in range(len(shots)):
         shots[i]["transition"] = _transition(shots, i)

@@ -4,6 +4,7 @@ import type { Action } from "./Character";
 import { ChannelAvatar, ChannelBanner } from "./Branding";
 import { ThumbBigNumber, ThumbVersus, Thumbnail } from "./Thumbnails";
 import { CastSheet, ObjectsSheet, PlacesSheet } from "./Sheets";
+import { CharTest } from "./CharTest";
 import { TwoPaths, type TwoPathsProps } from "./TwoPaths";
 import { LH, LW, TwinsLong, type TwinsLongProps } from "./TwinsLong";
 
@@ -90,6 +91,7 @@ export const RemotionRoot: React.FC = () => (
     defaultProps={defaults}
     calculateMetadata={fromDuration<TwoPathsProps>()}
   />
+  <Composition id="CharTest" component={CharTest} durationInFrames={Math.round(2.6 * 16 * 2 * FPS)} fps={FPS} width={1920} height={1080} />
   <Composition id="TwinsLong" component={TwinsLong} durationInFrames={24 * FPS} fps={FPS} width={LW} height={LH}
     defaultProps={longDefaults} calculateMetadata={fromDuration<TwinsLongProps>()} />
   <Still id="Thumbnail" component={Thumbnail} width={1280} height={720} defaultProps={longDefaults} />

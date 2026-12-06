@@ -22,7 +22,10 @@ export type Shot = {
   type: string; start: number; end: number; chapter: number; chapterKind: string; first: boolean; transition: string;
   age: number; fromAge: number; twin: string; place: string; action: Action; react: Action; place2: string;
   action2: Action; react2: Action; card: string; sticker: string; cueAt: Record<string, number>; words: Word[];
+  talk?: { who: string; start: number; end: number }[];
 };
+/** The lines a twin speaks in the current shot (absolute times), so his mouth moves while the narrator says them. */
+const TalkCtx = React.createContext<{ talk: { who: string; start: number; end: number }[]; shotStart: number }>({ talk: [], shotStart: 0 });
 type Chapter = { index: number; kind: string; title: string; start: number; spent: string; fund: string };
 
 export type TwinsLongProps = {
@@ -120,6 +123,9 @@ const Lined: React.FC<{ color?: string }> = ({ color = C.paper }) => (
 /** A twin at (x, y) whose pose eases from `from` to `action` starting at `at`, with a little squash and stretch. */
 const Twin: React.FC<{ name: string; x: number; y: number; s?: number; t: number; age: number; action: Action; from?: Action; at?: number;
   facing?: number; cup?: string }> = ({ name, x, y, s = 1, t, age, action, from, at = -9, facing = 1, cup }) => {
+  const talkCtx = React.useContext(TalkCtx);
+  const abs = t + talkCtx.shotStart;
+  const talking = talkCtx.talk.some((l) => l.who === name && abs >= l.start - 0.05 && abs <= l.end + 0.05);
   const changing = from !== undefined && from !== action && t >= at;
   const k = changing ? clamp((t - at) / 0.25) : 1;
   const d = t - at;
@@ -128,7 +134,7 @@ const Twin: React.FC<{ name: string; x: number; y: number; s?: number; t: number
   return (
     <g transform={`translate(${x}, ${y}) scale(${s * (1 - sq)}, ${s * (1 + sq)})`}>
       <Character name={name} action={shown} from={changing ? from : undefined} blend={k} age={ageFrac(age)}
-        t={t + (name === "Sam" ? 1.3 : 0)} facing={facing} cup={cup} />
+        t={t + (name === "Sam" ? 1.3 : 0)} facing={facing} cup={cup} talking={talking || undefined} />
     </g>
   );
 };
@@ -920,7 +926,9 @@ export const TwinsLong: React.FC<TwinsLongProps> = (p) => {
           const k = i === 0 ? 1 : (time - vStart(i)) / TRANS;
           return (
             <Transition key={i} kind={s.transition} k={k} id={String(i)}>
-              <g filter="url(#boil)"><Comp s={s} t={t} cue={cue} p={p} dur={s.end - s.start} prevAge={i > 0 ? shots[i - 1].age : 25} /></g>
+              <TalkCtx.Provider value={{ talk: s.talk ?? [], shotStart: s.start }}>
+                <g filter="url(#boil)"><Comp s={s} t={t} cue={cue} p={p} dur={s.end - s.start} prevAge={i > 0 ? shots[i - 1].age : 25} /></g>
+              </TalkCtx.Provider>
             </Transition>
           );
         })}
