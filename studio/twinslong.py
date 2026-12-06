@@ -7,8 +7,8 @@ few "what if" versions of the plan (started at 30, sold at the bottom, paused du
 at 35). Every number on screen and in the narration comes from that DATA.
 
 Writing follows the long-form pattern: an outline (cold open, 4-9 chapters, ending) whose length Claude picks from
-how much there is to tell, then all chapters written in parallel, then only the chapters with problems are written
-again. Each chapter is a list of beats; each beat is one picture (a split scene of the twins, the chart, the ledger
+how much there is to tell, then the chapters one after another (each sees the ones already written, so jokes and
+structure do not repeat), then only the chapters with problems are written again, each seeing all the others. Each chapter is a list of beats; each beat is one picture (a split scene of the twins, the chart, the ledger
 or a number card) for about 6-10 seconds of narration.
 """
 from __future__ import annotations
@@ -17,7 +17,6 @@ import datetime as dt
 import json
 import random
 import re
-from concurrent.futures import ThreadPoolExecutor
 
 from . import llm
 from . import twopaths as tp
@@ -255,6 +254,7 @@ YOUR JOB NOW: plan the video.
 - chapters: first a cold_open (age_from = age_to = 25 is not required; it can flash forward), max 45 words: start with the strongest fact or image, no greeting, the hook lands in the first sentence. Then 4 to 9 chapters in age order covering 25 to 45, then one ending (age 45) with the reveal (fund value, put in, spent) and a callback to the cold open.
 - Each chapter: its own opening hook, real material from DATA (by_age rows, the fall, calendar years, what_if versions, card_keys), and an ending that pulls into the next one.
 - No template feel (YouTube does not pay for repetitive, mass-produced videos): build the chapters differently. One can be a what-if game, one a flash-forward, one a single day in each twin's life, one a race against the clock of the fall. Endings vary too: an open question at most twice in the whole video; otherwise a twist, a reveal of a number, a cut to the other twin, a line of dialogue.
+- The running gag shows up in at most 4 chapters, in a new form each time; no catchphrase or refrain is repeated.
 - Plan 2 or 3 mirror moments at real turning points (the fall, a big year, the reveal): both twins doing exactly the same thing at the same moment, twins being twins. Write them into those chapters' plans.
 - Plan when the twins are together (birthdays, family dinners, helping each other move) and when they are apart; the picture changes with it.
 - title: max 70 characters, curious and specific. thumbnail_text: 2-4 words. description: 3-5 plain sentences that say the result and that the prices are assumptions. tags: 6-10 plain words.
@@ -296,11 +296,16 @@ def _names(snap: dict, cfg: dict) -> dict:
 
 
 def _write_chapter(snap: dict, cfg: dict, outline: dict, i: int, feedback: list[str] | None = None,
-                   previous: dict | None = None) -> dict:
+                   previous: dict | None = None, others: dict[int, dict] | None = None) -> dict:
     ch = outline["chapters"][i]
     fb = ""
+    if others:
+        fb += ("\nTHE OTHER CHAPTERS, ALREADY WRITTEN. Do not repeat their lines, jokes, refrains or the way they are "
+               "built; continue the story from them:\n"
+               + "\n".join(f"[{k}. {c['title']}] " + " ".join(b["narration"] for b in c["beats"]) for k, c in sorted(others.items()))
+               + "\n")
     if feedback:
-        fb = ("\nYOUR PREVIOUS VERSION OF THIS CHAPTER WAS REJECTED. Fix these problems and keep what worked:\n- "
+        fb += ("\nYOUR PREVIOUS VERSION OF THIS CHAPTER WAS REJECTED. Fix these problems and keep what worked:\n- "
               + "\n- ".join(feedback) + "\nPrevious version:\n" + json.dumps(previous, indent=1) + "\n")
     prompt = (f"DATA (JSON):\n{json.dumps(llm_view(snap), indent=1)}\n\nTHE PLAN (title: {outline['title']}; "
               f"running gag: {outline['running_gag']}):\n{_plan_text(outline)}\n\nWRITE CHAPTER {i}: {json.dumps(ch)}\n{fb}\n"
@@ -470,15 +475,18 @@ def write_script(snap: dict, cfg: dict, history_titles: list[str], feedback: lis
                 break
             print("   outline rejected:", *problems, sep="\n   - ")
         print(f"   {outline['minutes']} min, {len(outline['chapters'])} parts: {outline['title']}")
-        with ThreadPoolExecutor(max_workers=6) as ex:
-            chapters = list(ex.map(lambda i: _write_chapter(snap, cfg, outline, i), range(len(outline["chapters"]))))
+        # one after another, so each chapter sees the ones before it and does not repeat them
+        chapters = []
+        for i in range(len(outline["chapters"])):
+            print(f"   chapter {i} ...")
+            chapters.append(_write_chapter(snap, cfg, outline, i, others=dict(enumerate(chapters))))
         todo = {}
     for _ in range(3):
         if todo:
             print(f"   rewriting chapters {sorted(todo)} ...")
-            with ThreadPoolExecutor(max_workers=6) as ex:
-                new = dict(zip(todo, ex.map(lambda i: _write_chapter(snap, cfg, outline, i, todo[i], chapters[i]), todo)))
-            chapters = [new.get(i, c) for i, c in enumerate(chapters)]
+            for i in sorted(todo):  # each rewrite sees all the other chapters as they are now
+                others = {k: c for k, c in enumerate(chapters) if k != i}
+                chapters[i] = _write_chapter(snap, cfg, outline, i, todo[i], chapters[i], others)
         script = _assemble(outline, chapters)
         todo = {i: p for i, p in chapter_problems(script, snap).items() if i >= 0}
         if not todo:

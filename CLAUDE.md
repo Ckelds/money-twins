@@ -11,7 +11,7 @@ fund. Twenty years later we see where each of them stands. American names and US
   code: every birthday, calendar-year returns, the biggest fall and the months back to the old high, and "what if"
   versions (started at 30, sold at the bottom, paused during the fall, the spender switched at 35); number cards
   (`cards`) put those on screen. Writing: an outline (cold open max ~20 s, 4-9 chapters, ending with a callback;
-  Claude picks the length from the material, ~140 words a minute), chapters written in parallel as beats (one
+  Claude picks the length from the material, ~140 words a minute), chapters written one after another as beats (each sees the others, so nothing repeats) (one
   picture per 6-10 s: `scene` split screen with Max left and Sam right, `chart`, `ledger`, `card`), then only the
   chapters with problems are rewritten. Twins in the same place are shown together in one wide place (money in
   thought bubbles); in different places the screen splits. 2-3 "mirror moments" (same action at a turning point);
