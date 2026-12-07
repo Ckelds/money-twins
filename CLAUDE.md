@@ -68,7 +68,12 @@ fund. Twenty years later we see where each of them stands. American names and US
 
 This channel is one of the owner's channels; shared rules and a change log are kept in the owner's private repos
 (STUDIO.md), and the coordinator session keeps this repo in step. Pronunciation fixes go in `SAY_AS` in
-`studio/tts.py` (shared with the other channels).
+`studio/tts.py` (shared with the other channels). Owner's rule for years in speech: `speakable()` in `studio/tts.py` turns years and
+decades into words before the voice, the American way: split in pairs (1995 "nineteen ninety-five", 2012 "twenty
+twelve"), a zero in the tens is "oh" (1905 "nineteen oh-five"), century years use "hundred" (1900 "nineteen hundred",
+never "hundred and"), 2000-2009 are whole numbers (2008 "two thousand eight"), decades too (1990s "nineteen nineties",
+the 2000s "the two thousands"). Money, percentages and counts with commas stay numbers; captions and on-screen text
+keep digits (`align.py` maps Whisper's digits to the same words).
 
 ## Commands
 

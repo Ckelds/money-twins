@@ -76,6 +76,43 @@ def _spoken_dates(t: str) -> str:
 
 
 
+def _two(n: int) -> str:
+    """0-99 as words ("seven", "forty-two")."""
+    if n < 20:
+        return _ONES[n]
+    tens, ones = divmod(n, 10)
+    return _TENS[tens] + (f"-{_ONES[ones]}" if ones else "")
+
+
+def year_words(y: int) -> str:
+    """A year the way an American says it (owner's rule): 1995 "nineteen ninety-five", 1905 "nineteen oh-five",
+    1900 "nineteen hundred", 2000-2009 "two thousand (eight)", 2012 "twenty twelve"."""
+    if 2000 <= y <= 2009:
+        return "two thousand" + (f" {_ONES[y - 2000]}" if y > 2000 else "")
+    hi, lo = divmod(y, 100)
+    if lo == 0:
+        return f"{_two(hi)} hundred"
+    return f"{_two(hi)} {'oh-' + _ONES[lo] if lo < 10 else _two(lo)}"
+
+
+def _decade_words(y: int) -> str:
+    """1990 -> "nineteen nineties", 2000 -> "two thousands", 1900 -> "nineteen hundreds"."""
+    if y == 2000:
+        return "two thousands"
+    hi, lo = divmod(y, 100)
+    if lo == 0:
+        return f"{_two(hi)} hundreds"
+    w = _two(lo)
+    return f"{_two(hi)} {w[:-1] + 'ies' if w.endswith('y') else w + 's'}"
+
+
+def _spoken_years(t: str) -> str:
+    """Years and decades as words; money ("$1,995", "1995 dollars"), percentages and counts with commas stay numbers."""
+    t = re.sub(r"(?<![\d$,.])(1\d|20)(\d0)'?s\b", lambda m: _decade_words(int(m[1] + m[2])), t)
+    return re.sub(r"(?<![\d$,.£€])(1\d\d\d|20\d\d)(?!\d|,\d|\.\d|\s?%|\s?(?:dollars|percent)\b)",
+                  lambda m: year_words(int(m[1])), t)
+
+
 # Words the voice gets wrong, spelled the way it should say them (shared with the owner's other channels).
 SAY_AS = {"pokémon": "Pokemon"}
 INITIALISMS = {"ETF", "USA", "CEO", "ATM", "FAQ", "NASA", "GDP", "IRA", "SUV", "TV", "DIY"}
@@ -89,14 +126,14 @@ def _say_as(t: str) -> str:
 
 def speakable(text: str) -> str:
     """Make numbers and symbols read naturally."""
-    t = _spoken_dates(_say_as(text))
+    t = _spoken_years(_spoken_dates(_say_as(text)))
     # a shouted word ("SAM", "BUSINESS") is read as a word, not spelled out; real initialisms stay
     t = re.sub(r"\b[A-Z]{3,}\b", lambda m: m[0] if m[0] in INITIALISMS else m[0].capitalize(), t)
     # "$3.6 million" / "$3.6M" -> "3.6 million dollars" (the amount first, then "dollars")
     scale = {"k": "thousand", "m": "million", "b": "billion", "bn": "billion", "t": "trillion"}
-    t = re.sub(r"\$(\d[\d,]*(?:\.\d+)?)\s?(thousand|million|billion|trillion|bn|[KMBT])\b",
+    t = re.sub(r"\$(\d(?:[\d,]*\d)?(?:\.\d+)?)\s?(thousand|million|billion|trillion|bn|[KMBT])\b",
                lambda m: f"{m[1]} {scale.get(m[2].lower(), m[2].lower())} dollars", t, flags=re.I)
-    t = re.sub(r"\$(\d[\d,]*(?:\.\d+)?)", r"\1 dollars", t)
+    t = re.sub(r"\$(\d(?:[\d,]*\d)?(?:\.\d+)?)", r"\1 dollars", t)
     t = re.sub(r"(\d)%", r"\1 percent", t)
     t = re.sub(r"(\d),(\d{3})", r"\1\2", t)
     t = t.replace("&", " and ")

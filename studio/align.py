@@ -19,7 +19,7 @@ import numpy as np
 import soundfile as sf
 
 from .config import MODELS_DIR
-from .tts import _word_weights, speakable
+from .tts import _spoken_years, _word_weights, speakable
 
 MODEL_DIR = MODELS_DIR / "whisper-base.en"
 MIN_MATCHED = 0.6  # share of script words that must be measured for a segment to use Whisper times
@@ -64,7 +64,7 @@ def _align_segment(words: list[dict], heard: list[tuple[str, float, float]], off
     # transcript characters -> time (spread evenly over each recognised word)
     h_chars, h_time = [], []
     for text, start, end in heard:
-        n = _norm(text)
+        n = _norm(_spoken_years(text)) or _norm(text)  # Whisper writes "2008"; the script side says "two thousand eight"
         for k, ch in enumerate(n):
             h_chars.append(ch)
             h_time.append(offset + start + (end - start) * (k + 0.5) / len(n))

@@ -429,6 +429,7 @@ HARD RULES (a draft that breaks one is rejected automatically)
 
 HOW IT SHOULD SOUND
 - A storyteller, not a ledger. The numbers are the spine, the twins' lives are the story: jobs, partners, moving, birthdays, the Sunday call. Money moments land because we care about the people.
+- Years: write them as digits (2008, the 1990s); the voice reads them the American way ("two thousand eight", "twenty twelve", "nineteen oh-five", "the nineteen nineties"). Never spell a year out yourself or write "the year 2,008".
 - Few spoken numbers. The screen shows the totals in its number shots; the narration says only the numbers that matter in that moment (about 3 per chapter, more only in a what-if game or the ending). Never read out a year-by-year list of returns.
 - Every joke has a setup and a payoff, built from a concrete detail (the label maker, the cracked guitar string, the coupon), not a random quip. Fewer, better jokes.
 - Full, natural sentences with varied length, the way a person tells a story out loud. No telegraph fragments ("Silence. Couch. Window."), no captions-as-jokes.
