@@ -66,6 +66,11 @@ fund. Twenty years later we see where each of them stands. American names and US
 
 ## The studio (all channels)
 
+Three-month test (owner's decision, to 7 Mar 2027): long videos Mon/Wed/Fri once the owner approves the first one, no
+Shorts until then. A video that fails the review is skipped, not used to fill a slot (a scheduled run does not upload a
+job marked needs_attention; a manual run uploads it private for the owner to look at). The decision is made on
+average % viewed, CTR, returning viewers and subscribers per 1,000 views.
+
 This channel is one of the owner's channels; shared rules and a change log are kept in the owner's private repos
 (STUDIO.md), and the coordinator session keeps this repo in step. Pronunciation fixes go in `SAY_AS` in
 `studio/tts.py` (shared with the other channels). Owner's rule for years in speech: `speakable()` in `studio/tts.py` turns years and
