@@ -85,8 +85,9 @@ script's own respellings (no hyphens), applied to the spoken text only; after th
 Whisper did not hear as written under "Names" in REVIEW.md. (3) Story: the writer prompt's STORY block (one question
 asked in the first sentence, a causal shape, every shot changes what is seen, the picture is what the voice names);
 the critic flags a hook without the question, a list-of-events story and lines with nothing new to show; the gate
-`check_holds` rejects a shot that holds over 9 s (Shorts 5 s) with no new event; after the render the visual check
-reviews the contact sheets. (4) No screen shake anywhere: `Cam` has no jolt; an impact is a scale punch of at most 3 %,
+`check_holds` rejects a shot that holds over 9 s (Shorts 5 s) with no new event; after the render ONE combined review
+(`visualcheck.review`, owner's decision) covers the pictures (contact sheets), the story, the sound (dead air measured
+in the final mix) and the metadata; high findings mark the job needs_attention. (4) No screen shake anywhere: `Cam` has no jolt; an impact is a scale punch of at most 3 %,
 a flash or a sound; a character's tremble stays on the character (about 1.5 px at most).
 
 ## Commands

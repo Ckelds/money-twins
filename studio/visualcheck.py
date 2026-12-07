@@ -5,6 +5,8 @@ anything that looks broken. The result goes into REVIEW.md; high issues mark the
 from __future__ import annotations
 
 import subprocess
+import json
+import re
 from pathlib import Path
 
 from . import llm
@@ -74,4 +76,33 @@ def review(video: Path, props: dict, job_dir: Path, cfg: dict) -> list[dict]:
                            schema=SCHEMA, model=cfg["llm"]["critic_model"], backend=cfg["llm"]["backend"], effort="medium",
                            images=batch)
         issues += r["issues"]
-    return issues
+    return issues + _story_sound_meta(video, lines, job_dir, cfg)
+
+
+WHOLE = """You are the last reviewer of a finished animated explainer video about twin brothers and an index fund, before
+the owner sees it. This one review covers what the picture check cannot: the STORY (one question asked at the start and
+answered by the end; a turn and a decisive moment, not a list of events; no line that adds nothing; no summary at the
+end), the SOUND (stretches of dead air the measurement lists, a line that would sound odd read aloud) and the METADATA
+(title and description match the video, say the prices are assumptions, give no advice and no final number in the
+title). Use shot -1 for the whole video. HIGH only for something the owner would have to fix before approving; LOW for
+the rest. If it is fine, return no issues."""
+
+
+def _dead_air(video: Path, min_gap: float = 1.2) -> list[str]:
+    """Silences in the finished soundtrack (voice + music + effects) longer than min_gap seconds."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(video), "-af", f"silencedetect=noise=-45dB:d={min_gap}",
+                        "-f", "null", "-"], capture_output=True, text=True)
+    starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", r.stderr)]
+    ends = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", r.stderr)]
+    return [f"{a:.1f}-{b:.1f}s" for a, b in zip(starts, ends)]
+
+
+def _story_sound_meta(video: Path, lines: list[str], job_dir: Path, cfg: dict) -> list[dict]:
+    """The one combined review of story, sound and metadata (owner's decision: one review, not three)."""
+    meta = json.loads((job_dir / "metadata.json").read_text()) if (job_dir / "metadata.json").exists() else {}
+    quiet = _dead_air(video)
+    prompt = (f"TITLE: {meta.get('title', '')}\n\nDESCRIPTION:\n{meta.get('description', '')}\n\n"
+              f"DEAD AIR (silence over 1.2 s in the final mix): {', '.join(quiet) or 'none'}\n\nSHOTS:\n" + "\n".join(lines))
+    r = llm.structured(system=WHOLE, prompt=prompt, schema=SCHEMA, model=cfg["llm"]["critic_model"],
+                       backend=cfg["llm"]["backend"], effort="medium")
+    return r["issues"]
