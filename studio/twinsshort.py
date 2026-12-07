@@ -39,6 +39,7 @@ SCHEMA_EXTRA = {
     "sign_spender": {"type": "string", "description": "max 14 characters"},
     "sign_saver": {"type": "string", "description": "max 14 characters"},
     "mood": {"type": "string", "enum": ["light", "warm", "tense"]},
+    "pronounce": tl.OUTLINE_SCHEMA["properties"]["pronounce"],
 }
 
 SYSTEM = tl.BASE + """
@@ -65,7 +66,7 @@ def _schema(snap: dict) -> dict:
 def _outline_from(out: dict) -> dict:
     words = sum(len(b["narration"].split()) for b in out["beats"])
     return {"title": out["title"], "thumbnail_text": out["top_text"], "minutes": 1, "why_this_length": "a Short",
-            "running_gag": out["running_gag"], "angle": out["angle"], "life": "", "spine": {}, "cast": [], "sign_spender": out["sign_spender"],
+            "running_gag": out["running_gag"], "angle": out["angle"], "life": "", "spine": {}, "cast": [], "pronounce": out.get("pronounce", []), "sign_spender": out["sign_spender"],
             "sign_saver": out["sign_saver"], "description": out["description"], "tags": out["tags"],
             "chapters": [{"kind": "ending", "title": out["title"], "age_from": 25, "age_to": 45, "words": words,
                           "plan": "the whole Short", "opening_hook": "", "ends_with": "", "mood": out["mood"]}]}
@@ -120,6 +121,10 @@ THIS IS A SHORT (60-90 s, one chapter, index 0), not a long video. It MUST end w
 at 45 against what the spender spent): never flag the answer, the reveal or the totals at the end as a spoiler. Flag
 "high" instead if it does NOT end with the answer, ends on a question or a sign-off, or its last line does not lead
 back into its first line (it must loop)."""
+
+
+def check_holds(script: dict, timings: dict) -> list[str]:
+    return tl.check_holds(script, timings, limit=5.0)
 
 
 def critic_review(snap: dict, script: dict, cfg: dict) -> dict:

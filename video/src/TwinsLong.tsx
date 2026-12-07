@@ -92,20 +92,12 @@ const rowAt = (p: TwinsLongProps, age: number): Point => {
 };
 const ageFrac = (age: number) => clamp((age - 25) / 20);
 
-/** Camera: look at (x, y) with zoom z; a decaying jolt after each time in `shakeAt`. */
-const Cam: React.FC<{ x: number; y: number; z: number; t: number; shakeAt?: number[]; children: React.ReactNode }> = (
-  { x, y, z, t, shakeAt = [], children }) => {
-  let sx = 0, sy = 0;
-  for (const at of shakeAt) {
-    const k = t - at;
-    if (k > 0 && k < 0.5) {
-      const a = 14 * (1 - k / 0.5);
-      sx += Math.sin(k * 90) * a;
-      sy += Math.cos(k * 77) * a;
-    }
-  }
-  return <g transform={`translate(${LW / 2 + sx}, ${LH / 2 + sy}) scale(${z}) translate(${-x}, ${-y})`}>{children}</g>;
-};
+/** Camera: look at (x, y) with zoom z. Nothing shakes the frame (owner's rule); an impact is a small scale punch,
+ *  a flash or a sound effect. */
+const Cam: React.FC<{ x: number; y: number; z: number; t: number; children: React.ReactNode }> = (
+  { x, y, z, children }) => (
+  <g transform={`translate(${LW / 2}, ${LH / 2}) scale(${z}) translate(${-x}, ${-y})`}>{children}</g>
+);
 const Paper: React.FC<{ color: string }> = ({ color }) => (
   <g>
     <rect x={-400} y={-400} width={LW + 800} height={LH + 800} fill={color} />
@@ -341,7 +333,7 @@ const PriceTag: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const z = key(t, [[0, 1.05], [T - 0.2, 1.05], [T + 0.3, 1.22], [H - 0.3, 1.22], [H + 0.3, 1.0]]);
   const x = key(t, [[0, 960], [T - 0.2, 960], [T + 0.3, tagX - 60], [H - 0.3, tagX - 60], [H + 0.3, 960]]);
   return (
-    <Cam x={x} y={key(t, [[0, 540], [T + 0.3, 480], [H + 0.3, 540]])} z={z} t={t} shakeAt={[T + 0.1]}>
+    <Cam x={x} y={key(t, [[0, 540], [T + 0.3, 480], [H + 0.3, 540]])} z={z} t={t}>
       <WidePlace kind={s.place || p.habitScene || "street"} t={t} s={2.1} floorY={1180} />
       <rect x={-1000} y={-1000} width={4000} height={3000} fill={C.paper} opacity={0.25} />
       <Twin name={p.spender} x={twinX} y={1000} t={t} age={s.age} action={s.react} from={s.action} at={H} facing={left ? 1 : -1} cup={cupFor(p)} />
@@ -417,7 +409,7 @@ const Race: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const n = Math.min(12, Math.floor(k * 12));
   const year = row.d.slice(0, 4), mon = MONTHS[Number(row.d.slice(5, 7)) - 1];
   return (
-    <Cam x={960} y={540} z={key(t, [[0, 1.04], [dur, 1.0]])} t={t} shakeAt={[F + 1.0]}>
+    <Cam x={960} y={540} z={key(t, [[0, 1.04], [dur, 1.0]])} t={t}>
       <Paper color={mix(spenderLeft ? C.red : C.green, C.paper, spenderLeft ? 0.8 : 0.78)} />
       <rect x={960} y={-500} width={1500} height={2200} fill={mix(spenderLeft ? C.green : C.red, C.paper, spenderLeft ? 0.78 : 0.8)} />
       <rect x={960} y={-500} width={1500} height={2200} filter="url(#grain)" />
@@ -457,7 +449,7 @@ const BigNumber: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const heroLeft = isMax(hero);
   const numX = M > 0 ? key(t, [[0, 960], [M - 0.1, 960], [M + 0.4, heroLeft ? 760 : 1160]]) : 960;
   return (
-    <Cam x={960} y={540} z={key(t, [[0, 1], [N, 1.03], [N + 1.2, 1.05], [dur, 1.03]])} t={t} shakeAt={[N + 1.2]}>
+    <Cam x={960} y={540} z={key(t, [[0, 1], [N, 1.03], [N + 1.2, 1.05], [dur, 1.03]])} t={t}>
       <Rays t={t} color={color} />
       <g transform={`translate(${numX}, 500) scale(${landed ? 1 + 0.12 * Math.max(0, 1 - (t - N - 1.2) / 0.3) : 1})`}>
         <rect x={-500} y={-150} width={1000} height={250} rx={36} fill={C.ink} opacity={0.3} transform="translate(10, 14)" />
@@ -507,7 +499,7 @@ const PriceChart: React.FC<SP> = ({ t, cue, s, p, dur }) => {
     .filter((tk, k, all) => k === 0 || X(tk.i) - X(all[k - 1].i) > 110);
   const change = pr.length > 1 ? Math.round((pr[pr.length - 1].c / pr[0].c - 1) * 100) : 0;
   return (
-    <Cam x={cx} y={cy} z={z} t={t} shakeAt={hasFall ? [D] : []}>
+    <Cam x={cx} y={cy} z={z} t={t}>
       <Lined />
       <line x1={X0} x2={X1} y1={Y0} y2={Y0} stroke={C.ink} strokeWidth={6} />
       {ticks.map(({ y, i }) => <g key={y}><line x1={X(i)} x2={X(i)} y1={Y0} y2={Y0 + 20} stroke={C.ink} strokeWidth={5} />
@@ -604,7 +596,7 @@ const MoneyShot: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const H = cue("hit", dur * 0.75);
   const upto = lerp(m0, m1 - 1, ease(t / Math.max(0.8, H - 0.1)));
   return (
-    <Cam x={960} y={key(t, [[0, 520], [dur, 540]])} z={key(t, [[0, 1.08], [H, 1.0]])} t={t} shakeAt={[H]}>
+    <Cam x={960} y={key(t, [[0, 520], [dur, 540]])} z={key(t, [[0, 1.08], [H, 1.0]])} t={t}>
       <Lined />
       <g fontFamily={body} fontWeight={800} fontSize={32}>
         <rect x={210} y={140} width={34} height={14} rx={7} fill={C.green} stroke={C.ink} strokeWidth={3} />
@@ -628,7 +620,7 @@ const WhatIf: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const upto = lerp(m0, m1 - 1, ease(t / Math.max(0.8, G - 0.1)));
   const gUp = t < G ? 0 : lerp(m0, m1 - 1, easeIO((t - G) / Math.max(0.8, N - G)));
   return (
-    <Cam x={960} y={540} z={key(t, [[0, 1.0], [N, 1.0], [N + 0.4, 1.06]])} t={t} shakeAt={[N]}>
+    <Cam x={960} y={540} z={key(t, [[0, 1.0], [N, 1.0], [N + 0.4, 1.06]])} t={t}>
       <Lined color={mix(C.sky, C.paper, 0.6)} />
       <InkText x={200} y={175} size={58} anchor="start" fill={C.navy}>WHAT IF...</InkText>
       <text x={560} y={175} fontSize={40} fontFamily={body} fontWeight={800} fill={C.ink}>{card ? card.label : ""}</text>
@@ -644,7 +636,7 @@ const Closeup: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const name = s.twin === "Sam" || s.twin === "Max" ? s.twin : p.saver;
   const z = key(t, [[0, 1.0], [dur, 1.06]]);
   return (
-    <Cam x={960} y={key(t, [[0, 470], [dur, 450]])} z={H > 0 ? z * (1 + 0.05 * Math.max(0, 1 - (t - H) / 0.3) * (t > H ? 1 : 0)) : z} t={t} shakeAt={H > 0 ? [H] : []}>
+    <Cam x={960} y={key(t, [[0, 470], [dur, 450]])} z={H > 0 ? z * (1 + 0.03 * Math.max(0, 1 - (t - H) / 0.3) * (t > H ? 1 : 0)) : z} t={t}>
       <WidePlace kind={s.place} t={t} />
       <Twin name={name} x={960} y={1250} s={1.8} t={t} age={s.age} action={H > 0 ? s.react : s.action} from={H > 0 ? s.action : undefined} at={H}
         facing={isMax(name) ? 1 : -1} cup={cupFor(p)} />
@@ -705,7 +697,7 @@ const Together: React.FC<SP> = ({ t, cue, s, p, dur, prev }) => {
   const camX = H > 0 ? key(t, [[0, 960], [H, 960], [H + 0.5, lerp(960, who, 0.35)]]) : 960;
   const camZ = H > 0 ? key(t, [[0, 1.0], [H, 1.02], [H + 0.5, 1.1]]) : key(t, [[0, 1.0], [dur, 1.05]]);
   return (
-    <Cam x={camX} y={key(t, [[0, 560], [dur, 540]])} z={camZ} t={t} shakeAt={H > 0 ? [H] : []}>
+    <Cam x={camX} y={key(t, [[0, 560], [dur, 540]])} z={camZ} t={t}>
       <WidePlace kind={s.place} t={t} s={2.1} floorY={1060} />
       {[...([["Max", mx], ["Sam", sm]] as const)].sort((a, b) => a[1].y - b[1].y).map(([n, q]) => (
         <Twin key={n} name={n} x={q.x} y={q.y} s={q.s} t={t} age={s.age} travel={q.travel} land={q.land}
@@ -754,7 +746,7 @@ const Split: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const showMoney = s.chapterKind !== "cold_open" && s.age > 25;
   return (
     <Cam x={H > 0 ? key(t, [[0, 960], [H, 960], [H + 0.5, s.react !== s.action ? 820 : s.react2 !== s.action2 ? 1100 : 960]]) : 960}
-      y={key(t, [[0, 560], [dur, 540]])} z={H > 0 ? key(t, [[0, 1.0], [H, 1.01], [H + 0.5, 1.07]]) : key(t, [[0, 1.0], [dur, 1.04]])} t={t} shakeAt={H > 0 ? [H] : []}>
+      y={key(t, [[0, 560], [dur, 540]])} z={H > 0 ? key(t, [[0, 1.0], [H, 1.01], [H + 0.5, 1.07]]) : key(t, [[0, 1.0], [dur, 1.04]])} t={t}>
       <Half name="Max" x0={0} place={s.place} action={s.action} react={s.react} at={H} age={s.age} t={t} id={`spl${Math.round(s.start * 10)}l`} cup={cupFor(p)}
         guest={s.guest?.endsWith("_max") || s.guest === "mom" ? s.guest : undefined} prop={s.twin === "Max" ? s.prop : undefined} />
       <Half name="Sam" x0={LW / 2} place={s.place2} action={s.action2} react={s.react2} at={H > 0 ? H + 0.08 : H} age={s.age} t={t} id={`spl${Math.round(s.start * 10)}r`} cup={cupFor(p)}
@@ -788,7 +780,7 @@ const Mirror: React.FC<SP> = ({ t, cue, s, p, dur }) => {
     // one room: a seam down the middle would read as a glitch, so both twins stand in the same picture
     const hop = (at: number) => Math.min(1, Math.max(0, (t - at) / 0.35));
     return (
-      <Cam x={960} y={540} z={hit ? 1 + 0.07 * Math.max(0, 1 - (t - F) / 0.35) : key(t, [[0, 1.0], [dur, 1.04]])} t={t} shakeAt={[F]}>
+      <Cam x={960} y={540} z={hit ? 1 + 0.03 * Math.max(0, 1 - (t - F) / 0.3) : key(t, [[0, 1.0], [dur, 1.04]])} t={t}>
         <WidePlace kind={s.place} t={t} s={1.7} floorY={1150} />
         {(["Max", "Sam"] as const).map((n) => {
           const x = isMax(n) ? 520 : 1400, k = hop(isMax(n) ? M : S);
@@ -799,7 +791,7 @@ const Mirror: React.FC<SP> = ({ t, cue, s, p, dur }) => {
     );
   }
   return (
-    <Cam x={960} y={540} z={hit ? 1 + 0.07 * Math.max(0, 1 - (t - F) / 0.35) : 1} t={t} shakeAt={[F]}>
+    <Cam x={960} y={540} z={hit ? 1 + 0.03 * Math.max(0, 1 - (t - F) / 0.3) : 1} t={t}>
       <defs>
         <clipPath id={`${id}l`}><polygon points={`-400,-400 ${edge + 60},-400 ${edge - 60},1500 -400,1500`} /></clipPath>
         <clipPath id={`${id}r`}><polygon points={`${edge + 60},-400 2400,-400 2400,1500 ${edge - 60},1500`} /></clipPath>
@@ -819,7 +811,7 @@ const CalendarShot: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const year = Number(rowAt(p, Math.max(26, Math.floor(age))).d.slice(0, 4));
   const flipK = (age - Math.floor(age));
   return (
-    <Cam x={960} y={540} z={key(t, [[0, 1.0], [H, 1.04], [H + 0.3, 1.0]])} t={t} shakeAt={[H]}>
+    <Cam x={960} y={540} z={key(t, [[0, 1.0], [H, 1.04], [H + 0.3, 1.0]])} t={t}>
       <Rays t={t * 3} color={C.navy} />
       <Twin name="Max" x={420} y={1000} s={0.95} t={t} age={age} action="idle" from="idle" at={H} />
       <Twin name="Sam" x={1500} y={1000} s={0.95} t={t} age={age} action={s.react2 === "idle" ? "shrug" : s.react2} from="idle" at={H + 0.1} facing={-1} />
@@ -844,7 +836,7 @@ const Reveal: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const spenderLeft = isMax(p.spender);
   const spendX = spenderLeft ? 500 : 1420, fundX = spenderLeft ? 1420 : 500;
   return (
-    <Cam x={960} y={540} z={key(t, [[0, 1.0], [F + 1.4, 1.06], [dur, 1.08]])} t={t} shakeAt={[SP_ + 1.2, F + 1.4]}>
+    <Cam x={960} y={540} z={key(t, [[0, 1.0], [F + 1.4, 1.06], [dur, 1.08]])} t={t}>
       <WidePlace kind="stage" t={t} s={2.1} floorY={1150} />
       <rect x={-500} y={-500} width={LW + 1000} height={LH + 1000} fill={C.ink} opacity={0.25} />
       {t > SP_ - 0.2 ? <g transform={`translate(${spendX}, 300) scale(${pop(t, SP_ - 0.2)})`}>
@@ -875,7 +867,7 @@ const Title: React.FC<SP> = ({ t, cue, s, prevAge }) => {
   const age = t < S ? lerp(from, 25, ease(t / Math.max(0.5, S - 0.1))) : 25;
   const rewinding = from > 25 && t < S;
   return (
-    <Cam x={960} y={540} z={key(t, [[0, 1.12], [S, 1.0]])} t={t} shakeAt={[S]}>
+    <Cam x={960} y={540} z={key(t, [[0, 1.12], [S, 1.0]])} t={t}>
       <Rays t={rewinding ? t * 6 : t} color={t < S ? C.navy : C.red} />
       {rewinding ? Array.from({ length: 6 }, (_, i) => <rect key={i} x={0} y={((t * 1400 + i * 190) % 1200) - 60} width={LW} height={14} fill="#fff" opacity={0.25} />) : null}
       {rewinding ? <InkText x={170} y={150} size={90} fill={C.white}>◀◀</InkText> : null}

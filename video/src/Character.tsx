@@ -350,7 +350,7 @@ export const Character: React.FC<{
       : act === "laugh" ? 0.4 + 0.4 * Math.abs(Math.sin(t * 11 + seed)) : 0;
   const hair = look.grey || look.style === "kid" ? look.hair : mix(look.hair, GREY, clamp((age - 0.25) * 0.75)); // first grey around 30
   const skin = look.skin;
-  const jitter = p.shake ? Math.sin(t * 60) * p.shake : 0;
+  const jitter = p.shake ? Math.sin(t * 60) * Math.min(p.shake, 1.0) : 0; // a tremble on the character only, at most ~1.5 px on screen
   const shoulderLift = p.lift * 10;
   const back = limb(-64, SHOULDER_Y - shoulderLift, p.arms[0], p.arms[1], -1, 74, 70);
   const front = limb(64, SHOULDER_Y - shoulderLift, p.arms[2], p.arms[3], 1, 74, 70);

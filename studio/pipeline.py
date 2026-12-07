@@ -72,10 +72,13 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
                 print("4/6 voice-over ...")
                 timings = tts.synthesize(draft["segments"], channel_cfg["voice"]["voice"],
                                          channel_cfg["voice"]["speed"], job_dir / "voice.wav",
-                                         gap=channel_cfg["voice"].get("gap"))
+                                         gap=channel_cfg["voice"].get("gap"),
+                                         pronounce={p["name"]: p["say"] for p in draft.get("outline", {}).get("pronounce", [])})
+                if hasattr(fmt, "check_holds"):  # quality gate: nothing holds too long with nothing new on screen
+                    problems = fmt.check_holds(draft, timings)
                 if timings["duration"] > target[1] + 2:
                     over = timings["duration"] - target[1]
-                    problems = [f"Spoken length is {timings['duration']:.0f}s; cut about {int(over * 2.4) + 5} words "
+                    problems = problems + [f"Spoken length is {timings['duration']:.0f}s; cut about {int(over * 2.4) + 5} words "
                                 f"to get under {target[1]}s"]
             status["attempts"].append({"attempt": attempt, "problems": problems, "critic": critic})
             write_json(job_dir / f"script.attempt{attempt}.json", draft)
@@ -97,6 +100,9 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
         try:  # measured word times for captions; the estimate stays if this fails
             from . import align
             timings = align.refine(job_dir / "voice.wav", timings)
+            outline = script.get("outline", {})
+            names = ["Max", "Sam", *(c["name"] for c in outline.get("cast", [])), *(p["name"] for p in outline.get("pronounce", []))]
+            status["names"] = align.name_check(timings, script["segments"], [n for n in names if n != "Mom"])
         except Exception as e:
             print(f"  ! Whisper word timing failed ({type(e).__name__}: {e}); using estimated timings")
         write_json(job_dir / "timings.json", timings)
@@ -180,6 +186,9 @@ def write_review_sheet(job_dir, script, metadata, status, checklist, review_line
     if status.get("originality") is not None:
         lines += ["", "## Originality (against the channel's last 50 videos)", ""]
         lines += [f"- {f}" for f in status["originality"]] or ["- no repeats found"]
+    if status.get("names") is not None:
+        lines += ["", "## Names (Whisper heard them as written?)", ""]
+        lines += [f"- {n}" for n in status["names"]] or ["- all names heard as written"]
     if status.get("visual") is not None:
         lines += ["", "## Visual check (one frame per shot, in frames/)", ""]
         lines += [f"- shot {i['shot']} ({i['severity']}): {i['problem']}" for i in status["visual"]] or ["- no problems found"]

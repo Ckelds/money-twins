@@ -114,7 +114,8 @@ def _spoken_years(t: str) -> str:
 
 
 # Words the voice gets wrong, spelled the way it should say them (shared with the owner's other channels).
-SAY_AS = {"pokémon": "Pokemon"}
+SAY_AS = {"pokémon": "Pokemon", "Monkey D. Luffy": "Monkey Dee Loofy", "Gol D. Roger": "Gol Dee Roger", "Luffy": "Loofy",
+          "Usopp": "Oosop", "Pikachu": "Peekachoo", "Shueisha": "Shooaysha"}
 INITIALISMS = {"ETF", "USA", "CEO", "ATM", "FAQ", "NASA", "GDP", "IRA", "SUV", "TV", "DIY"}
 
 
@@ -158,9 +159,16 @@ def _delivery(t: str) -> str:
     return t
 
 
-def speakable(text: str, delivery: bool = True) -> str:
+def _pronounce(t: str, pronounce: dict | None) -> str:
+    """The script's own respellings (names the voice gets wrong), spoken text only; longest first."""
+    for name in sorted(pronounce or {}, key=len, reverse=True):
+        t = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", pronounce[name], t)
+    return t
+
+
+def speakable(text: str, delivery: bool = True, pronounce: dict | None = None) -> str:
     """Make numbers and symbols read naturally. delivery=False skips the compound/dash rules (word by word use)."""
-    t = _say_as(text)
+    t = _say_as(_pronounce(text, pronounce))
     if delivery:
         t = _delivery(t)
     else:  # one caption word, compared with Whisper's words (it writes "versus" and "for example", but keeps "XIV")
@@ -194,7 +202,8 @@ def _word_weights(words: list[str]) -> list[float]:
     return weights
 
 
-def synthesize(segments: list[dict], voice: str, speed: float, out_wav: Path, gap: float | None = None) -> dict:
+def synthesize(segments: list[dict], voice: str, speed: float, out_wav: Path, gap: float | None = None,
+               pronounce: dict | None = None) -> dict:
     kokoro = _engine()
     sr_out = None
     chunks: list[np.ndarray] = []
@@ -207,7 +216,7 @@ def synthesize(segments: list[dict], voice: str, speed: float, out_wav: Path, ga
             sr = sr_out or 24000
             audio = np.zeros(int(seg["silence"] * sr), dtype=np.float32)
         else:
-            audio, sr = kokoro.create(speakable(text), voice=voice, speed=speed, lang="en-us")
+            audio, sr = kokoro.create(speakable(text, pronounce=pronounce), voice=voice, speed=speed, lang="en-us")
         sr_out = sr_out or sr
         if not chunks:
             chunks.append(np.zeros(int(LEAD_IN * sr), dtype=np.float32))

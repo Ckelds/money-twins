@@ -78,7 +78,16 @@ keep digits (`align.py` maps Whisper's digits to the same words). Voice & delive
 emphasis); `speakable()` joins only the tested compound nouns in `COMPOUNDS` ("high school" -> one stress; never join
 others: interest rate, price tag, every day break), turns dashes into commas or full stops, parentheses into commas,
 `ABBREVIATIONS` (vs., e.g., U.S.) into words and Roman numerals after names into words. Spoken text only; alignment
-and caption timing use `speakable(..., delivery=False)` word by word.
+and caption timing use `speakable(..., delivery=False)` word by word. Owner's four rules of 7 Dec 2026 (studio quality rules): (1) foreign currency: every amount is
+in US dollars; another currency needs its USD figure from DATA next to it (`_check_currency` rejects it otherwise).
+(2) Names: `SAY_AS` carries the shared starter list (Luffy, Pikachu, ...); the outline's `pronounce` list holds the
+script's own respellings (no hyphens), applied to the spoken text only; after the voice, `align.name_check` lists names
+Whisper did not hear as written under "Names" in REVIEW.md. (3) Story: the writer prompt's STORY block (one question
+asked in the first sentence, a causal shape, every shot changes what is seen, the picture is what the voice names);
+the critic flags a hook without the question, a list-of-events story and lines with nothing new to show; the gate
+`check_holds` rejects a shot that holds over 9 s (Shorts 5 s) with no new event; after the render the visual check
+reviews the contact sheets. (4) No screen shake anywhere: `Cam` has no jolt; an impact is a scale punch of at most 3 %,
+a flash or a sound; a character's tremble stays on the character (about 1.5 px at most).
 
 ## Commands
 

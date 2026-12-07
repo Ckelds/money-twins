@@ -188,7 +188,7 @@ const YearsCard: React.FC<{ local: number; years: number; age: number }> = ({ lo
   if (out >= 1) return null;
   const slam = clamp(local / 0.28);
   const sc = slam < 1 ? 2.4 - 1.4 * ease(slam) : 1;
-  const shake = local > 0.28 && local < 0.5 ? Math.sin(local * 90) * 8 : 0;
+  const shake = 0; // no screen shake (owner's rule)
   return (
     <g transform={`translate(${shake}, ${-H * out})`}>
       <g filter="url(#boil)"><Burst t={local} color={C.green} /></g>

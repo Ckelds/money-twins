@@ -348,6 +348,9 @@ OUTLINE_SCHEMA = {
             "spender_pushback": {"type": "string", "description": "age and moment when the spender argues back or nearly switches"},
             "insight": {"type": "string", "description": "what happened, in one plain sentence from DATA (a fact about this story, not a lesson for the viewer)"}},
             "required": ["question", "saver_crisis", "spender_pushback", "insight"], "additionalProperties": False},
+        "pronounce": {"type": "array", "description": "names that are not plain English (people, places), with how English speakers say them as a simple respelling without hyphens; empty if none",
+                      "items": {"type": "object", "properties": {"name": {"type": "string"}, "say": {"type": "string"}},
+                                "required": ["name", "say"], "additionalProperties": False}},
         "cast": {"type": "array", "description": "everyone besides the twins who appears (partners, kids, Mom), with the age of the twins when they arrive",
                  "items": {"type": "object", "properties": {"name": {"type": "string"}, "role": {"type": "string", "enum": ["mom", "partner", "kid"]},
                                                             "of": {"type": "string", "enum": list(NAMES) + ["both"]}, "from_age": {"type": "integer"}},
@@ -369,7 +372,7 @@ OUTLINE_SCHEMA = {
         "description": {"type": "string", "description": "3-5 plain sentences for YouTube, before the chapter list"},
         "tags": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["title", "thumbnail_text", "minutes", "why_this_length", "running_gag", "angle", "life", "spine", "cast", "sign_spender", "sign_saver",
+    "required": ["title", "thumbnail_text", "minutes", "why_this_length", "running_gag", "angle", "life", "spine", "pronounce", "cast", "sign_spender", "sign_saver",
                  "chapters", "description", "tags"],
     "additionalProperties": False,
 }
@@ -450,6 +453,20 @@ Pronunciation
 Before/after
 - Before: "Max - always the planner (really!) - bought the upgrade vs. Sam's old one."
 - After: "Max was always the planner. So he bought the upgrade. Sam kept his old one."
+
+STORY
+- One video, one question (the angle). The cold open asks it in its first sentence; the video answers it before the end.
+- A causal shape: who and what is at stake, the turn (the fall, the doubt, the pushback), the decisive moment, the answer and what it meant for the twins. Link beats with "but", "so", "which meant", never a list of "and then".
+- Concrete beats summaries: a name, a place, a date, one number that matters and why. At most one figure per sentence.
+- Every shot changes something the viewer can see: a new place, an action, a chart reveal, a turning point. If a line has nothing new to show, cut the line. Nothing on screen holds more than about 9 seconds without a new event (pin a cue later in a long shot, or split it).
+- The picture is the thing the voice names, when it names it.
+- End on the answer and the callback. No summary of what we just saw.
+
+MONEY IN OTHER CURRENCIES
+- Every amount is in US dollars. If a story ever names another currency, give the US-dollar figure from DATA right after it; never convert or estimate yourself. Without one, compare instead ("about a month's rent").
+
+NAMES
+- Official spelling on screen. Any name that is not plain English goes into `pronounce` with a simple respelling without hyphens ({{"Siobhan": "Shivawn"}}).
 
 HOW IT SHOULD SOUND
 - A storyteller, not a ledger. The numbers are the spine, the twins' lives are the story: jobs, partners, moving, birthdays, the Sunday call. Money moments land because we care about the people.
@@ -781,8 +798,43 @@ def _check_advice(texts: list[str]) -> list[str]:
     return out
 
 
+CURRENCIES = r"(?:yen|won|euros?|€|£|pounds? sterling|pounds?|kroner|krone|kronor|krona|guilders?|francs?|yuan|rupees?|pesos?|rubles?|marks?)"
+
+
+def _check_currency(texts: list[str]) -> list[str]:
+    """Owner's rule: an amount in another currency needs its US-dollar figure next to it (this channel has none in DATA)."""
+    for t in texts:
+        m = re.search(rf"(?:[€£]\s?\d[\d,.]*|\b\d[\d,.]*\s*(?:million|billion|thousand)?\s*{CURRENCIES}\b)", t, re.I)
+        if m and not re.search(r"\$\d|\bdollars?\b", t):
+            return [f"'{m.group(0)}' is not in US dollars: use dollar amounts from DATA only (or a comparison)"]
+    return []
+
+
+def check_holds(script: dict, timings: dict, limit: float = 9.0) -> list[str]:
+    """Quality gate: no shot holds longer than `limit` seconds without a new event (start, a cue, the end)."""
+    words: dict[int, list[dict]] = {}
+    for w in timings["words"]:
+        words.setdefault(w["segment"], []).append(w)
+    out = []
+    for i, (seg, t) in enumerate(zip(script["segments"], timings["segments"])):
+        if seg["kind"] in ("pause", "title"):
+            continue
+        ws = words.get(i, [])
+        marks = [t["start"], t["end"]]
+        for c in seg.get("cues", []):
+            k = cue_index(seg["narration"], c["word"])
+            if k is not None and k < len(ws):
+                marks.append(ws[k]["start"])
+        marks.sort()
+        gap = max(b - a for a, b in zip(marks, marks[1:]))
+        if gap > limit:
+            out.append(f"The {seg.get('shot', 'shot')} shot \"{seg['narration'][:50]}...\" holds {gap:.0f}s with nothing new on "
+                       f"screen (max {limit:.0f}s): split it into two shots or pin a cue later in it")
+    return out
+
+
 def _check_words(texts: list[str]) -> list[str]:
-    out = _check_advice(texts)
+    out = _check_advice(texts) + _check_currency(texts)
     lowered = " ".join(texts).lower()
     for pat in RISKY:
         m = re.search(pat, lowered)
@@ -981,6 +1033,8 @@ CRITIC_SCHEMA = {
 CRITIC_SYSTEM = """You are the accuracy and tone editor for a long, funny personal-finance video about two fictional twin brothers.
 Check the TEXT against DATA. Mark an issue "high" if:
 - a number, date, age or result is not in DATA, or the saver/spender roles are swapped;
+- the first sentence does not ask the video's question (the angle), or the story is a list of events ("and then") with no turn and no decisive moment;
+- a line has nothing new to show (no new place, action, number or turn on screen) and could be cut;
 - a price of the twins' choices is presented as a fact instead of an assumption;
 - it gives investment advice, a prediction or a promise ("you should", "will", "guaranteed");
 - a joke is mean, or about a group of people;

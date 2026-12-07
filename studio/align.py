@@ -129,7 +129,7 @@ def refine(wav_path: Path, timings: dict) -> dict:
     """Replace estimated word times with measured ones where Whisper agrees with the script."""
     audio, sr = sf.read(str(wav_path), dtype="float32")
     model = _whisper()
-    words_out, report = [], []
+    words_out, report, heard_all = [], [], []
     for seg in timings["segments"]:
         i = seg["index"]
         seg_words = [w for w in timings["words"] if w["segment"] == i]
@@ -141,6 +141,7 @@ def refine(wav_path: Path, timings: dict) -> dict:
         parts, _ = model.transcribe(chunk, language="en", word_timestamps=True, beam_size=5,
                                     condition_on_previous_text=False, vad_filter=False)
         heard = [(w.word, w.start, w.end) for p in parts for w in (p.words or [])]
+        heard_all.append({"segment": i, "start": seg["start"], "text": " ".join(w[0].strip() for w in heard)})
         aligned, share = _align_segment(seg_words, heard, a, seg["start"], seg["end"])
         if share >= MIN_MATCHED:
             words_out += aligned
@@ -149,4 +150,17 @@ def refine(wav_path: Path, timings: dict) -> dict:
             words_out += seg_words
             report.append(f"{share:.0%} (kept estimate)")
     print(f"  word timings measured with Whisper per segment: {', '.join(report)}")
-    return {**timings, "words": words_out, "timing_source": "whisper"}
+    return {**timings, "words": words_out, "timing_source": "whisper", "heard": heard_all}
+
+
+def name_check(timings: dict, segments: list[dict], names: list[str]) -> list[str]:
+    """Names Whisper did not hear as written (owner's rule): 'check pronunciation' lines for REVIEW.md."""
+    heard = {h["segment"]: (h["text"].lower(), h["start"]) for h in timings.get("heard", [])}
+    out = []
+    for i, seg in enumerate(segments):
+        if i not in heard:
+            continue
+        for name in names:
+            if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", seg.get("narration", "")) and name.lower() not in heard[i][0]:
+                out.append(f"check pronunciation: '{name}' at {heard[i][1]:.1f}s (Whisper heard: \"{heard[i][0][:80]}\")")
+    return list(dict.fromkeys(out))
