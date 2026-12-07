@@ -58,7 +58,7 @@ def _align_segment(words: list[dict], heard: list[tuple[str, float, float]], off
     # script characters -> word index
     s_chars, s_owner = [], []
     for wi, w in enumerate(words):
-        for ch in _norm(speakable(w["text"])):
+        for ch in _norm(speakable(w["text"], delivery=False)):
             s_chars.append(ch)
             s_owner.append(wi)
     # transcript characters -> time (spread evenly over each recognised word)
@@ -80,9 +80,10 @@ def _align_segment(words: list[dict], heard: list[tuple[str, float, float]], off
             first.setdefault(wi, t)
             last[wi] = t
             hits[wi] += 1
-    lengths = [max(len(_norm(speakable(w["text"]))), 1) for w in words]
+    lengths = [max(len(_norm(speakable(w["text"], delivery=False))), 1) for w in words]
     measured = [hits[i] / lengths[i] >= 0.5 for i in range(len(words))]
-    share = sum(measured) / max(len(words), 1)
+    spoken = [bool(_norm(speakable(w["text"], delivery=False))) for w in words]  # a lone dash says nothing
+    share = sum(m for m, sp in zip(measured, spoken) if sp) / max(sum(spoken), 1)
 
     out = [dict(w) for w in words]
     # anchors from measured words; the first measured char marks the start, the last one the end

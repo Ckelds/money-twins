@@ -73,7 +73,12 @@ decades into words before the voice, the American way: split in pairs (1995 "nin
 twelve"), a zero in the tens is "oh" (1905 "nineteen oh-five"), century years use "hundred" (1900 "nineteen hundred",
 never "hundred and"), 2000-2009 are whole numbers (2008 "two thousand eight"), decades too (1990s "nineteen nineties",
 the 2000s "the two thousands"). Money, percentages and counts with commas stay numbers; captions and on-screen text
-keep digits (`align.py` maps Whisper's digits to the same words).
+keep digits (`align.py` maps Whisper's digits to the same words). Voice & delivery (studio guide, measured on Kokoro): the writer prompt has the
+"VOICE & DELIVERY" block (no dashes or parentheses in narration, plain spoken words, short varied sentences, caps add no
+emphasis); `speakable()` joins only the tested compound nouns in `COMPOUNDS` ("high school" -> one stress; never join
+others: interest rate, price tag, every day break), turns dashes into commas or full stops, parentheses into commas,
+`ABBREVIATIONS` (vs., e.g., U.S.) into words and Roman numerals after names into words. Spoken text only; alignment
+and caption timing use `speakable(..., delivery=False)` word by word.
 
 ## Commands
 

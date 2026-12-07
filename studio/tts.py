@@ -124,9 +124,49 @@ def _say_as(t: str) -> str:
     return t
 
 
-def speakable(text: str) -> str:
-    """Make numbers and symbols read naturally."""
-    t = _spoken_years(_spoken_dates(_say_as(text)))
+# Compound nouns the voice stresses twice ("HIGH. SCHOOL."): joined they get one stress. Only pairs tested on
+# Kokoro/espeak (studio voice guide); joining breaks others (interest rate, price tag, gas station, every day).
+COMPOUNDS = ["high school", "stock market", "bull market", "bear market", "credit card", "real estate", "gold rush",
+             "break even", "video game", "card game", "bubble burst", "web site", "middle class", "health care",
+             "short squeeze", "hedge fund", "bank run", "chip maker", "car maker", "drug maker", "news paper",
+             "work force", "head quarters", "life savings", "pay check"]
+ABBREVIATIONS = {"vs.": "versus", "vs": "versus", "e.g.": "for example", "i.e.": "that is", "etc.": "and so on",
+                 "approx.": "about", "U.S.": "US", "U.K.": "UK"}
+_ROMAN = {"II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11, "XII": 12,
+          "XIII": 13, "XIV": 14, "XV": 15, "XVI": 16, "XVII": 17, "XVIII": 18, "XIX": 19, "XX": 20}
+
+
+def _delivery(t: str) -> str:
+    """Studio voice guide, rules 1-4: compounds, dashes, parentheses, abbreviations, Roman numerals after names."""
+    for a, b in ABBREVIATIONS.items():
+        t = re.sub(rf"(?<![\w.]){re.escape(a)}(?=\s|$|[,;:!?)])", b, t)
+    # "World War II" -> "World War Two"; "Louis XIV" -> "Louis the Fourteenth"
+    t = re.sub(r"\b(War) (" + "|".join(sorted(_ROMAN, key=len, reverse=True)) + r")\b",
+               lambda m: f"{m[1]} {_two(_ROMAN[m[2]]).capitalize()}", t)
+    t = re.sub(r"\b([A-Z][a-z]+) (" + "|".join(sorted(_ROMAN, key=len, reverse=True)) + r")\b",
+               lambda m: f"{m[1]} the {ordinal_words(_ROMAN[m[2]]).capitalize()}", t)
+    # dashes between words: a breath (a full stop when a new sentence starts after it)
+    t = re.sub(r"\s*(?:—|–|--)\s*(?=[A-Z])|\s+-\s+(?=[A-Z])", ". ", t)  # "... crash - Then ..." -> a full stop
+    t = re.sub(r"\s*(?:—|–|--)\s*|\s+-\s+", ", ", t)
+    # parentheses: breaths around the aside
+    t = re.sub(r"\s*\(\s*([^()]*?)\s*\)\s*", lambda m: f", {m[1]}, ", t)
+    t = re.sub(r",\s*([.!?:;])", r"\1", t)
+    t = re.sub(r"(,\s*){2,}", ", ", t)
+    for c in COMPOUNDS:  # plurals too ("stock markets")
+        a, b = c.split()
+        t = re.sub(rf"\b({a}) ({b})(s?)\b", lambda m: m[1] + m[2] + m[3], t, flags=re.I)
+    return t
+
+
+def speakable(text: str, delivery: bool = True) -> str:
+    """Make numbers and symbols read naturally. delivery=False skips the compound/dash rules (word by word use)."""
+    t = _say_as(text)
+    if delivery:
+        t = _delivery(t)
+    else:  # one caption word, compared with Whisper's words (it writes "versus" and "for example", but keeps "XIV")
+        t = ABBREVIATIONS.get(t.strip(",;:!?"), t)
+        t = re.sub(r"^[-—–]+$", "", t)
+    t = _spoken_years(_spoken_dates(t))
     # a shouted word ("SAM", "BUSINESS") is read as a word, not spelled out; real initialisms stay
     t = re.sub(r"\b[A-Z]{3,}\b", lambda m: m[0] if m[0] in INITIALISMS else m[0].capitalize(), t)
     # "$3.6 million" / "$3.6M" -> "3.6 million dollars" (the amount first, then "dollars")
@@ -144,7 +184,7 @@ def speakable(text: str) -> str:
 def _word_weights(words: list[str]) -> list[float]:
     weights = []
     for w in words:
-        spoken = speakable(w)
+        spoken = speakable(w, delivery=False)
         weight = max(len(re.sub(r"[^\w]", "", spoken)), 1) + 1.5
         if w.endswith((".", "!", "?")):
             weight += 4.0

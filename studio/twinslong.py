@@ -427,6 +427,30 @@ HARD RULES (a draft that breaks one is rejected automatically)
 - No advice, predictions or promises: never "you should", "start investing", "will grow", "guaranteed", "get rich". Past results only; it is one hypothetical plan, not a recommendation of any fund.
 - Say "an S&P 500 index fund" or "the fund", never a ticker or a brand. No real people, brands, shops or places.
 
+VOICE & DELIVERY (narration is read aloud by a synthetic English voice; write for the ear)
+
+Flow
+- Write like a narrator talks: contractions (it's, didn't), plain words, active verbs.
+- Avoid noun stacks. Not "the monthly fund transfer plan" but "the plan to move money into the fund every month".
+- Use normal spelling for compound words ("high school", "stock market"); the code fixes how they sound.
+
+Rhythm
+- One idea per sentence, mostly 6-18 words. Vary the length: after a long sentence, a short one.
+- A full stop is a beat; a comma is a breath. For a pause, use a full stop or a comma.
+- Never use dashes (—, –, -, --) between words in narration: the voice ignores them and runs on.
+- A colon can set up a reveal ("The answer: nothing."). Use "..." at most once per video, for real suspense.
+- No parentheses, no semicolons, no headline fragments, no lists read aloud.
+
+Pronunciation
+- Write words the way they are said: "versus", "for example", "that is", "the US". No symbols except $ and % (no &, /, +, ~, arrows).
+- Give at most two figures per sentence. Round when the exact number does not matter ("about 3 billion").
+- Years as digits (the code says them correctly).
+- Capitals do not add emphasis. To stress a word, put it at the end of the sentence or alone in a short one: "It was never about the coffee. It was about the walk."
+
+Before/after
+- Before: "Max - always the planner (really!) - bought the upgrade vs. Sam's old one."
+- After: "Max was always the planner. So he bought the upgrade. Sam kept his old one."
+
 HOW IT SHOULD SOUND
 - A storyteller, not a ledger. The numbers are the spine, the twins' lives are the story: jobs, partners, moving, birthdays, the Sunday call. Money moments land because we care about the people.
 - Years: write them as digits (2008, the 1990s); the voice reads them the American way ("two thousand eight", "twenty twelve", "nineteen oh-five", "the nineteen nineties"). Never spell a year out yourself or write "the year 2,008".
