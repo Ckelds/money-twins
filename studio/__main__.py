@@ -34,7 +34,9 @@ def cmd_run(a):
     path, st = _status(job_id)
     print(f"\njob {job_id}: {st['state']}")
     print(f"review sheet: {OUT_DIR / job_id / 'REVIEW.md'}")
-    if st["state"] == "ready_for_review" and (a.upload_private or cfg["youtube"].get("auto_upload_private")):
+    # private for review; a job with findings is uploaded too (REVIEW.md lists them), but never with a publish time
+    reviewable = st["state"] == "ready_for_review" or (st["state"] == "needs_attention" and not a.publish_in_hours)
+    if reviewable and (a.upload_private or cfg["youtube"].get("auto_upload_private")):
         if read_json(OUT_DIR / job_id / "metadata.json")["is_demo"]:
             print("demo job: not uploading")
         else:
