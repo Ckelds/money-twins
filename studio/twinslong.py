@@ -367,7 +367,7 @@ OUTLINE_SCHEMA = {
         "thumbnail_text": {"type": "string", "description": "2-4 words for the thumbnail"},
         "minutes": {"type": "integer", "description": "planned length, 5 to 9"},
         "why_this_length": {"type": "string"},
-        "running_gag": {"type": "string"},
+        "running_gag": {"type": "string", "description": "one escalating gag built on something the animation draws (a prop, a place, the twins, the family) or on spoken lines only; never an animal or object outside the drawn set"},
         "angle": {"type": "string", "description": "the specific question or surprise of THIS video, in one sentence (e.g. 'Can a twin who panics once still beat one who never saved?')"},
         "life": {"type": "string", "description": "4-6 life events with ages that the chapters hang on (new job, a partner, moving, a wedding, a kid, mom's 60th...), the same for the whole video"},
         "spine": {"type": "object", "properties": {
@@ -581,13 +581,15 @@ EDITOR_SYSTEM = """You are the story editor of a YouTube channel of funny, factu
 - Payoff: does the ending answer the question and call back to the cold open? Is the insight clear, from DATA, said once?
 - People: is the cast consistent (partners and kids who arrive stay), are the twins' lives specific?
 - Comedy: one escalating running gag, few other recurring props, jokes that work with sound only.
+- Drawable: the animation draws only these props: {props}; these places: {places}; and the twins, mom, partners and kids. A running gag or recurring object outside that set (an animal, a gadget, a golf course) must be changed to one inside it, or to a spoken line.
 Otherwise "go" with no notes. Be strict but do not ask for things the rules forbid (new numbers, advice)."""
 
 
 def _edit_outline(snap: dict, cfg: dict, outline: dict) -> dict:
     prompt = (f"DATA (JSON):\n{json.dumps(llm_view(snap), indent=1)}\n\nPLAN:\n{json.dumps(outline, indent=1)}\n\n"
               "Review the plan now.")
-    return llm.structured(system=EDITOR_SYSTEM, prompt=prompt, schema=EDITOR_SCHEMA, model=cfg["llm"]["critic_model"],
+    return llm.structured(system=EDITOR_SYSTEM.format(props=", ".join(PROPS), places=", ".join(SCENES)), prompt=prompt,
+                          schema=EDITOR_SCHEMA, model=cfg["llm"]["critic_model"],
                           backend=cfg["llm"]["backend"], effort="medium")
 
 
@@ -1005,7 +1007,14 @@ def write_script(snap: dict, cfg: dict, history_titles: list[str], feedback: lis
             tagged.setdefault(int(m.group(1)), []).append(f)
     polish = bool(feedback) and all("(polish)" in f for f in feedback)
     before = None
-    if feedback and _STATE.get("outline") and (tagged or any("words" in f for f in feedback)):
+    # a thing the animation cannot draw in three or more chapters comes from the plan (the running gag): plan again
+    undrawable = sum("which this shot does not show" in f for f in (feedback or []))
+    if undrawable >= 3:
+        feedback = [f for f in feedback if "which this shot does not show" in f] + [
+            "The plan relies on something the animation cannot draw (see above); change the running gag or the recurring "
+            "object to one from the drawn set, or to spoken lines"]
+        tagged = {}
+    if feedback and _STATE.get("outline") and (tagged or any("words" in f for f in feedback)) and undrawable < 3:
         outline, chapters = _STATE["outline"], _STATE["chapters"]
         before = [dict(c) for c in chapters]
         todo = tagged or {i: [f for f in feedback] for i in range(len(chapters)) if chapters[i]["kind"] == "chapter"}
