@@ -9,7 +9,7 @@ export const OBJECT_KINDS = [
   "coffee", "party", "phone", "car", "food", "tv", "ticket", "bag", "game", "plane",
   "fund", "bill", "coin", "money_bag", "gold_bar", "mug", "pan", "laptop", "piggy", "calendar",
   "boarding_pass", "guitar", "binder", "gift", "suitcase", "ring", "book", "cookie", "house_key",
-  "cake", "gifts", "toast", "bus", "train", "letter",
+  "cake", "gifts", "toast", "bus", "train", "letter", "boxes",
 ] as const;
 
 // ---------- colour helpers ----------
@@ -585,6 +585,19 @@ const DRAW: Record<string, (p: P) => React.ReactElement> = {
       <rect x={-95} y={-100} width={190} height={70} rx={14} fill={mix(C.sky, C.white, 0.4)} {...S} strokeWidth={5} />
       <circle cx={-70} cy={30} r={14} fill={C.mustard} {...S} strokeWidth={4} /><circle cx={70} cy={30} r={14} fill={C.mustard} {...S} strokeWidth={4} />
       <path d="M-120,70 L-90,95 M120,70 L90,95" stroke={C.ink} strokeWidth={8} strokeLinecap="round" />
+    </g>
+  ),
+  boxes: () => (
+    // two taped moving boxes, one on the other
+    <g>
+      <B d="M-130,0 L120,0 L120,110 L-130,110 Z" f="#C99A62" />
+      <path d="M-5,0 L-5,110" stroke={mix(C.mustard, C.white, 0.3)} strokeWidth={22} />
+      <path d="M-5,0 L-5,110" {...THIN} />
+      <g transform="rotate(-4)">
+        <B d="M-95,-115 L105,-115 L105,0 L-95,0 Z" f="#D8AC74" />
+        <path d="M5,-115 L5,0" stroke={mix(C.mustard, C.white, 0.3)} strokeWidth={20} />
+        <path d="M-70,-40 L-20,-40" {...THIN} />
+      </g>
     </g>
   ),
   letter: () => (
