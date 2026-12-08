@@ -9,7 +9,7 @@ export const OBJECT_KINDS = [
   "coffee", "party", "phone", "car", "food", "tv", "ticket", "bag", "game", "plane",
   "fund", "bill", "coin", "money_bag", "gold_bar", "mug", "pan", "laptop", "piggy", "calendar",
   "boarding_pass", "guitar", "binder", "gift", "suitcase", "ring", "book", "cookie", "house_key",
-  "cake", "gifts", "toast",
+  "cake", "gifts", "toast", "bus", "train", "letter",
 ] as const;
 
 // ---------- colour helpers ----------
@@ -563,6 +563,36 @@ const DRAW: Record<string, (p: P) => React.ReactElement> = {
         </g>
       ))}
       {[[-14, -150], [0, -172], [16, -148]].map(([x, y], i) => <path key={i} d={`M${x},${y} L${x * 1.6},${y - 26}`} stroke={C.ink} strokeWidth={6} strokeLinecap="round" />)}
+    </g>
+  ),
+  bus: ({ c }) => (
+    <g>
+      <B d="M-140,-80 Q-140,-110 -110,-110 L120,-110 Q145,-110 145,-80 L145,70 L-140,70 Z" f={c ?? C.mustard} />
+      {[-110, -55, 0, 55].map((x) => <rect key={x} x={x} y={-90} width={45} height={50} rx={6} fill={mix(C.sky, C.white, 0.4)} {...S} strokeWidth={4} />)}
+      <rect x={100} y={-90} width={34} height={110} rx={5} fill={mix(C.sky, C.white, 0.4)} {...S} strokeWidth={4} />
+      <path d="M-140,0 L95,0" {...THIN} />
+      <circle cx={-85} cy={72} r={26} fill={C.ink} /><circle cx={-85} cy={72} r={10} fill={C.paperDark} />
+      <circle cx={90} cy={72} r={26} fill={C.ink} /><circle cx={90} cy={72} r={10} fill={C.paperDark} />
+      <rect x={-100} y={-140} width={110} height={24} rx={5} fill={C.ink} />
+      <rect x={-92} y={-134} width={94} height={12} rx={3} fill={C.mustard} />
+    </g>
+  ),
+  train: ({ c }) => (
+    <g>
+      <path d="M-150,95 L150,95" stroke={C.ink} strokeWidth={8} />
+      {[-120, -60, 0, 60, 120].map((x) => <rect key={x} x={x - 6} y={95} width={12} height={16} fill={WOOD} {...S} strokeWidth={3} />)}
+      <B d="M-130,-100 Q-130,-125 -100,-125 L100,-125 Q130,-125 130,-100 L130,70 L-130,70 Z" f={c ?? C.teal} />
+      <rect x={-95} y={-100} width={190} height={70} rx={14} fill={mix(C.sky, C.white, 0.4)} {...S} strokeWidth={5} />
+      <circle cx={-70} cy={30} r={14} fill={C.mustard} {...S} strokeWidth={4} /><circle cx={70} cy={30} r={14} fill={C.mustard} {...S} strokeWidth={4} />
+      <path d="M-120,70 L-90,95 M120,70 L90,95" stroke={C.ink} strokeWidth={8} strokeLinecap="round" />
+    </g>
+  ),
+  letter: () => (
+    <g transform="rotate(-5)">
+      <B d="M-130,-85 L130,-85 L130,85 L-130,85 Z" f={C.white} />
+      <path d="M-130,-85 L0,15 L130,-85" fill="none" stroke={C.ink} strokeWidth={6} strokeLinejoin="round" />
+      <rect x={70} y={-70} width={44} height={50} rx={4} fill={C.red} {...S} strokeWidth={4} />
+      <path d="M-100,45 L-20,45 M-100,62 L-50,62" {...THIN} />
     </g>
   ),
   calendar: ({ c }) => (

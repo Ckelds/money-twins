@@ -35,9 +35,9 @@ export const ObjectsSheet: React.FC<{ t?: number }> = ({ t = 1 }) => {
       <svg width={W} height={H}>
         <Defs frame={frame} />
         {OBJECT_KINDS.map((k, i) => (
-          <g key={k} transform={`translate(${(i % 5) * 216 + 108}, ${Math.floor(i / 5) * 320 + 150})`}>
-            <g filter="url(#boil)"><Obj kind={k} size={180} t={t + frame / FPS} /></g>
-            <Label x={0} y={130} text={k} size={26} />
+          <g key={k} transform={`translate(${(i % 6) * 180 + 90}, ${Math.floor(i / 6) * 300 + 140})`}>
+            <g filter="url(#boil)"><Obj kind={k} size={150} t={t + frame / FPS} /></g>
+            <Label x={0} y={115} text={k} size={22} />
           </g>
         ))}
       </svg>

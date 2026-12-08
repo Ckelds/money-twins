@@ -63,7 +63,7 @@ SHOTS = {
 SHOT_TYPES = list(SHOTS)
 PROPS = ["boarding_pass", "guitar", "binder", "gift", "suitcase", "ring", "book", "cookie", "house_key", "phone", "laptop",
          "coffee", "party", "car", "food", "tv", "ticket", "bag", "game", "plane", "bill", "piggy", "calendar", "mug",
-         "cake", "gifts", "toast"]
+         "cake", "gifts", "toast", "bus", "train", "letter"]
 GUESTS = ["mom", "partner_max", "partner_sam", "kid_max", "kid_sam"]  # drawn in video/src/Character.tsx LOOKS
 CUE_EVENTS = sorted({c for v in SHOTS.values() for c in v["cues"]})
 TWO_TWINS = {"together", "split", "mirror"}
@@ -513,7 +513,7 @@ YOUR JOB NOW: plan the video.
 - angle: the specific question or surprise of this video, from its period and the saver's plan in DATA, different from RECENT VIDEOS. The cold open asks it, the ending answers it.
 - spine first: the question the viewer waits on, the saver's crisis (when he nearly stops: the fall or the flattest stretch), the spender's pushback (when he argues back or nearly switches) and the insight: what happened, in one plain sentence (a fact of this story, never a lesson for the viewer). It comes from DATA, e.g. fund_biggest_fall.saver_back_to_even and saver_even_this_many_months_before_the_fund_regained_its_high, or a what-if's less_than_the_real_plan_by. Each chapter raises the stakes over the last.
 - cast: name everyone besides the twins who appears (partners, kids, Mom) once, here; the chapters keep them consistent (a partner who marries in stays in the story).
-- chapters: first a cold_open (max 45 words, it can flash forward): set up the bet (what the spender gets and what it costs, said as an assumption) and the scariest moment ahead, and end on the spine's question. NEVER the final fund value, the gain or any whole-story total there: the ending pays that off. No greeting. Then 4 to 7 chapters in age order covering 25 to 45, then one ending (age 45) with the reveal (fund value, put in, spent), the answer to the question and a callback to the cold open. The ending does not judge either choice as right.
+- chapters: first a cold_open (max 45 words, it can flash forward): its FIRST sentence asks the spine's question (who ends up with more, what the choice really cost...); then set up the bet (what the spender gets and what it costs, said as an assumption) and the scariest moment ahead; it may end on the question again. NEVER the final fund value, the gain or any whole-story total there: the ending pays that off. No greeting. Then 4 to 7 chapters in age order covering 25 to {end_age}, then one ending (age {end_age}) with the reveal (fund value, put in, spent), the answer to the question and a callback to the cold open. The ending does not judge either choice as right.
 - The twins disagree out loud at least twice in the video, and a question one twin asks is answered in that chapter or the next.
 - Comedy: ONE running gag that escalates, plus at most 2 other recurring props. Every joke must work with the sound only (the viewer may not be looking).
 - A price paid once a year is said as yearly first ("say $3,000 a year more, about $250 a month").
@@ -538,7 +538,7 @@ YOUR JOB NOW: write one chapter of the planned video, in two steps.
 - cues: pin the shot's events to words. Each cue is an event the shot has and one word copied exactly from this shot's narration (its first occurrence is used): the word on which it should happen, usually the number or the key word. Give the shot's first listed cues (they make it work); the others when they help.
 - age: the twins' age at the end of the shot; from_age: where a range starts (chart, money, whatif, calendar), else the same as age. Ages rise through the chapter. A money number in a shot must be from the by_age row for its age (or a card, or what_if).
 - twin, place, action, react, place2, action2, react2: who and what is on screen (see each shot). Places: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park; the spender is in habit_scene when his choice happens; "storm" for the fall, "stage" for the big reveal. Actions: idle, walk (standing; only the fork shot really walks), sip, dance, phone, shop, cook, work, sleep, cheer (one jump, then arms up), shock (a take), facepalm, shrug, count, worry, relax, talk, think, point, wave, laugh. Each gesture happens once on its cue and then holds, so pick the one the moment needs. react is the action after the 'hit' cue (same as action if nothing changes). A twin's line in quotes makes his mouth move with the voice; say who speaks just before the quote ("Max says, '...'"). Fill every field; unused ones are ignored.
-- Things the narration names must be on screen. place: plane (a cabin with business seats, a curtain, economy seats), restaurant, party (balloons, a cake), wedding (an arch, chairs) and the rest. prop: one object the narration names (boarding_pass, guitar, binder, gift, suitcase, ring, book, cookie, house_key, phone, laptop, coffee, ...; cake = a birthday cake with candles, gifts = two wrapped presents, toast = two glasses clinking, party = a cocktail glass with confetti, not a cake), popping up on 'hit' (or from the start); in a split it shows in `twin`'s half. Mirror, chart, money and calendar shots show no prop, so do not name a thing the viewer must see there (two presents, a raised glass): use a closeup or together shot with the prop. guest: one family member of the cast in together, split or closeup shots (in a closeup they stand beside the twin). A picture shows at most one family member, so a together, split, closeup or mirror shot names only the guest it shows (or none): say other family members' names on a shot without people (chart, money, pricetag, calendar ...): mom, partner_max / partner_sam (the twin's partner), kid_max / kid_sam (the twin's kid); only after they arrive in the story. If a joke needs a thing no place or prop can show, rewrite it so it works with what can be shown or with sound only.
+- Things the narration names must be on screen. place: plane (a cabin with business seats, a curtain, economy seats), restaurant, party (balloons, a cake), wedding (an arch, chairs) and the rest. prop: one object the narration names (boarding_pass, guitar, binder, gift, suitcase, ring, book, cookie, house_key, phone, laptop, coffee, ...; cake = a birthday cake with candles, gifts = two wrapped presents, toast = two glasses clinking, party = a cocktail glass with confetti, not a cake; bus, train, letter = an envelope), popping up on 'hit' (or from the start); in a split it shows in `twin`'s half. Mirror, chart, money and calendar shots show no prop, so do not name a thing the viewer must see there (two presents, a raised glass): use a closeup or together shot with the prop. guest: one family member of the cast in together, split or closeup shots (in a closeup they stand beside the twin). A picture shows at most one family member, so a together, split, closeup or mirror shot names only the guest it shows (or none): say other family members' names on a shot without people (chart, money, pricetag, calendar ...): mom, partner_max / partner_sam (the twin's partner), kid_max / kid_sam (the twin's kid); only after they arrive in the story. If a joke needs a thing no place or prop can show, rewrite it so it works with what can be shown or with sound only.
 - card: a card key for bignumber and whatif (whatif_* keys), else "none". The narration must say that number.
 - sticker: usually "". At most one shot in four gets one: a word that adds to the picture ("SAME FACE", a sign, a label), never one that explains the joke. Max 24 characters; numbers in it follow the same rules.
 - pause: "short" or "long" lets a picture land after a big number or a punchline; mostly "none".
@@ -1114,15 +1114,17 @@ def critic_review(snap: dict, script: dict, cfg: dict, system: str | None = None
 
 
 DRAWN_SCHEMA = {"type": "object", "properties": {"missing": {"type": "array", "items": {"type": "object", "properties": {
-    "chapter": {"type": "integer"}, "shot": {"type": "integer"}, "thing": {"type": "string"}},
-    "required": ["chapter", "shot", "thing"], "additionalProperties": False}}}, "required": ["missing"], "additionalProperties": False}
+    "chapter": {"type": "integer"}, "shot": {"type": "integer"}, "thing": {"type": "string"}, "use_prop": {"type": "string"}},
+    "required": ["chapter", "shot", "thing", "use_prop"], "additionalProperties": False}}}, "required": ["missing"], "additionalProperties": False}
 
 DRAWN_SYSTEM = """You check an animated video's shot list against what the animation can draw. Everything on screen is
 drawn from a fixed set. For every shot, find each physical thing or place the narration asks the viewer to SEE at that
 moment (an object someone holds, gives, opens, reads or points at; a shop or place they are in; a person who acts).
-List it under "missing" only if the shot cannot show it: it is not the shot's prop, not its place or place2, not its
-guest or one of the twins, and not a number, chart, card or sticker the shot type draws. Do not list things that are
-only mentioned in passing, feelings, ideas, money amounts, or sounds. Things that are merely close are missing (a cake is
+List it under "missing" only if the moment DEPENDS on seeing it (the joke or the beat needs the picture) and the shot
+cannot show it: it is not the shot's prop, not its place or place2, not its guest or one of the twins, and not a
+number, chart, card or sticker the shot type draws. Do not list things that are only mentioned, background details
+(a letter he got, a statement, a station he passes), feelings, ideas, money amounts or sounds. If a drawn prop fits,
+give it in "use_prop" (the writer then only sets the shot's prop); else "use_prop" is "none". Things that are merely close are missing (a cake is
 not "party", a label maker is not "binder", a barber or a gym is not "shop", two presents are not "gift").
 
 THE DRAWN SET
@@ -1142,9 +1144,15 @@ def check_drawable(script: dict, cfg: dict) -> list[dict]:
     r = llm.structured(system=DRAWN_SYSTEM.format(props=", ".join(PROPS), places=", ".join(SCENES), guests=", ".join(GUESTS)),
                        prompt="SHOTS:\n" + "\n".join(lines), schema=DRAWN_SCHEMA, model=cfg["llm"]["critic_model"],
                        backend=cfg["llm"]["backend"], effort="low")
-    return [{"severity": "high", "chapter": m["chapter"],
-             "problem": f"Shot {m['shot']} asks the viewer to see '{m['thing']}', which the animation cannot draw. Use a drawn "
-                        f"prop or place for it, or rewrite the moment so it works without seeing it."} for m in r["missing"]]
+    out = []
+    for m in r["missing"]:
+        if m["use_prop"] in PROPS:
+            fix = f"set that shot's prop to '{m['use_prop']}' (it is drawn)"
+        else:
+            fix = "rewrite the moment so it works without seeing it, or show it with a drawn prop or place"
+        out.append({"severity": "high", "chapter": m["chapter"],
+                    "problem": f"Shot {m['shot']} needs the viewer to see '{m['thing']}', which this shot does not show: {fix}."})
+    return out
 
 
 # ---------------------------------------------------------------- output
