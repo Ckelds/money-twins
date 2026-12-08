@@ -46,7 +46,7 @@ fund. Ten to twenty years later we see where each of them stands. American names
   scenes that slide in like paper sheets, big word-by-word captions. The twins age (hair greys, Sam's beard grows,
   laugh lines), blink, react at the reveal; counters climb, an age ruler fills, the reveal opens with a "years later"
   card and draws the chart. Voice: Kokoro `am_puck` at speed 0.92 for the narrator (an American voice no other channel
-  of the owner uses), the twins' lines in quotes in their own voices (Max `am_eric`, Sam `am_liam`; `voice.characters`
+  of the owner uses), the twins' lines in quotes in their own voices (Max `am_echo`, Sam `am_liam`; `voice.characters`
   in the channel config), read a paragraph at a time with each shot's start found by Whisper (`paragraphs`), not shot by
   shot with fixed gaps.
 - Palette (`video/src/theme.tsx`): ledger-green paper `#EEF1DD`, green-black ink `#1F2B25`, money green `#2E9E6A`
