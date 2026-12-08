@@ -93,7 +93,8 @@ the owner sees it. This one review covers what the picture check cannot: the STO
 answered by the end; a turn and a decisive moment, not a list of events; no line that adds nothing; no summary at the
 end), the SOUND (stretches of dead air the measurement lists, a line that would sound odd read aloud) and the METADATA
 (title and description match the video, say the prices are assumptions, give no advice and no final number in the
-title). Use shot -1 for the whole video. HIGH only for something the owner would have to fix before approving; LOW for
+title). The chapter times in the description are where each chapter's first shot starts, measured from the voice:
+a chapter title may name a moment further into the chapter, which is fine. Use shot -1 for the whole video. HIGH only for something the owner would have to fix before approving; LOW for
 the rest. If it is fine, return no issues."""
 
 

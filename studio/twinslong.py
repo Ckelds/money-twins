@@ -38,6 +38,7 @@ VISUAL_CHECK = True  # Claude looks at frames of every shot after rendering (stu
 NAMES = tp.NAMES
 START_AGE, YEARS = tp.START_AGE, tp.YEARS
 END_AGE = START_AGE + YEARS
+DATED_SHOTS = {"chart", "calendar", "jar", "money", "race"}
 WPM = 130  # Kokoro am_puck at speed 0.92 (~158 words a minute), read in paragraphs, with the pauses
 IDENTS = [""]  # no fixed spoken ident line (audit 8 Dec: a recurring line reads as a template); "" = no title shot
 SCENES = [s for s in tp.SCENES]
@@ -538,7 +539,7 @@ YOUR JOB NOW: write one chapter of the planned video, in two steps.
 - cues: pin the shot's events to words. Each cue is an event the shot has and one word copied exactly from this shot's narration (its first occurrence is used): the word on which it should happen, usually the number or the key word. Give the shot's first listed cues (they make it work); the others when they help.
 - age: the twins' age at the end of the shot; from_age: where a range starts (chart, money, whatif, calendar), else the same as age. Ages rise through the chapter. A money number in a shot must be from the by_age row for its age (or a card, or what_if).
 - twin, place, action, react, place2, action2, react2: who and what is on screen (see each shot). Places: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park; the spender is in habit_scene when his choice happens; "storm" for the fall, "stage" for the big reveal. Actions: idle, walk (standing; only the fork shot really walks), sip, dance, phone, shop, cook, work, sleep, cheer (one jump, then arms up), shock (a take), facepalm, shrug, count, worry, relax, talk, think, point, wave, laugh. Each gesture happens once on its cue and then holds, so pick the one the moment needs. react is the action after the 'hit' cue (same as action if nothing changes). A twin's line in quotes makes his mouth move with the voice; say who speaks just before the quote ("Max says, '...'"). Fill every field; unused ones are ignored.
-- Things the narration names must be on screen. place: plane (a cabin with business seats, a curtain, economy seats), restaurant, party (balloons, a cake), wedding (an arch, chairs) and the rest. prop: one object the narration names (boarding_pass, guitar, binder, gift, suitcase, ring, book, cookie, house_key, phone, laptop, coffee, ...; cake = a birthday cake with candles, gifts = two wrapped presents, toast = two glasses clinking, party = a cocktail glass with confetti, not a cake; bus, train, letter = an envelope), popping up on 'hit' (or from the start); in a split it shows in `twin`'s half. Mirror, chart, money and calendar shots show no prop, so do not name a thing the viewer must see there (two presents, a raised glass): use a closeup or together shot with the prop. guest: one family member of the cast in together, split or closeup shots (in a closeup they stand beside the twin). A picture shows at most one family member, so a together, split, closeup or mirror shot names only the guest it shows (or none): say other family members' names on a shot without people (chart, money, pricetag, calendar ...): mom, partner_max / partner_sam (the twin's partner), kid_max / kid_sam (the twin's kid); only after they arrive in the story. If a joke needs a thing no place or prop can show, rewrite it so it works with what can be shown or with sound only.
+- Things the narration names must be on screen. place: plane (a cabin with business seats, a curtain, economy seats), restaurant, party (balloons, a cake), wedding (an arch, chairs) and the rest. prop: one object the narration names (boarding_pass, guitar, binder, gift, suitcase, ring, book, cookie, house_key, phone, laptop, coffee, ...; cake = a birthday cake with candles, gifts = two wrapped presents, toast = two glasses clinking, party = a cocktail glass with confetti, not a cake; bus, train, letter = an envelope), popping up on 'hit' (or from the start); in a split it shows in `twin`'s half. Mirror, chart, money and calendar shots show no prop, so do not name a thing the viewer must see there (two presents, a raised glass): use a closeup or together shot with the prop. guest: one family member of the cast in together, split or closeup shots (in a closeup they stand beside the twin). A picture shows at most one family member, so a together, split, closeup or mirror shot names only the guest it shows (or none): say other family members' names on a shot without people (chart, money, pricetag, calendar ...): mom, partner_max / partner_sam (the twin's partner), kid_max / kid_sam (the twin's kid); only after they arrive in the story. If a joke needs a thing no place or prop can show, rewrite it so it works with what can be shown or with sound only. Props have one fixed drawing (the car is a small red car, the bus a bus): do not give them a colour, make or look the drawing does not have ("a silver hatchback"), and do not have them move ("rolled past"): a prop appears, it does not drive.
 - card: a card key for bignumber and whatif (whatif_* keys), else "none". The narration must say that number.
 - sticker: usually "". At most one shot in four gets one: a word that adds to the picture ("SAME FACE", a sign, a label), never one that explains the joke. Max 24 characters; numbers in it follow the same rules.
 - pause: "short" or "long" lets a picture land after a big number or a punchline; mostly "none".
@@ -1088,6 +1089,7 @@ Check the TEXT against DATA. Mark an issue "high" if:
 - a twin or the narrator gives the viewer advice, a tip, a lesson or a recommendation ("you", "your money", "the takeaway", "stay invested", "time in the market"), or someone presents as an expert: they are story characters, not advisers;
 - three or more chapters share the same build; the cold open gives away the final result; the narrator states a lesson to the viewer ("that's why you should...", "the lesson: start early"). A twin's own opinion about his choice, said in character, is fine (at most "low");
 - a shot's picture (shot type, place, sticker) cannot show what its narration says (e.g. a plane cabin moment drawn on a beach);
+- a line contradicts what the story already said (a twin "kept adding money" after he stopped, "exactly" for numbers that only come close, a date that does not fit the order of events);
 - more than 3 jokes in a chapter do not land.
 Mark "low" for other style problems, single jokes that do not land (say how to fix them), stock AI phrasing and small picture mismatches. Give the chapter index of each issue (-1 for title or description). verdict = "revise" only if there is at least one high issue."""
 
@@ -1236,8 +1238,7 @@ def build_description(script: dict, snap: dict, cfg: dict, timings: dict | None 
         "Script drafted with AI assistance from the data above and reviewed by a human before publishing. "
         "Voice is synthetic (AI). Characters and animation made in code.",
         "",
-        "Music:",
-        *music_credits(script),
+        *(["Music:", *credits] if (credits := music_credits(script)) else ["Music: the Money Twins theme, made in code."]),
         "For information and entertainment only. Not financial advice.",
         "",
         "#personalfinance #investing #moneytwins",
@@ -1347,6 +1348,29 @@ def _talk(narration: str, ws: list[dict], default: str, who: dict[str, str] | No
     return out
 
 
+_MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+                "november", "december"]
+_DATE_RE = re.compile(r"(?:\b(" + "|".join(_MONTH_NAMES) + r")\s+(?:\d{1,2},?\s+)?)?\b((?:19|20)\d\d)\b(?!s)", re.I)
+
+
+def named_ages(text: str, start_month: str, end_age: float) -> tuple[float, float] | None:
+    """The span of ages that the dates named in `text` cover ("March 2020", "2019", "February 19, 2020"): from the
+    first named month (January for a bare year) to the end of the last (December for a bare year), clipped to the
+    story. None when no date inside the story is named. Shots are planned at whole ages, so a line about February 2020
+    at age 32 would otherwise draw a chart or calendar that stops in mid-2019."""
+    first = dt.datetime.strptime(start_month, "%B %Y")  # "June 2012"
+    y0, m0 = first.year, first.month
+    spans = []
+    for mon, yr in _DATE_RE.findall(text):
+        y = int(yr)
+        a, b = (_MONTH_NAMES.index(mon.lower()) + 1,) * 2 if mon else (1, 12)
+        lo = START_AGE + ((y - y0) * 12 + a - m0) / 12
+        hi = START_AGE + ((y - y0) * 12 + b - m0) / 12  # the start of the last named month
+        if hi > START_AGE and lo < end_age:
+            spans.append((max(START_AGE, lo), min(end_age, hi)))
+    return (min(a for a, _ in spans), max(b for _, b in spans)) if spans else None
+
+
 def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict) -> dict:
     segs, seg_t = script["segments"], timings["segments"]
     words: dict[int, list[dict]] = {}
@@ -1371,11 +1395,16 @@ def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict)
                 cue_at.setdefault(c["event"], ws[k]["start"])
         ch = script["chapters"][x["chapter"]] if x["chapter"] >= 0 else None
         age = x.get("age", START_AGE)
+        from_age = x.get("from_age", age)
+        named = named_ages(x["narration"], snap["start_month"], snap.get("end_age", END_AGE))
+        if named and x.get("shot") in DATED_SHOTS:
+            # the picture covers the months the line names (charts, calendars, counters)
+            from_age, age = min(from_age, named[0]) if from_age < age else from_age, max(age, named[1])
         shots.append({
             "type": x.get("shot", "closeup"), "start": 0.0 if n == 0 else t["start"],
             "end": seg_t[voiced[n + 1]]["start"] if n + 1 < len(voiced) else timings["duration"],
             "chapter": x["chapter"], "chapterKind": ch["kind"] if ch else "title", "first": bool(x.get("first")),
-            "age": age, "fromAge": x.get("from_age", age), "twin": x.get("twin", s),
+            "age": age, "fromAge": from_age, "twin": x.get("twin", s),
             "place": x.get("place", "park"), "action": x.get("action", "idle"), "react": x.get("react", "idle"),
             "place2": x.get("place2", "park"), "action2": x.get("action2", "idle"), "react2": x.get("react2", "idle"),
             "card": x.get("card", "none"), "sticker": x.get("sticker", ""), "prop": x.get("prop", "none"),
@@ -1420,7 +1449,7 @@ def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict)
         "habitScene": snap["habit_scene"],
         "spendLabel": snap["spender_habit"], "saveLabel": snap["saver_habit"],
         "spendPerMonth": snap["spend_per_month"], "investPerMonth": snap["invest_per_month"],
-        "startAge": START_AGE, "startYear": snap["start_year"], "endAge": snap.get("end_age", END_AGE),
+        "startAge": START_AGE, "startYear": snap["start_year"], "startMonth": dt.datetime.strptime(snap["start_month"], "%B %Y").month, "endAge": snap.get("end_age", END_AGE),
         "series": snap["_series"],
         "prices": _prices(snap["_bars"], snap["fund_biggest_fall"], snap.get("_window")),
         "whatIfs": {k: snap["_whatif_paths"][k] for k in used if k in snap["_whatif_paths"]},
