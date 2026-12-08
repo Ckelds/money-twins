@@ -1155,13 +1155,25 @@ def check_drawable(script: dict, cfg: dict) -> list[dict]:
                        backend=cfg["llm"]["backend"], effort="low")
     out = []
     for m in r["missing"]:
-        if m["use_prop"] in PROPS:
-            fix = f"set that shot's prop to '{m['use_prop']}' (it is drawn)"
-        else:
-            fix = "rewrite the moment so it works without seeing it, or show it with a drawn prop or place"
+        try:
+            beat = script["chapters"][m["chapter"]]["beats"][m["shot"]]
+        except (IndexError, KeyError):
+            continue
+        if m["use_prop"] in PROPS and beat["shot"] in PROP_SHOTS:
+            # a drawn prop fits: set it here instead of sending the chapter back to the writer
+            beat["prop"] = m["use_prop"]
+            for seg in script["segments"]:
+                if seg.get("chapter") == m["chapter"] and seg.get("narration") == beat["narration"]:
+                    seg["prop"] = m["use_prop"]
+            print(f"   prop set: chapter {m['chapter']} shot {m['shot']} -> {m['use_prop']} ({m['thing']})")
+            continue
         out.append({"severity": "high", "chapter": m["chapter"],
-                    "problem": f"Shot {m['shot']} needs the viewer to see '{m['thing']}', which this shot does not show: {fix}."})
+                    "problem": f"Shot {m['shot']} needs the viewer to see '{m['thing']}', which this shot does not show: rewrite "
+                               f"the moment so it works without seeing it, or put it in a closeup, together or split shot with a drawn prop."})
     return out
+
+
+PROP_SHOTS = {"closeup", "together", "split"}  # the shots that draw a prop
 
 
 # ---------------------------------------------------------------- output
