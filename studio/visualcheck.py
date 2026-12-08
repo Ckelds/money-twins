@@ -1,4 +1,4 @@
-"""Look at the rendered video before anyone else does: one frame per shot (just after its last cue, when its events
+"""Look at the rendered video before anyone else does: frames of every shot (1 s after each cue, when its events
 have happened), laid out as contact sheets with the shot number and time, and sent to Claude with the shot list.
 Claude flags pictures that do not show what is said, cut-off faces, text over faces, unreadable or clipped text and
 anything that looks broken. The result goes into REVIEW.md; high issues mark the job "needs_attention"."""
@@ -16,7 +16,7 @@ SCHEMA = {"type": "object", "properties": {"issues": {"type": "array", "items": 
     "shot": {"type": "integer"}, "severity": {"type": "string", "enum": ["high", "low"]}, "problem": {"type": "string"}},
     "required": ["shot", "severity", "problem"], "additionalProperties": False}}}, "required": ["issues"], "additionalProperties": False}
 
-SYSTEM = """You check the pictures of a finished animated explainer video (16:9, paper-and-ink cartoon style: twin brothers Max in blue with glasses and Sam in yellow with curly hair; charts, jars and number cards for an index fund). You get contact sheets with one frame per shot (labelled #shot and time) and the shot list with each shot's narration. Flag concrete problems a viewer would notice:
+SYSTEM = """You check the pictures of a finished animated explainer video (16:9, paper-and-ink cartoon style: twin brothers Max in blue with glasses and Sam in yellow with curly hair; charts, jars and number cards for an index fund). You get contact sheets with one to three frames per shot (labelled #shot and time; a shot's frames come 1 s after each of its events) and the shot list with each shot's narration. Flag concrete problems a viewer would notice:
 HIGH: the picture shows something different from what the narration says at that moment; a face or a number cut off by the frame edge or covered by a card, sticker or subtitle; text clipped or unreadable; a drawing that looks broken (parts detached, wrong layering, empty frame, edge of a background visible); a character celebrating someone else's loss.
 LOW: weak composition, too much empty space, the same picture as a recent shot, small layout slips.
 Things that are by design, not problems: the twins age over the story (Sam grows a beard as the years pass, hair greys, laugh lines); the chapter tag at the top left slides in and out at a chapter's start, so it may be caught half off screen; subtitles at the bottom may overlap the characters' feet or legs (not faces).
@@ -24,21 +24,30 @@ One issue per problem, with the shot number. Do not flag the DEMO label, the sty
 
 
 def frame_times(props: dict) -> list[tuple[int, float]]:
+    """Frames per shot: 1 s after each cue (its event has happened, counters have landed), at least 1.5 s apart, at
+    most 3 per shot; a shot without cues gets its middle."""
     out = []
     for k, s in enumerate(props["shots"]):
         cues = sorted(s.get("cueAt", {}).values())
-        t = (cues[-1] + 1.0) if cues else (s["start"] + s["end"]) / 2  # counters have landed by then
-        # the next shot starts coming in 0.25 s before its words: stay clear of that
-        out.append((k, max(s["start"] + 0.3, min(t, s["end"] - 0.45))))
+        want = [c + 1.0 for c in cues] or [(s["start"] + s["end"]) / 2]
+        picked: list[float] = []
+        for t in reversed(want):  # the last cue first: the shot's final state matters most
+            # the next shot starts coming in 0.25 s before its words: stay clear of that
+            t = max(s["start"] + 0.3, min(t, s["end"] - 0.45))
+            if all(abs(t - x) >= 1.5 for x in picked) and len(picked) < 3:
+                picked.append(t)
+        out += [(k, t) for t in sorted(picked)]
     return out
 
 
-def sheets(video: Path, props: dict, folder: Path) -> list[Path]:
-    """Contact sheets made with ffmpeg alone: each frame labelled with its shot number and time, tiled 3x3."""
+def sheets(video: Path, props: dict, folder: Path) -> list[tuple[Path, list[int]]]:
+    """Contact sheets made with ffmpeg alone: each frame labelled with its shot number and time, tiled 3x3. Returns
+    each sheet with the shots on it."""
     folder.mkdir(parents=True, exist_ok=True)
-    frames = []
-    for k, t in frame_times(props):
-        f = folder / f"shot{k:03d}.jpg"
+    frames, shots_of = [], []
+    for n, (k, t) in enumerate(frame_times(props)):
+        shots_of.append(k)
+        f = folder / f"frame{n:04d}.jpg"
         label = f"drawtext=text='#{k}  {t:.1f}s':x=8:y=8:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.8"
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
                         "-vf", f"scale=640:-1,{label}", "-q:v", "4", str(f)], check=True)
@@ -54,7 +63,7 @@ def sheets(video: Path, props: dict, folder: Path) -> list[Path]:
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *args, "-filter_complex",
                         f"{inputs}xstack=inputs={per}:layout=" + "|".join(f"{(i % COLS) * 640}_{(i // COLS) * 360}" for i in range(per)),
                         "-frames:v", "1", "-q:v", "4", str(p)], check=True)
-        out.append(p)
+        out.append((p, sorted(set(shots_of[n:n + per]))))
     for f in frames:
         f.unlink()
     return out
@@ -70,10 +79,9 @@ def review(video: Path, props: dict, job_dir: Path, cfg: dict) -> list[dict]:
                      f"prop {s.get('prop', 'none')}, guest {s.get('guest', 'none')}): {words}")
     issues = []
     for n in range(0, len(pics), 4):  # a few sheets per call keeps each call small
-        batch = pics[n:n + 4]
-        first = n * COLS * ROWS
-        last = min(len(lines), (n + len(batch)) * COLS * ROWS)
-        r = llm.structured(system=SYSTEM, prompt="SHOTS:\n" + "\n".join(lines[first:last]) + "\n\nCheck these sheets now.",
+        batch = [p for p, _ in pics[n:n + 4]]
+        shown = sorted({k for _, ks in pics[n:n + 4] for k in ks})
+        r = llm.structured(system=SYSTEM, prompt="SHOTS:\n" + "\n".join(lines[k] for k in shown) + "\n\nCheck these sheets now.",
                            schema=SCHEMA, model=cfg["llm"]["critic_model"], backend=cfg["llm"]["backend"], effort="medium",
                            images=batch)
         issues += r["issues"]

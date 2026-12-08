@@ -25,6 +25,7 @@ export const TwinsShort: React.FC<TwinsLongProps> = (p) => {
   const g = p.captions.find((c) => time >= c.start - 0.05 && time < c.end + 0.25);
   const words = (g as unknown as { words?: { text: string; start: number; end: number }[] })?.words ?? [];
   const age = shot?.age ?? 25;
+  const span = Math.max(1, (p.endAge ?? 45) - 25);
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper }}>
       <svg width={SW} height={SH} viewBox={`0 0 ${SW} ${SH}`} style={{ position: "absolute", inset: 0 }}>
@@ -57,10 +58,10 @@ export const TwinsShort: React.FC<TwinsLongProps> = (p) => {
         {/* the age ruler */}
         <g transform={`translate(0, ${SH - 170})`}>
           <line x1={110} x2={SW - 110} y1={0} y2={0} stroke={C.ink} strokeWidth={16} strokeLinecap="round" opacity={0.5} />
-          <line x1={110} x2={110 + (SW - 220) * clamp((age - 25) / 20)} y1={0} y2={0} stroke={C.green} strokeWidth={10} strokeLinecap="round" />
-          {[25, 30, 35, 40, 45].map((a) => <g key={a}>
-            <circle cx={110 + ((SW - 220) * (a - 25)) / 20} cy={0} r={8} fill={C.white} stroke={C.ink} strokeWidth={3} />
-            <text x={110 + ((SW - 220) * (a - 25)) / 20} y={50} fontSize={30} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.ink}>{a}</text>
+          <line x1={110} x2={110 + (SW - 220) * clamp((age - 25) / span)} y1={0} y2={0} stroke={C.green} strokeWidth={10} strokeLinecap="round" />
+          {Array.from({ length: Math.floor(span / 5) + 1 }, (_, k) => 25 + k * 5).map((a) => <g key={a}>
+            <circle cx={110 + ((SW - 220) * (a - 25)) / span} cy={0} r={8} fill={C.white} stroke={C.ink} strokeWidth={3} />
+            <text x={110 + ((SW - 220) * (a - 25)) / span} y={50} fontSize={30} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.ink}>{a}</text>
           </g>)}
         </g>
       </svg>

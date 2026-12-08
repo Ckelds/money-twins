@@ -55,6 +55,12 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
 
     save_status("running")
     try:
+        from . import originality
+        if not snapshot.get("is_demo") and getattr(fmt, "ORIGINALITY_GATE", False):
+            same = originality.repeated_setup(cid, snapshot)
+            if same:  # nothing a rewrite can fix: skip this topic (the next run takes the next planned one)
+                save_status("failed", error=f"Originality: {same}")
+                return job_id
         history = recent_titles(cid)
         feedback: list[str] = []
         script = timings = None
@@ -68,12 +74,17 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
                 print("3/6 critic review ...")
                 critic = fmt.critic_review(snapshot, draft, channel_cfg)
                 problems = [f"Editor: {i['problem']}" for i in critic["issues"] if i["severity"] == "high"]
+                same = originality.repeated_insight(cid, draft) if getattr(fmt, "ORIGINALITY_GATE", False) else None
+                if same:
+                    problems.append(same)
             if not problems:
                 print("4/6 voice-over ...")
                 timings = tts.synthesize(draft["segments"], channel_cfg["voice"]["voice"],
                                          channel_cfg["voice"]["speed"], job_dir / "voice.wav",
                                          gap=channel_cfg["voice"].get("gap"),
-                                         pronounce={p["name"]: p["say"] for p in draft.get("outline", {}).get("pronounce", [])})
+                                         pronounce={p["name"]: p["say"] for p in draft.get("outline", {}).get("pronounce", [])},
+                                         voices=channel_cfg["voice"].get("characters"),
+                                         paragraphs=channel_cfg["voice"].get("paragraphs", False))
                 if hasattr(fmt, "check_holds"):  # quality gate: nothing holds too long with nothing new on screen
                     problems = fmt.check_holds(draft, timings)
                 if timings["duration"] > target[1] + 2:
@@ -92,7 +103,7 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
             return job_id
 
         write_json(job_dir / "script.json", script)
-        from . import originality  # flags repeats against the channel's last 50 videos (REVIEW.md)
+        # flags repeats against the channel's last 50 videos (REVIEW.md)
         status["originality"] = originality.check(cid, script, snapshot)
         if not snapshot.get("is_demo"):
             fmt.archive_script(snapshot, script)
@@ -126,6 +137,9 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
             from . import sfx
             sfx.write(job_dir / "sfx")
         props = fmt.build_props(job_id, snapshot, script, timings, channel_cfg)
+        if props.get("captions") and not getattr(fmt, "LOOPS", False):  # the subtitles as a file for YouTube Studio too
+            from .tts import srt
+            (job_dir / "captions.srt").write_text(srt(props["captions"]))
         video = rd.render(job_dir, props, job_id, fmt.COMPOSITION)
         if getattr(fmt, "THUMBNAIL", None):
             rd.still(job_dir, props, fmt.THUMBNAIL, job_dir / "thumbnail.png")
@@ -134,7 +148,7 @@ def run(channel_cfg: dict, provider_name: str | None = None, render_video: bool 
         print("6/6 quality checks ...")
         qc_problems = rd.qc(video, job_dir, target, getattr(fmt, "SIZE", (1080, 1920)))
         status["qc"] = qc_problems
-        if getattr(fmt, "VISUAL_CHECK", False):  # Claude looks at one frame per shot before anyone else does
+        if getattr(fmt, "VISUAL_CHECK", False):  # Claude looks at frames of every shot before anyone else does
             try:
                 from . import visualcheck
                 status["visual"] = visualcheck.review(video, props, job_dir, channel_cfg)
@@ -190,7 +204,7 @@ def write_review_sheet(job_dir, script, metadata, status, checklist, review_line
         lines += ["", "## Names (Whisper heard them as written?)", ""]
         lines += [f"- {n}" for n in status["names"]] or ["- all names heard as written"]
     if status.get("visual") is not None:
-        lines += ["", "## Visual check (one frame per shot, in frames/)", ""]
+        lines += ["", "## Visual check (frames after each event of every shot, in frames/)", ""]
         lines += [f"- shot {i['shot']} ({i['severity']}): {i['problem']}" for i in status["visual"]] or ["- no problems found"]
     if status.get("visual_error"):
         lines.append(f"- visual check could not run: {status['visual_error']}")

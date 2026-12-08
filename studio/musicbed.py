@@ -16,7 +16,13 @@ MUSIC = ROOT / "assets" / "music"
 SR = 44100
 
 
+SOURCE = "theme"  # "theme": the channel's own theme made in code (studio/theme.py); "library": assets/music
+
+
 def tracks() -> list[dict]:
+    if SOURCE == "theme":
+        from . import theme
+        return theme.tracks()
     return json.loads((MUSIC / "tracks.json").read_text())["tracks"]
 
 
@@ -103,7 +109,7 @@ def mix(voice_wav: Path, spans: list[tuple[float, float, str]], seed: str, tail:
             j += 1
         start_s = int(max(0.0, a) * SR)
         end_s = int((total if j == len(spans) else end) * SR) + xf
-        x = cache.setdefault(t["file"], _load(MUSIC / t["file"]))
+        x = cache.setdefault(t["file"], _load(MUSIC / t["file"]))  # an absolute path (the theme) stays as it is
         x = x / (np.abs(x).max() or 1.0)
         piece = _fit(x, max(1, min(len(bed), end_s) - start_s))
         piece[:xf] *= np.linspace(0, 1, min(xf, len(piece)))[:len(piece[:xf])]
@@ -128,6 +134,8 @@ def mix(voice_wav: Path, spans: list[tuple[float, float, str]], seed: str, tail:
 def credits(used: list[dict]) -> list[str]:
     lines = []
     for t in used:
+        if t.get("theme"):
+            continue  # our own music: nothing to credit
         lines += [f"\"{t['title']}\" Kevin MacLeod (incompetech.com)",
                   "Licensed under Creative Commons: By Attribution 4.0 License", "http://creativecommons.org/licenses/by/4.0/"]
     return lines

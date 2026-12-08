@@ -4,10 +4,10 @@ A semi-autonomous pipeline for a second YouTube Shorts channel, separate from Ma
 Funny but factual personal-finance stories: cartoon twin brothers, Max and Sam, start at 25 with the same pay. Then
 they make very different choices in life. One spends money on his choice every month (a downtown apartment, takeaway
 coffee, a new phone every year, ...), the other takes the cheaper path and puts the difference into an S&P 500 index
-fund. Twenty years later we see where each of them stands. American names and US prices.
+fund. Ten to twenty years later we see where each of them stands. American names and US prices.
 
 - Main format `twins-long` (channel `money-twins`, `studio/twinslong.py`, composition `TwinsLong`, 1920x1080,
-  5-9 min, Monday/Wednesday/Friday): one money decision followed from 25 to 45 in chapters, as an animated explainer
+  5-9 min, Monday/Wednesday/Friday): one money decision followed from 25 for 10, 15 or 20 years in chapters, as an animated explainer
   where every picture is built from the numbers or shows exactly what is said. Facts are computed in code: every
   birthday, calendar-year returns, the biggest fall and the months back to the old high, and "what if" versions
   (started at 30, sold at the bottom, paused during the fall, the spender switched at 35) with their month-by-month
@@ -19,8 +19,9 @@ fund. Twenty years later we see where each of them stands. American names and US
   events to spoken words ("cues": the tag drops on "$250", the fall is drawn on "60%"). Code checks cue words, ages,
   cards and every number. The composition adds a moving camera, cuts/whip pans/iris/paper transitions, sound effects
   on the cues (`studio/sfx.py`, made in code), a chapter tag with the score, an age ruler and small burned-in
-  subtitles. Description gets chapter timestamps. Thumbnails (`video/src/Thumbnails.tsx`, 1280x720): `Thumbnail`
-  (the chart) is uploaded with the video (needs a phone-verified channel); `ThumbBigNumber` and `ThumbVersus` are
+  subtitles. Description gets chapter timestamps. Thumbnails (`video/src/Thumbnails.tsx`, 1280x720): three layouts
+  (the fork, VS portraits, the unlabelled lines) that show the dilemma and never the final number; `Thumbnail` (the
+  layout `thumbLayout` picks) is uploaded with the video (needs a phone-verified channel); `ThumbB` and `ThumbC` are
   rendered next to it for YouTube Studio's "Test & compare".
 - Shorts format `twins-short` (`studio/twinsshort.py`, composition `TwinsShort`, channel `two-paths`): one Short a day
   in the long videos' style (same shots, twins, checks; the picture in the middle of a 9:16 frame, the topic on top,
@@ -44,12 +45,15 @@ fund. Twenty years later we see where each of them stands. American names and US
   Footnotes channel; Money Twins keeps its own palette): ink outlines, flat fills, a hand-drawn line "boil", paper grain,
   scenes that slide in like paper sheets, big word-by-word captions. The twins age (hair greys, Sam's beard grows,
   laugh lines), blink, react at the reveal; counters climb, an age ruler fills, the reveal opens with a "years later"
-  card and draws the chart. Voice: Kokoro `am_michael` at speed 0.92 for the long videos (an American voice, ~144 words a minute, 0.3 s between shots).
+  card and draws the chart. Voice: Kokoro `am_puck` at speed 0.92 for the narrator (an American voice no other channel
+  of the owner uses), the twins' lines in quotes in their own voices (Max `am_eric`, Sam `am_liam`; `voice.characters`
+  in the channel config), read a paragraph at a time with each shot's start found by Whisper (`paragraphs`), not shot by
+  shot with fixed gaps.
 - Palette (`video/src/theme.tsx`): ledger-green paper `#EEF1DD`, green-black ink `#1F2B25`, money green `#2E9E6A`
   (the fund), coral `#EC6A48` (the habit), Max blue `#3E7BD0`, Sam yellow `#F3B73F`. Fonts: Lilita One + Nunito (OFL).
 - Episodes must not become a template (YouTube does not monetise "the same situation with the same outcome", templated
   storylines, or AI personas giving financial advice). Each topic has its own stretch of market history
-  (`period_start`: 20 years from that month, where fund prices exist) and its own saver's plan (`plan`: steady,
+  (`period_start` and `years`: 10, 15 or 20 years from that month, where fund prices exist) and its own saver's plan (`plan`: steady,
   panic_sell, late_start, pause_in_fall; `PLANS` in `studio/twopaths.py`), so the outcome differs: sometimes the careful
   twin wins big, sometimes a panic or a late start costs him most of it, sometimes he ends with less than he put in. Some topics are bets that pay back (`spend_months`, `payback_monthly`, `payback_from_month`, `payback_label` on a scenario: a course or degree paid for a limited time, then an assumed raise the spender puts in the same fund), so the spender can end ahead or level.
   `scripts/plan_topics.py` assigns them in rotation (never the same plan twice in a row, the day's Short differs from
@@ -67,9 +71,28 @@ fund. Twenty years later we see where each of them stands. American names and US
 ## The studio (all channels)
 
 Three-month test (owner's decision, to 7 Mar 2027): long videos Mon/Wed/Fri once the owner approves the first one, no
-Shorts until then. A video that fails the review is skipped, not used to fill a slot (a scheduled run does not upload a
-job marked needs_attention; a manual run uploads it private for the owner to look at). The decision is made on
-average % viewed, CTR, returning viewers and subscribers per 1,000 views.
+Shorts until then. A video that fails the review is skipped, not used to fill a slot: no job with an open HIGH finding
+(needs_attention) is uploaded, manual runs included (audit of 8 Dec). The decision is made on average % viewed, CTR,
+returning viewers and subscribers per 1,000 views.
+
+Anti-template rules for this channel (owner-approved audit, 8 Dec 2026; after 2-3 videos a viewer must not see a template):
+- Topics fit their years: the stretch of history is chosen FIRST (`WINDOWS` in `studio/twopaths.py`: 10, 15 or 20
+  years, about half after 2008, so 2008 is not every climax), then a topic that existed and was common in the start year,
+  priced in that year's dollars (`invent_scenario(period_start, years)`; `existed_since`; the topic critic rejects
+  anachronisms). The story's span runs through the code and the composition (`snap["years"]`, `end_age`, the ruler).
+- More than one story engine: the habit, the bet that pays back, and the mid-life switch (`switch_month`,
+  `switch_label`: the spender stops at half way and invests too). `scripts/plan_topics.py` rotates engines and windows.
+- Originality blocks, not only flags (`studio/originality.py`): the same fall + plan + engine as one of the last 3
+  videos stops the job before writing; the same kind of insight as the last 2 sends the script back.
+- The script is checked against what can be drawn (`check_drawable`: props, places, people); a thing the narration
+  shows that has no drawing is a HIGH issue for the writer. The visual check looks 1 s after every cue of every shot.
+- Thumbnails show the dilemma, never the final number; poses follow the outcome; three layouts rotate per video.
+- Money is rounded to three significant figures on screen and in DATA ($12,757 -> $12,800); the main figures are also
+  given in today's money (US CPI from FRED, `studio/cpi.py`). Full-line subtitles (two rows at most) and a
+  `captions.srt` per job.
+- No fixed gags, idents or catchphrases in the prompts; the cast is fixed with continuity (twins, mom, partners, kids),
+  each video finds its own details. Finance-guru cliches are rejected (`AI_TELLS`).
+- Music: the channel's own theme made in code (`studio/theme.py`, a variation per mood), not stock library tracks.
 
 This channel is one of the owner's channels; shared rules and a change log are kept in the owner's private repos
 (STUDIO.md), and the coordinator session keeps this repo in step. Pronunciation fixes go in `SAY_AS` in

@@ -104,9 +104,12 @@ def set_thumbnail(video_id: str, image: Path) -> None:
     _service().thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(image), mimetype="image/png")).execute()
 
 
-def set_visibility(video_id: str, privacy: str = "public", publish_at: str | None = None) -> None:
+def set_visibility(video_id: str, privacy: str = "public", publish_at: str | None = None, yt_cfg: dict | None = None) -> None:
     yt = _service()
     current = yt.videos().list(part="status", id=video_id).execute()["items"][0]["status"]
+    # videos.list never returns containsSyntheticMedia, and videos.update writes the whole status back: set the AI
+    # disclosure again here, or every publish would silently remove it
+    current["containsSyntheticMedia"] = (yt_cfg or {}).get("contains_synthetic_media", True)
     current["privacyStatus"] = "private" if publish_at else privacy
     if publish_at:
         current["publishAt"] = publish_at

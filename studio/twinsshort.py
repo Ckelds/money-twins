@@ -22,7 +22,7 @@ SIZE = (1080, 1920)
 SFX = True
 ENVELOPE = True
 VISUAL_CHECK = False  # the contact sheets are laid out for 16:9
-WPM = 125  # am_michael at 0.92 with short gaps
+WPM = 135  # am_puck at 0.92, read in paragraphs
 envelope = tl.envelope
 snapshot = tl.snapshot
 archive_script = tl.archive_script
@@ -147,7 +147,7 @@ def build_description(script: dict, snap: dict, cfg: dict, timings: dict | None 
         f"{snap['start_month']} to {snap['end_date']}. " + snap["basis"],
         "Max and Sam are fictional twins. Past performance does not predict future results. Not a recommendation of any fund.",
         "", cfg["owner_disclosure"],
-        "Script drafted with AI assistance (Claude) from the data above. Voice is synthetic (AI). Animation made in code.",
+        "Script drafted with AI assistance from the data above. Voice is synthetic (AI). Animation made in code.",
         "", "Music:", *tl.music_credits(script), "",
         "#shorts #personalfinance #investing",
     ])

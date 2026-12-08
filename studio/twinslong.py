@@ -27,20 +27,19 @@ from . import llm
 from . import twopaths as tp
 from .checks import NUM_RE, RISKY, all_numbers, all_strings, number_ok
 from .config import CONFIG_DIR, read_json
-from .tts import caption_groups
+from .tts import caption_lines
 
 COMPOSITION = "TwinsLong"
 THUMBNAIL = "Thumbnail"
-EXTRA_THUMBNAILS = {"ThumbBigNumber": "thumbnail-b.png", "ThumbVersus": "thumbnail-c.png"}  # for "Test & compare"
+EXTRA_THUMBNAILS = {"ThumbB": "thumbnail-b.png", "ThumbC": "thumbnail-c.png"}  # the other two layouts, for "Test & compare"
 SIZE = (1920, 1080)
 SFX = True  # sound effects on the cue words (studio/sfx.py)
-VISUAL_CHECK = True  # Claude looks at one frame per shot after rendering (studio/visualcheck.py)
+VISUAL_CHECK = True  # Claude looks at frames of every shot after rendering (studio/visualcheck.py)
 NAMES = tp.NAMES
 START_AGE, YEARS = tp.START_AGE, tp.YEARS
 END_AGE = START_AGE + YEARS
-WPM = 118  # Kokoro am_michael at speed 0.92 (~144 words a minute) with the gaps and pauses between shots
-IDENTS = ["This is Money Twins.", "Two brothers. One choice. Twenty years.", "Same start. Different choices.",
-          "Money Twins.", ""]  # spoken over the title shot after the cold open; "" = no title shot in this video
+WPM = 130  # Kokoro am_puck at speed 0.92 (~158 words a minute), read in paragraphs, with the pauses
+IDENTS = [""]  # no fixed spoken ident line (audit 8 Dec: a recurring line reads as a template); "" = no title shot
 SCENES = [s for s in tp.SCENES]
 ACTIONS = tp.ACTIONS
 
@@ -69,6 +68,11 @@ GUESTS = ["mom", "partner_max", "partner_sam", "kid_max", "kid_sam"]  # drawn in
 CUE_EVENTS = sorted({c for v in SHOTS.values() for c in v["cues"]})
 TWO_TWINS = {"together", "split", "mirror"}
 money = tp.money
+
+
+def diff(a: float, b: float) -> str:
+    """A difference of two shown amounts, from their rounded figures, so what the video says adds up."""
+    return f"${tp.r3(a) - tp.r3(b):,.0f}"
 
 
 # ---------------------------------------------------------------- data
@@ -171,15 +175,15 @@ def extra_facts(snap: dict, bars: list[dict], scn: dict) -> dict:
 
     what_if = {}
     late = sim(rows, amt, buy=lambda k: k >= 60)
-    what_if["saver_started_at_30"] = {"fund_value_at_45": money(late["value"]), "put_in": money(late["put_in"])}
+    what_if["saver_started_at_30"] = {"fund_value_at_the_end": money(late["value"]), "put_in": money(late["put_in"])}
     switch = sim(rows, amt, buy=lambda k: k >= 120)
     what_if["spender_started_investing_at_35"] = {
-        "fund_value_at_45": money(switch["value"]), "put_in": money(switch["put_in"]),
+        "fund_value_at_the_end": money(switch["value"]), "put_in": money(switch["put_in"]),
         "spent_before_switching": money(scn["spend_monthly"] * 120)}
     if fall:
         sold = sim(rows, amt, sell_at=fall["to"])
         what_if["saver_sold_everything_at_the_bottom"] = {
-            "sold_in": fall["to_label"], "money_at_45_kept_as_cash": money(sold["value"]), "put_in": money(sold["put_in"])}
+            "sold_in": fall["to_label"], "money_at_the_end_kept_as_cash": money(sold["value"]), "put_in": money(sold["put_in"])}
         lo, hi = fall["from"][:7], fall["to"][:7]
         paused = [0.0, 0.0]
         shares, k = 0.0, -1
@@ -195,7 +199,7 @@ def extra_facts(snap: dict, bars: list[dict], scn: dict) -> dict:
                 paused[1] += amt
         what_if["saver_paused_during_the_fall"] = {
             "paused_from": fall["from_label"], "paused_to": fall["to_label"],
-            "money_at_45": money(shares * rows[-1]["adj"] + paused[0]), "put_in": money(paused[1])}
+            "money_at_the_end": money(shares * rows[-1]["adj"] + paused[0]), "put_in": money(paused[1])}
     # the insight of the fall: the saver is back to even long before the fund is back at its old high, because the
     # months at the bottom bought more of the fund (computed here, so the writer never does arithmetic)
     series = snap["_series"]
@@ -215,11 +219,11 @@ def extra_facts(snap: dict, bars: list[dict], scn: dict) -> dict:
                     if bk is not None and bk > k:
                         fall["saver_even_this_many_months_before_the_fund_regained_its_high"] = bk - k
     real = snap["_values"]["value"]
-    for key, w in (("saver_started_at_30", "fund_value_at_45"), ("spender_started_investing_at_35", "fund_value_at_45"),
-                   ("saver_sold_everything_at_the_bottom", "money_at_45_kept_as_cash"), ("saver_paused_during_the_fall", "money_at_45")):
+    for key, w in (("saver_started_at_30", "fund_value_at_the_end"), ("spender_started_investing_at_35", "fund_value_at_the_end"),
+                   ("saver_sold_everything_at_the_bottom", "money_at_the_end_kept_as_cash"), ("saver_paused_during_the_fall", "money_at_the_end")):
         if key in what_if:
             v = float(what_if[key][w].replace("$", "").replace(",", ""))
-            what_if[key]["less_than_the_real_plan_by"] = money(real - v) if real > v else None
+            what_if[key]["less_than_the_real_plan_by"] = diff(real, v) if real > v else None
     plan = snap.get("_plan", "steady")
     same = {"panic_sell": "saver_sold_everything_at_the_bottom", "pause_in_fall": "saver_paused_during_the_fall",
             "late_start": "saver_started_at_30"}.get(plan)
@@ -227,11 +231,11 @@ def extra_facts(snap: dict, bars: list[dict], scn: dict) -> dict:
         what_if.pop(same, None)
         steady = sim(rows, amt)
         what_if["saver_kept_going_every_month"] = {
-            "fund_value_at_45": money(steady["value"]), "put_in": money(steady["put_in"]),
-            "more_than_the_real_plan_by": money(steady["value"] - real) if steady["value"] > real else None}
+            "fund_value_at_the_end": money(steady["value"]), "put_in": money(steady["put_in"]),
+            "more_than_the_real_plan_by": diff(steady["value"], real) if steady["value"] > real else None}
     if cap <= 60:
         what_if.pop("saver_started_at_30", None)
-    if cap < 10**6:  # "switched at 35" only means something for a habit that runs all 20 years
+    if cap < 10**6 or snap.get("end_age", END_AGE) < 40 or snap.get("spender_switch"):  # "switched at 35" needs a habit that runs on, and years after 35
         what_if.pop("spender_started_investing_at_35", None)
     if plan == "late_start":
         what_if.pop("saver_sold_everything_at_the_bottom", None)  # the fall may come before he starts
@@ -250,8 +254,21 @@ def extra_facts(snap: dict, bars: list[dict], scn: dict) -> dict:
     facts["_whatif_paths"] = paths
 
     if scn.get("unit") and scn.get("units_per_month"):
-        facts["habit_units_in_20_years"] = {"item": scn["unit"], "count": round(scn["units_per_month"] * min(snap["months"], cap))}
-    facts["saver_fund_value_minus_spender_spent"] = money(snap["_values"]["value"] - snap["_values"]["spent"]) \
+        facts["habit_units_in_the_story"] = {"item": scn["unit"], "count": round(scn["units_per_month"] * min(snap["months"], cap))}
+    try:  # nominal dollars over 10-20 years mislead: give the two main figures in today's money as well (US CPI)
+        from . import cpi
+        idx = cpi.series()
+        series = snap["_series"]
+        end_f, latest = cpi.today_factor(series[-1]["d"][:7], idx)
+        spent_today = sum((p_["s"] - (series[j - 1]["s"] if j else 0)) * cpi.today_factor(p_["d"][:7], idx)[0]
+                          for j, p_ in enumerate(series))
+        facts["in_todays_money"] = {
+            "what": f"adjusted for US consumer prices (CPI) to {dt.date.fromisoformat(latest + '-01'):%B %Y}",
+            f"{saver}_fund_value": money(snap["_values"]["value"] * end_f),
+            f"{spender}_spent": money(spent_today)}
+    except Exception as e:  # noqa: BLE001  (the video works without it)
+        print(f"  ! no today's-money figures ({type(e).__name__}: {e})")
+    facts["saver_fund_value_minus_spender_spent"] = diff(snap["_values"]["value"], snap["_values"]["spent"]) \
         if snap["_values"]["value"] > snap["_values"]["spent"] else None
     return facts
 
@@ -262,10 +279,10 @@ def cards(snap: dict) -> dict:
     c = {
         "invest_per_month": {"label": f"{s} puts in, every month (assumed)", "value": snap["invest_per_month"], "tone": "fund", "icon": "piggy"},
         "spend_per_month": {"label": f"{p} spends, every month (assumed)", "value": snap["spend_per_month"], "tone": "habit", "icon": snap["_icon"]},
-        "fund_value": {"label": f"{s}'s {'fund' if snap.get('_plan', 'steady') == 'steady' else 'money'} at {END_AGE}",
+        "fund_value": {"label": f"{s}'s {'fund' if snap.get('_plan', 'steady') == 'steady' else 'money'} at {snap.get('end_age', END_AGE)}",
                        "value": snap[f"{s}_fund_value"], "tone": "fund", "icon": "fund"},
         "put_in": {"label": f"what {s} put in", "value": snap[f"{s}_put_in"], "tone": "neutral", "icon": "coin"},
-        "spent": {"label": f"what {p} spent in {YEARS} years", "value": snap[f"{p}_spent"], "tone": "habit", "icon": snap["_icon"]},
+        "spent": {"label": f"what {p} spent in {snap.get('years', YEARS)} years", "value": snap[f"{p}_spent"], "tone": "habit", "icon": snap["_icon"]},
         **({"gain": {"label": "growth on top of what went in", "value": snap[f"{s}_gain"], "tone": "fund", "icon": "money_bag"}}
            if snap.get(f"{s}_gain") else {"loss": {"label": "less than what went in", "value": snap[f"{s}_loss"], "tone": "habit", "icon": "bill"}}),
         "times_put_in": {"label": f"{s}'s fund vs. what he put in", "value": f"{snap[f'{s}_value_times_put_in']}x", "tone": "fund", "icon": "gold_bar"},
@@ -284,15 +301,15 @@ def cards(snap: dict) -> dict:
                                "tone": "fund" if y["fund_return_pct"] >= 0 else "habit", "icon": "calendar"}
     w = snap["what_if"]
     if "saver_started_at_30" in w:
-        c["whatif_started_at_30"] = {"label": f"if {s} had started at 30", "value": w["saver_started_at_30"]["fund_value_at_45"], "tone": "neutral", "icon": "calendar"}
+        c["whatif_started_at_30"] = {"label": f"if {s} had started at 30", "value": w["saver_started_at_30"]["fund_value_at_the_end"], "tone": "neutral", "icon": "calendar"}
     if "saver_kept_going_every_month" in w:
-        c["whatif_kept_going"] = {"label": f"if {s} had kept going every month", "value": w["saver_kept_going_every_month"]["fund_value_at_45"], "tone": "fund", "icon": "fund"}
+        c["whatif_kept_going"] = {"label": f"if {s} had kept going every month", "value": w["saver_kept_going_every_month"]["fund_value_at_the_end"], "tone": "fund", "icon": "fund"}
     if "spender_started_investing_at_35" in w:
-        c["whatif_spender_switched_at_35"] = {"label": f"if {p} had switched at 35", "value": w["spender_started_investing_at_35"]["fund_value_at_45"], "tone": "fund", "icon": "fund"}
+        c["whatif_spender_switched_at_35"] = {"label": f"if {p} had switched at 35", "value": w["spender_started_investing_at_35"]["fund_value_at_the_end"], "tone": "fund", "icon": "fund"}
     if "saver_sold_everything_at_the_bottom" in w:
-        c["whatif_sold_at_bottom"] = {"label": f"if {s} had sold at the bottom", "value": w["saver_sold_everything_at_the_bottom"]["money_at_45_kept_as_cash"], "tone": "habit", "icon": "bill"}
+        c["whatif_sold_at_bottom"] = {"label": f"if {s} had sold at the bottom", "value": w["saver_sold_everything_at_the_bottom"]["money_at_the_end_kept_as_cash"], "tone": "habit", "icon": "bill"}
     if "saver_paused_during_the_fall" in w:
-        c["whatif_paused_in_fall"] = {"label": f"if {s} had paused during the fall", "value": w["saver_paused_during_the_fall"]["money_at_45"], "tone": "neutral", "icon": "piggy"}
+        c["whatif_paused_in_fall"] = {"label": f"if {s} had paused during the fall", "value": w["saver_paused_during_the_fall"]["money_at_the_end"], "tone": "neutral", "icon": "piggy"}
     notes = {"whatif_started_at_30": w.get("saver_started_at_30", {}).get("put_in"),
              "whatif_kept_going": w.get("saver_kept_going_every_month", {}).get("put_in"), "whatif_spender_switched_at_35": w.get("spender_started_investing_at_35", {}).get("put_in"),
              "whatif_sold_at_bottom": w.get("saver_sold_everything_at_the_bottom", {}).get("put_in"),
@@ -300,14 +317,21 @@ def cards(snap: dict) -> dict:
     for key, put in notes.items():  # what went in, under a what-if's result, so "less than he put in" can be seen
         if key in c and put:
             c[key]["note"] = f"{put} put in"
-    if snap.get("spender_payback"):
-        c["spender_fund"] = {"label": f"{p}'s fund at {END_AGE}, from {snap['spender_payback']['what']}",
+    if snap.get("spender_payback") or snap.get("spender_switch"):
+        why = snap["spender_payback"]["what"] if snap.get("spender_payback") else f"from {snap['spender_switch']['at_age']} on"
+        c["spender_fund"] = {"label": f"{p}'s fund at {snap.get('end_age', END_AGE)}, {why}",
                              "value": snap[f"{p}_fund_value"], "tone": "habit", "icon": "fund"}
-    u = snap.get("habit_units_in_20_years")
+    tm = snap.get("in_todays_money")
+    if tm:
+        c["fund_value_today"] = {"label": f"{s}'s fund in today's money", "value": tm[f"{s}_fund_value"], "tone": "fund", "icon": "fund",
+                                 "note": "adjusted for US prices (CPI)"}
+        c["spent_today"] = {"label": f"what {p} spent, in today's money", "value": tm[f"{p}_spent"], "tone": "habit", "icon": snap["_icon"],
+                            "note": "adjusted for US prices (CPI)"}
+    u = snap.get("habit_units_in_the_story")
     if u:
         item = re.sub(r"^(a|an|the)\s+", "", u["item"])
         plural = item if item.endswith("s") else item + "s"
-        c["habit_units"] = {"label": f"{plural} in {YEARS} years", "value": f"{u['count']:,}", "tone": "habit", "icon": snap["_icon"]}
+        c["habit_units"] = {"label": f"{plural} in {snap.get('years', YEARS)} years", "value": f"{u['count']:,}", "tone": "habit", "icon": snap["_icon"]}
     return c
 
 
@@ -418,12 +442,12 @@ def _shot_menu() -> str:
     return "\n".join(f"  - {k} (cues: {', '.join(v['cues'])}): {v['use']}" for k, v in SHOTS.items())
 
 
-BASE = """You write for "{channel}", a funny but factual YouTube channel. Max and Sam are twin brothers: they grew up in the same house and start at 25 with the same kind of job and the same pay. Then they make different money decisions. In DATA, the spender ({spender}) makes a choice that costs money every month (spender_habit); the saver ({saver}) takes the cheaper path and follows saver_plan with the difference (an S&P 500 index fund). The OUTCOME comes from DATA and differs between videos: sometimes the careful twin comes out far ahead, sometimes a panic or a late start costs him most of it, sometimes he ends with less than he put in. Tell the story the data gives; never assume the saver wins. If DATA has spender_payback, the spender's choice pays him back (an assumed amount a month from an age, e.g. a raise from a degree) and he invests that in the same fund: then the spender can end ahead or level, and the story is about that bet. The years (start_month to end_date) are a real stretch of market history: anchor the story in that period and its turning points. We follow them from 25 to 45. The fund numbers are real history; the twins, their lives and the prices are made up.
+BASE = """You write for "{channel}", a funny but factual YouTube channel. Max and Sam are twin brothers: they grew up in the same house and start at 25 with the same kind of job and the same pay. Then they make different money decisions. In DATA, the spender ({spender}) makes a choice that costs money every month (spender_habit); the saver ({saver}) takes the cheaper path and follows saver_plan with the difference (an S&P 500 index fund). The OUTCOME comes from DATA and differs between videos: sometimes the careful twin comes out far ahead, sometimes a panic or a late start costs him most of it, sometimes he ends with less than he put in. Tell the story the data gives; never assume the saver wins. If DATA has spender_payback, the spender's choice pays him back (an assumed amount a month from an age, e.g. a raise from a degree) and he invests that in the same fund: then the spender can end ahead or level, and the story is about that bet. If DATA has spender_switch, the spender changes his mind at that age (the why is assumed): he stops spending and puts the same amount into the same fund, so from then both twins invest, and the story is about the years he waited and what the change was worth. The years (start_month to end_date) are a real stretch of market history: anchor the story in that period and its turning points. We follow them from 25 to {end_age} ({years} years). The fund numbers are real history; the twins, their lives and the prices are made up.
 
 THE TWINS (always the same people, whoever saves in this video)
-- Max: glasses, side parting, blue sweater. Careful, dry, a little formal; makes lists, labels things, reads instructions, deadpan one-liners. Secretly sentimental.
-- Sam: curly hair, a beard that grows over the years, yellow hoodie. Warm, loud laugh, plays guitar badly, says yes first and thinks later, hugs everyone.
-- They tease each other like brothers and always show up for each other. Their mom calls them both every Sunday.
+- Max: glasses, side parting, blue sweater. Careful, dry, a little formal; deadpan one-liners. Secretly sentimental.
+- Sam: curly hair, a beard that grows over the years, yellow hoodie. Warm, loud laugh, says yes first and thinks later, hugs everyone.
+- They tease each other like brothers and always show up for each other. The cast is fixed and has continuity (the same twins, their mom, partners and kids as the story gives them), but every video finds its own details, hobbies, jobs and running gag in its own topic and years. Never reuse a gag, object or routine from RECENT VIDEOS.
 
 This is a long video (16:9, 5-9 minutes), not a Short. It is an animated explainer: every picture is built from the numbers or shows exactly what the narration says, and things happen on screen on the spoken word. It must feel like a story with a point, not a template: a warm, dry storyteller with good timing, small specific details, a running gag, real turning points from DATA (the biggest fall, the best and worst years, the "what if" versions). Both twins are likeable; the spender has fun and the story is not a lecture. Kind jokes only, never about groups of people.
 
@@ -473,13 +497,14 @@ NAMES
 - Official spelling on screen. Any name that is not plain English goes into `pronounce` with a simple respelling without hyphens ({{"Siobhan": "Shivawn"}}).
 
 HOW IT SHOULD SOUND
-- A storyteller, not a ledger. The numbers are the spine, the twins' lives are the story: jobs, partners, moving, birthdays, the Sunday call. Money moments land because we care about the people.
+- A storyteller, not a ledger. The numbers are the spine, the twins' lives are the story: jobs, partners, moving, birthdays, family. Money moments land because we care about the people.
 - Years: write them as digits (2008, the 1990s); the voice reads them the American way ("two thousand eight", "twenty twelve", "nineteen oh-five", "the nineteen nineties"). Never spell a year out yourself or write "the year 2,008".
+- Dollars in DATA are nominal (the money of each year). If DATA has in_todays_money, say once, where it helps, what the main figure is worth in today's money ("about $X in today's money"); never compute it yourself.
 - Few spoken numbers. The screen shows the totals in its number shots; the narration says only the numbers that matter in that moment (about 3 per chapter, more only in a what-if game or the ending). Never read out a year-by-year list of returns.
-- Every joke has a setup and a payoff, built from a concrete detail (the label maker, the cracked guitar string, the coupon), not a random quip. Fewer, better jokes.
+- Every joke has a setup and a payoff, built from a concrete detail of this story and its years, not a random quip. Fewer, better jokes.
 - Full, natural sentences with varied length, the way a person tells a story out loud. No telegraph fragments ("Silence. Couch. Window."), no captions-as-jokes.
 - Dialogue in quotes is welcome: a line from Max or Sam often says more than narration.
-- Avoid stock AI phrasing: "somehow", "a clock nobody could see", "he just kept going", "didn't X. Didn't Y either.", "little did they know", colon reveals ("Back to 25: two passes") more than once a chapter. Each exact money amount is said at most twice in the whole video."""
+- Avoid stock AI phrasing: "somehow", "a clock nobody could see", "he just kept going", "didn't X. Didn't Y either.", "little did they know", finance-guru cliches ("here's the thing", "the power of compound interest", "game-changer", "time in the market", "pay yourself first", "financial freedom"), colon reveals ("Back to 25: two passes") more than once a chapter. Each exact money amount is said at most twice in the whole video."""
 
 OUTLINE_SYSTEM = BASE + """
 
@@ -567,7 +592,8 @@ def _edit_outline(snap: dict, cfg: dict, outline: dict) -> dict:
 
 
 def _names(snap: dict, cfg: dict) -> dict:
-    return {"channel": cfg["channel_name"], "saver": snap["saver"], "spender": snap["spender"]}
+    return {"channel": cfg["channel_name"], "saver": snap["saver"], "spender": snap["spender"],
+            "end_age": snap.get("end_age", END_AGE), "years": snap.get("years", YEARS)}
 
 
 def _write_chapter(snap: dict, cfg: dict, outline: dict, i: int, feedback: list[str] | None = None,
@@ -656,8 +682,9 @@ def _check_chapter(ch: dict, plan: dict, snap: dict) -> list[str]:
         name = f"Shot {k} ({b['shot']})"
         if n < 4 or n > 32:
             out.append(f"{name} has {n} words; use 6 to 26")
-        if not START_AGE <= b["from_age"] <= b["age"] <= END_AGE:
-            out.append(f"{name} has from_age {b['from_age']} and age {b['age']}; use {START_AGE} <= from_age <= age <= {END_AGE}")
+        end = snap.get("end_age", END_AGE)
+        if not START_AGE <= b["from_age"] <= b["age"] <= end:
+            out.append(f"{name} has from_age {b['from_age']} and age {b['age']}; use {START_AGE} <= from_age <= age <= {end}")
         allowed = SHOTS[b["shot"]]["cues"]
         for c in b["cues"]:
             if c["event"] not in allowed:
@@ -761,7 +788,7 @@ def _all_text(script: dict) -> list[str]:
 def _check_numbers(texts: list[str], snap: dict) -> list[str]:
     view = llm_view(snap)
     values = list(all_numbers(view))
-    literals: set[float] = {1.0, 2.0, 500.0, float(YEARS), *map(float, range(START_AGE, END_AGE + 1)),
+    literals: set[float] = {1.0, 2.0, 500.0, float(snap.get("years", YEARS)), *map(float, range(START_AGE, snap.get("end_age", END_AGE) + 1)),
                             *map(float, range(snap["start_year"], snap["end_year"] + 1))}
     for s in all_strings(view):
         for m in NUM_RE.finditer(s):
@@ -850,6 +877,10 @@ def _check_words(texts: list[str]) -> list[str]:
 
 
 AI_TELLS = [r"\bsomehow\b", r"nobody could see", r"\bjust kept going\b", r"little did (he|they) know", r"\bin the end,",
+            # finance-guru cliches (audit 8 Dec)
+            r"here'?s the thing", r"(power|magic|miracle) of compound(ing| interest)?", r"game.?changer", r"time in the market",
+            r"pay yourself first", r"financial freedom", r"slow and steady", r"latte factor", r"make your money work",
+            r"eighth wonder", r"the real (lesson|secret)", r"let that sink in", r"and that'?s the point",
             r"\bit turns out\b", r"\bbuckle up\b", r"\bspoiler\b"]
 
 
@@ -1064,6 +1095,9 @@ def critic_review(snap: dict, script: dict, cfg: dict, system: str | None = None
     r = llm.structured(system=system or CRITIC_SYSTEM, prompt=f"{demo}DATA:\n{json.dumps(llm_view(snap), indent=1)}\n\nTEXT:\n"
                        f"{json.dumps(shown, indent=1)}", schema=CRITIC_SCHEMA, model=cfg["llm"]["critic_model"],
                        backend=cfg["llm"]["backend"], effort="medium")
+    r["issues"] += check_drawable(script, cfg)  # long videos and Shorts: the script against the drawn set
+    if any(i["severity"] == "high" for i in r["issues"]):
+        r["verdict"] = "revise"
     for i in r["issues"]:  # the pipeline only sees "problem": tag it so only that chapter is rewritten
         if i["chapter"] >= 0:
             i["problem"] = f"[chapter {i['chapter']}] {i['problem']}"
@@ -1077,6 +1111,40 @@ def critic_review(snap: dict, script: dict, cfg: dict, system: str | None = None
             i["problem"] += " (polish)"
         r["verdict"] = "revise"
     return r
+
+
+DRAWN_SCHEMA = {"type": "object", "properties": {"missing": {"type": "array", "items": {"type": "object", "properties": {
+    "chapter": {"type": "integer"}, "shot": {"type": "integer"}, "thing": {"type": "string"}},
+    "required": ["chapter", "shot", "thing"], "additionalProperties": False}}}, "required": ["missing"], "additionalProperties": False}
+
+DRAWN_SYSTEM = """You check an animated video's shot list against what the animation can draw. Everything on screen is
+drawn from a fixed set. For every shot, find each physical thing or place the narration asks the viewer to SEE at that
+moment (an object someone holds, gives, opens, reads or points at; a shop or place they are in; a person who acts).
+List it under "missing" only if the shot cannot show it: it is not the shot's prop, not its place or place2, not its
+guest or one of the twins, and not a number, chart, card or sticker the shot type draws. Do not list things that are
+only mentioned in passing, feelings, ideas, money amounts, or sounds. Things that are merely close are missing (a cake is
+not "party", a label maker is not "binder", a barber or a gym is not "shop", two presents are not "gift").
+
+THE DRAWN SET
+props: {props}
+places: {places}
+people: Max, Sam, guests {guests}"""
+
+
+def check_drawable(script: dict, cfg: dict) -> list[dict]:
+    """Things the narration shows that the animation has no drawing for (audit 8 Dec: the missing cake, glasses and
+    presents, and the label maker). Returned as high critic issues on their chapters, so the writer rewrites them."""
+    lines = []
+    for i, c in enumerate(script["chapters"]):
+        for k, b in enumerate(c["beats"]):
+            lines.append(f"chapter {i} shot {k} [{b['shot']} | place {b.get('place')}/{b.get('place2')} | prop {b.get('prop', 'none')} | "
+                         f"guest {b.get('guest', 'none')}] {b['narration']}")
+    r = llm.structured(system=DRAWN_SYSTEM.format(props=", ".join(PROPS), places=", ".join(SCENES), guests=", ".join(GUESTS)),
+                       prompt="SHOTS:\n" + "\n".join(lines), schema=DRAWN_SCHEMA, model=cfg["llm"]["critic_model"],
+                       backend=cfg["llm"]["backend"], effort="low")
+    return [{"severity": "high", "chapter": m["chapter"],
+             "problem": f"Shot {m['shot']} asks the viewer to see '{m['thing']}', which the animation cannot draw. Use a drawn "
+                        f"prop or place for it, or rewrite the moment so it works without seeing it."} for m in r["missing"]]
 
 
 # ---------------------------------------------------------------- output
@@ -1136,7 +1204,7 @@ def build_description(script: dict, snap: dict, cfg: dict, timings: dict | None 
         "any fund.",
         "",
         cfg["owner_disclosure"],
-        "Script drafted with AI assistance (Claude) from the data above and reviewed by a human before publishing. "
+        "Script drafted with AI assistance from the data above and reviewed by a human before publishing. "
         "Voice is synthetic (AI). Characters and animation made in code.",
         "",
         "Music:",
@@ -1206,6 +1274,7 @@ def _accents(ws: list[dict]) -> list[float]:
     return sorted(round(a, 2) for a in out)
 
 
+ORIGINALITY_GATE = True  # the same fall+plan as a recent video stops the job; the same insight goes back to the writer
 END_CARD = 3.0  # seconds of end card after the last line; the music plays through it
 ENVELOPE = True  # the pipeline stores the voice loudness per frame (mouths) before the music goes in
 
@@ -1304,30 +1373,35 @@ def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict)
         "channelName": cfg["channel_name"],
         "title": script["title"],
         "thumbText": script["thumbnail_text"],
+        # thumbnails show the dilemma, never the final number; the poses come from the outcome, and the layout that
+        # is uploaded rotates per video
+        "outcome": ("spender_ahead" if v.get("spender_value", 0) > v["value"] else
+                    "saver_up" if v["value"] > v["put_in"] else "saver_down"),
+        "thumbLayout": sum(map(ord, script["title"])) % 3,
         "isDemo": bool(snap.get("is_demo")),
         "audioSrc": f"jobs/{job_id}/voice.wav",
         "sfxDir": f"jobs/{job_id}/sfx",
         "durationSec": timings["duration"] + END_CARD,
         "shots": shots,
         "chapters": chapters,
-        "captions": caption_groups(timings["words"], max_words=7),
+        "captions": caption_lines(timings["words"]),
         "saver": s, "spender": p,
         "signs": [o["sign_spender"] if spender_left else o["sign_saver"], o["sign_saver"] if spender_left else o["sign_spender"]],
         "icon": snap["_icon"],
         "habitScene": snap["habit_scene"],
         "spendLabel": snap["spender_habit"], "saveLabel": snap["saver_habit"],
         "spendPerMonth": snap["spend_per_month"], "investPerMonth": snap["invest_per_month"],
-        "startAge": START_AGE, "startYear": snap["start_year"], "endAge": END_AGE,
+        "startAge": START_AGE, "startYear": snap["start_year"], "endAge": snap.get("end_age", END_AGE),
         "series": snap["_series"],
         "prices": _prices(snap["_bars"], snap["fund_biggest_fall"], snap.get("_window")),
         "whatIfs": {k: snap["_whatif_paths"][k] for k in used if k in snap["_whatif_paths"]},
         "cards": snap["_cards"],
         "final": {"value": snap[f"{s}_fund_value"], "putIn": snap[f"{s}_put_in"], "spent": snap[f"{p}_spent"],
-                  "valueNum": v["value"], "spentNum": v["spent"], "spenderValueNum": v.get("spender_value", 0)},
+                  "valueNum": v["value"], "spentNum": v["spent"], "spenderValueNum": v.get("spender_value", 0),
+                  "valueToday": (snap.get("in_todays_money") or {}).get(f"{s}_fund_value", "")},
         "fall": snap["fund_biggest_fall"],
         "envelope": timings.get("envelope", ""),
-        "footer": ("Hypothetical · fund prices: EODHD, SPY adjusted for dividends · prices of the twins' choices are "
-                   "assumptions · not adjusted for inflation · not advice") if snap["provider"] == "eodhd" else "DEMO prices",
+        "footer": "Hypothetical · SPY with dividends (EODHD) · assumed prices · nominal dollars · not advice" if snap["provider"] == "eodhd" else "DEMO prices",
     }
 
 

@@ -23,11 +23,19 @@ LONG_DAYS = {0, 2, 4}  # Monday, Wednesday, Friday
 # not monetise "the same situation with the same outcome"): never the same plan twice in a row within a format, and
 # the long video and the Short of the same day differ. Windows start where 20 years of fund prices exist.
 PLAN_CYCLE = ["steady", "panic_sell", "late_start", "pause_in_fall"]
-PERIODS = ["2000-01", "2006-01", "1995-01", "2002-10", "1998-01", "2004-06", "1996-06", "2001-06", "1999-01", "2003-03", "2005-06", "1997-01"]
+ENGINE_CYCLE = ["habit", "habit", "switch"]  # every third long story: the spender changes his mind half way
+
+
+def slot_setup(kind: str, n: int) -> tuple[str, int, str]:
+    """The n-th topic of a format gets its stretch of history (first month, years) and story engine BEFORE it is
+    invented, so the topic can fit its years (audit 8 Dec: no rideshare in 1997)."""
+    start, years = tp.WINDOWS[(n if kind == "long" else n * 7 + 3) % len(tp.WINDOWS)]
+    return start, years, ENGINE_CYCLE[n % len(ENGINE_CYCLE)] if kind == "long" else "habit"
 
 
 def assign(plan: dict) -> None:
-    """Give every planned topic a saver's plan and a period, in rotation (idempotent)."""
+    """Give every planned topic a saver's plan in rotation (idempotent); topics invented before periods came first
+    get a period here (they should be invented again with --reinvent)."""
     for kind, offset in (("long", 0), ("short", 2)):
         items = [x for x in plan["slots"] if x["format"] == kind] + [x for x in plan["buffer"] if x["format"] == kind]
         long_plan = {x["date"]: x["scenario"]["plan"] for x in plan["slots"] if x["format"] == "long" and "plan" in x["scenario"]}
@@ -37,7 +45,8 @@ def assign(plan: dict) -> None:
             options = [PLAN_CYCLE[(n + offset + i) % len(PLAN_CYCLE)] for i in range(len(PLAN_CYCLE))]
             pick = next(o for o in options if o != prev and (kind == "long" or o != long_plan.get(x["date"])))
             x["scenario"]["plan"] = prev = pick
-            x["scenario"]["period_start"] = PERIODS[(n * 5 + offset * 3) % len(PERIODS)]
+            if "years" not in x["scenario"]:
+                x["scenario"]["period_start"], x["scenario"]["years"], _ = slot_setup(kind, n)
 LONG_AREAS = ["where they live", "how they get around", "holidays and travel", "home and furniture",
               "gifts and celebrations", "memberships and subscriptions", "food and drink", "sports and fitness",
               "learning and side projects", "clothes and looks", "convenience services", "pets"]
@@ -54,17 +63,22 @@ def main():
     ap.add_argument("--assign-only", action="store_true", help="only (re)assign plans and periods to the topics there")
     ap.add_argument("--redo", default="", help="comma-separated DATE:format slots to invent again (e.g. 2026-12-20:short)")
     ap.add_argument("--avoid", default="", help="themes the new topics must stay away from (too many already)")
+    ap.add_argument("--reinvent", action="store_true", help="invent every planned topic again (period first, then the topic)")
     a = ap.parse_args()
     cfg = read_json(tp.CONFIG_DIR / "two-paths.json")
     plan = read_json(tp.PLAN) if tp.PLAN.exists() else {"_comment": __doc__.strip().splitlines()[0], "slots": [], "buffer": []}
     redo = {tuple(x.split(":")) for x in a.redo.split(",") if x}
+    keep = {(x["date"], x["format"]): x["scenario"] for x in plan["slots"] if (x["date"], x["format"]) in redo}  # its years stay
+    if a.reinvent:
+        redo |= {(x["date"], x["format"]) for x in plan["slots"]}
+        plan["buffer"] = []
     plan["slots"] = [x for x in plan["slots"] if (x["date"], x["format"]) not in redo]
     if a.assign_only:
         assign(plan)
         write_json(tp.PLAN, plan)
         return
     have = {(x["date"], x["format"]) for x in plan["slots"]}
-    pool = read_json(tp.SCENARIOS)["scenarios"] + tp._invented() + tp._planned()
+    pool = read_json(tp.SCENARIOS)["scenarios"] + tp._invented() + [x["scenario"] for x in plan["slots"] + plan["buffer"]]
     d, end = dt.date.fromisoformat(a.start), dt.date.fromisoformat(a.end)
     wanted = []
     while d <= end:
@@ -80,7 +94,15 @@ def main():
         area = areas[(len(plan["slots"]) + len(plan["buffer"]) + n) % len(areas)]
         print(f"{date} {kind}: {area}")
         avoid = f" The plan already has enough topics about: {a.avoid}; choose something clearly different." if a.avoid else ""
-        scn = tp.invent_scenario(cfg, pool, area=area, hint=(LONG_HINT if kind == "long" else SHORT_HINT) + avoid)
+        k = sum(1 for x in plan["slots"] + plan["buffer"] if x["format"] == kind)
+        start, years, engine = slot_setup(kind, k)
+        old = keep.get((date, kind))
+        if old and old.get("years"):  # a redone slot keeps its stretch of history and its story engine
+            start, years = old["period_start"], old["years"]
+            engine = "switch" if old.get("switch_month") else "habit"
+        print(f"   {start}, {years} years, {engine}")
+        scn = tp.invent_scenario(cfg, pool, area=area, hint=(LONG_HINT if kind == "long" else SHORT_HINT) + avoid,
+                                 period_start=start, years=years, engine=engine)
         scn["planned_for"] = date
         pool.append(scn)
         entry = {"date": date, "format": kind, "scenario": scn}

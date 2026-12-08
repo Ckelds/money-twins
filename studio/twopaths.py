@@ -31,14 +31,23 @@ SCENARIOS = CONFIG_DIR.parent / "scenarios.json"
 USED = HISTORY_DIR / "two-paths" / "used.json"
 
 
+def r3(x: float) -> float:
+    """Round like a person would over 10-20 years of nominal dollars: three significant figures from $1,000 up
+    ($12,757 -> $12,800; $417,504 -> $418,000). Owner's audit, 8 Dec 2026: no figures to the dollar."""
+    if abs(x) < 1000:
+        return round(x)
+    d = 10 ** (len(str(int(abs(x)))) - 3)
+    return round(x / d) * d
+
+
 def money(x: float) -> str:
     if x >= 1e6:
-        return f"${x / 1e6:.2f} million"
-    return f"${x:,.0f}"
+        return f"${r3(x) / 1e6:.2f} million"
+    return f"${r3(x):,.0f}"
 
 
-def _per_month(x: float) -> str:
-    return money(x) if x == int(x) else f"${x:,.2f}"
+def _per_month(x: float) -> str:  # a stated assumption: exact
+    return f"${x:,.0f}" if x == int(x) else f"${x:,.2f}"
 
 
 # ---------------------------------------------------------------- data
@@ -60,8 +69,10 @@ def pick_scenario(cfg: dict) -> dict:
     if planned:
         return planned
     if cfg["data"].get("invent_topics"):
-        try:
-            return invent_scenario(cfg, pool)
+        try:  # the period first, then a topic that fits it
+            k = random.Random(dt.date.today().isoformat()).randrange(len(WINDOWS))
+            start, years = WINDOWS[k]
+            return invent_scenario(cfg, pool, period_start=start, years=years)
         except llm.LLMError as e:
             print(f"  ! could not invent a new topic ({e}); using the story bank")
     used = read_json(USED) if USED.exists() else {}
@@ -99,14 +110,15 @@ def next_planned(cfg: dict) -> dict | None:
 
 INVENTED = HISTORY_DIR / "two-paths" / "invented.json"
 TOPIC_ICONS = ["coffee", "party", "phone", "car", "food", "tv", "ticket", "bag", "game", "plane", "mug", "pan",
-               "laptop", "calendar"]
+               "laptop", "boarding_pass", "guitar", "binder", "gift", "suitcase", "ring", "book", "cookie", "house_key",
+               "cake"]  # drawn in video/src/Objects.tsx; no generic "calendar" (it stood in for too many topics)
 PER_MONTH = {"day": 30, "workday": 21, "week": 52 / 12, "month": 1, "year": 1 / 12}
 PER_TEXT = {"day": "a day", "workday": "every workday", "week": "a week", "month": "a month", "year": "a year"}
 TIMES_TEXT = {1: "once", 2: "twice"}
 
 _COST = {"type": "object", "properties": {
     "item": {"type": "string", "description": "what is bought, singular with an article, e.g. 'a takeaway coffee'"},
-    "price": {"type": "number", "description": "US dollars for one item, a realistic typical price today"},
+    "price": {"type": "number", "description": "US dollars for one item: a realistic typical US price in the story's START YEAR, in that year's dollars"},
     "times": {"type": "integer", "description": "how many items per period"},
     "per": {"type": "string", "enum": list(PER_MONTH)}},
     "required": ["item", "price", "times", "per"], "additionalProperties": False}
@@ -122,25 +134,29 @@ TOPIC_SCHEMA = {
         "save_label": {"type": "string", "description": "the saver's choice for the screen, max 40 characters"},
         "spend": _COST,
         "save_cost": {**_COST, "description": "what the saver's cheaper path costs; price 0 if it costs nothing"},
+        "existed_since": {"type": "integer", "description": "the year the spender's choice became common in the US (be honest; it must be at or before the start year)"},
+        "switch_why": {"type": "string", "description": "only when the story is a SWITCH: the concrete life reason the spender changes his mind at the switch age; else empty"},
     },
-    "required": ["id", "icon", "habit_scene", "spend_label", "save_label", "spend", "save_cost"],
+    "required": ["id", "icon", "habit_scene", "spend_label", "save_label", "spend", "save_cost", "existed_since", "switch_why"],
     "additionalProperties": False,
 }
 
-TOPIC_SYSTEM = """You invent the next story for "{channel}", a funny but factual YouTube Shorts channel about twin brothers, Max and Sam. At 25 they have the same kind of job and the same pay. Then they make very different choices in life. One choice costs money every month; the other twin picks a cheaper path and puts the difference into an S&P 500 index fund every month. Twenty years later we see where each of them stands.
+TOPIC_SYSTEM = """You invent the next story for "{channel}", a funny but factual YouTube Shorts channel about twin brothers, Max and Sam. At 25 they have the same kind of job and the same pay. Then they make very different choices in life. One choice costs money every month; the other twin picks a cheaper path and puts the difference into an S&P 500 index fund every month. Years later we see where each of them stands. Each story is set in real years (START YEAR to END YEAR below), so the choice must belong to those years.
 
 Invent ONE new pair of choices. Think wider than small habits: where they live, how they get around, how they eat, upgrades, hobbies, holidays, pets, gadgets, going out, memberships, collecting things. Both paths must be normal, legal and likeable: the spender enjoys his choice and is not stupid for it. No health shaming, no addictions, nothing about groups of people, no real brands, shops or products.
 
 Rules
-- It must be clearly different from every topic in ALREADY USED.
-- spend: the spender's item, its price and how often. save_cost: the saver's cheaper version (price 0 if it is free). Use realistic, typical US prices today; round prices (e.g. 5.50, 15, 1200). The spender's choice should come to roughly $40 to $1,000 a month, and the saver must keep at least $25 a month for the fund.
+- It must be clearly different from every topic in ALREADY USED, and its icon should differ from theirs where another fits.
+- It must fit its years: a choice that existed and was common in the US in the START YEAR and was still around through the END YEAR, priced in START YEAR dollars. No anachronisms (for example: no smartphones or app subscriptions before 2008, no video streaming before 2007, no rideshare before 2012, no meal-kit boxes before 2013, no coworking desks before 2008, no language apps before 2012). Ordinary things of the time are good (a pager in 1995, a gym membership, a car lease, a weekly takeaway, cable TV, film for a camera). existed_since: the honest year it became common.
+- spend: the spender's item, its price and how often. save_cost: the saver's cheaper version (price 0 if it is free). Use realistic, typical US prices of the START YEAR in that year's dollars; round prices (e.g. 5.50, 15, 1200). The spender's choice should come to roughly $40 to $1,000 a month, and the saver must keep at least $25 a month for the fund.
 - Use per "year" with times 1 for things bought once a year or less often written as a yearly cost.
 - If both twins need the thing anyway (a home, a car, food), spend is only the EXTRA the spender pays for his upgrade (e.g. "the extra rent for a studio of his own" at $600 a month, or "the extra cost of a new-car lease over a used car") and save_cost has price 0. The video says how much he spent in total, so that total must be the extra, not the whole rent.
 - spend_label and save_label are short and concrete, like "Takeaway coffee every workday" and "Coffee at home, invests the difference". Max 40 characters each.
 - icon: the drawing that best shows the spender's choice. habit_scene: where the spending happens."""
 
-TOPIC_CRITIC = """You check a story idea for a kind, factual personal-finance Short. Mark an issue "high" if:
-- a price is not a realistic typical US price today, or the saver's cheaper version is not realistic;
+TOPIC_CRITIC = """You check a story idea for a kind, factual personal-finance video set in real years (START YEAR to END YEAR). Mark an issue "high" if:
+- the spender's choice or the saver's cheaper version did not exist, or was not common in the US, in the START YEAR (an anachronism), or was gone long before the END YEAR;
+- a price is not a realistic typical US price in the START YEAR (in that year's dollars), or the saver's cheaper version is not realistic;
 - the topic mocks a group of people, shames health or looks, involves an addiction, something illegal, gambling as a good idea, or names a real brand, shop or product;
 - the topic is basically the same as one in ALREADY USED;
 - the labels do not match the items;
@@ -206,23 +222,43 @@ AREAS = ["where they live", "how they get around", "food and drink", "phones, ga
          "convenience services", "music, games and entertainment"]
 
 
-def invent_scenario(cfg: dict, pool: list[dict], area: str | None = None, hint: str = "") -> dict:
+def invent_scenario(cfg: dict, pool: list[dict], area: str | None = None, hint: str = "", period_start: str | None = None,
+                    years: int = YEARS, engine: str = "habit") -> dict:
+    """period_start ("YYYY-MM") and years come first (the story's stretch of history); the topic is invented to fit
+    them. engine "switch": the spender changes his mind half way (the topic gives the reason)."""
     area = area or random.Random(f"{dt.date.today()}-{cfg['id']}").choice(AREAS)
-    used = "\n".join(f"- {s['id']}: {s['spend_label']} / {s['save_label']}" for s in pool) or "- (none yet)"
+    used = "\n".join(f"- {s['id']}: {s['spend_label']} / {s['save_label']} (icon {s.get('icon', '')})"
+                     + (f" | switch: {s['switch_label']}" if s.get("switch_label") else "") for s in pool) or "- (none yet)"
+    start = int((period_start or f"{dt.date.today().year - years - 1}-01")[:4])
+    when = f"START YEAR: {start}\nEND YEAR: {start + years}\n"
+    if engine == "switch":
+        when += ("THIS STORY IS A SWITCH: the spender changes his mind half way, stops his choice and from then puts the same "
+                 "money into the fund too. Give the concrete life reason in switch_why (a new baby, a health scare in the family, "
+                 "a friend's story, a move); it must be kind and believable, and a different reason from every switch in ALREADY USED. "
+                 "The family is fixed: the twins, their mom, each twin's partner and kid; they have no other siblings. Do not name the twins in switch_why (say 'he'): which twin spends is decided later.\n")
     system = TOPIC_SYSTEM.format(channel=cfg["channel_name"])
     feedback: list[str] = []
     for attempt in range(1, cfg["llm"]["max_attempts"] + 1):
         print(f"   inventing a topic (attempt {attempt}) ...")
         fb = ("\nYOUR PREVIOUS IDEA WAS REJECTED. Fix these problems:\n- " + "\n- ".join(feedback) + "\n") if feedback else ""
-        t = llm.structured(system=system, prompt=f"ALREADY USED:\n{used}\n\nAREA OF LIFE FOR THIS ONE: {area}\n{hint}\n{fb}\n"
+        t = llm.structured(system=system, prompt=f"{when}\nALREADY USED:\n{used}\n\nAREA OF LIFE FOR THIS ONE: {area}\n{hint}\n{fb}\n"
                            "Invent the next topic now.",
                            schema=TOPIC_SCHEMA, model=cfg["llm"]["writer_model"], backend=cfg["llm"]["backend"],
                            effort="medium")
         scn = scenario_from_topic(t)
+        scn.update(years=years, existed_since=t["existed_since"])
+        if period_start:
+            scn["period_start"] = period_start
+        if engine == "switch":
+            scn.update(switch_month=(years * 12) // 2, switch_label=t["switch_why"])
         feedback = check_topic(t, scn, pool)
+        if t["existed_since"] > start:
+            feedback.append(f"The choice became common in {t['existed_since']}, after the story starts ({start}); pick one that existed in {start}")
+        if engine == "switch" and len(t["switch_why"].split()) < 3:
+            feedback.append("switch_why must give the concrete life reason for the switch")
         if not feedback:
             review = llm.structured(system=TOPIC_CRITIC,
-                                    prompt=f"ALREADY USED:\n{used}\n\nIDEA:\n{json.dumps(scn, indent=1)}",
+                                    prompt=f"{when}\nALREADY USED:\n{used}\n\nIDEA:\n{json.dumps(scn, indent=1)}",
                                     schema=CRITIC_SCHEMA, model=cfg["llm"]["critic_model"],
                                     backend=cfg["llm"]["backend"], effort="medium")
             feedback = [f"Editor: {i['problem']}" for i in review["issues"] if i["severity"] == "high"]
@@ -233,8 +269,15 @@ def invent_scenario(cfg: dict, pool: list[dict], area: str | None = None, hint: 
     raise llm.LLMError("no topic passed the checks")
 
 
+# Stretches of market history a long story can cover: (first month, years). They differ in length (10, 15, 20 years)
+# and about half start after 2008, so the 2008 crash is not every video's climax (COVID in 2020, 2022, the 2011 dip,
+# the dot-com bust). A window needs fund prices up to its last month (data until late 2026).
+WINDOWS = [("1995-01", 20), ("2010-01", 15), ("2000-01", 20), ("2015-01", 10), ("2006-01", 20), ("2012-06", 10),
+           ("1997-01", 20), ("2009-03", 15), ("2003-03", 20), ("2016-01", 10), ("1999-01", 20), ("2011-01", 15),
+           ("2013-01", 10), ("2004-06", 20), ("2008-01", 15), ("2001-06", 20), ("2014-06", 10), ("2005-06", 15)]
+
 PLANS = {
-    "steady": "puts the money into the fund every month for the whole 20 years, whatever happens",
+    "steady": "puts the money into the fund every month for the whole story, whatever happens",
     "panic_sell": "puts the money into the fund every month, but sells everything at the bottom of the fund's biggest fall and keeps every later month as cash",
     "pause_in_fall": "puts the money into the fund every month, but stops buying while the fund falls (from its top to its bottom) and keeps those months as cash",
     "late_start": "spends the money too for the first 5 years, and only starts putting it into the fund at 30",
@@ -242,18 +285,19 @@ PLANS = {
 
 
 def window(scn: dict, bars: list[dict]) -> tuple[dt.date, list[dict]]:
-    """The 240 months of the story: from the scenario's period_start ("YYYY-MM") if the data covers it, else the 240
-    months up to the latest price."""
+    """The months of the story (scn["years"], default 20): from the scenario's period_start ("YYYY-MM") if the data
+    covers it, else the months up to the latest price."""
+    years = int(scn.get("years") or YEARS)
     end = dt.date.fromisoformat(bars[-1]["date"])
-    first = dt.date(end.year - YEARS + end.month // 12, end.month % 12 + 1, 1)
+    first = dt.date(end.year - years + end.month // 12, end.month % 12 + 1, 1)
     want = scn.get("period_start")
     if want:
         f = dt.date(int(want[:4]), int(want[5:7]), 1)
         if bars[0]["date"] <= f.isoformat() and f <= first:
             first = f
         else:
-            print(f"  ! no price data for a 20-year story from {want}; using the latest 20 years")
-    last = dt.date(first.year + YEARS, first.month, 1)
+            print(f"  ! no price data for a {years}-year story from {want}; using the latest {years} years")
+    last = dt.date(first.year + years, first.month, 1)
     rows = [b for b in bars if first.isoformat() <= b["date"] < last.isoformat()]
     if not rows or rows[0]["date"][:7] != first.isoformat()[:7]:
         raise SystemExit("Not enough price history for the full period")
@@ -288,6 +332,12 @@ def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
     # a choice paid for a limited time (a degree, a course) and a payback the spender invests (assumed, e.g. a raise)
     spend_months = int(scn.get("spend_months") or months)
     pay, pay_from = float(scn.get("payback_monthly") or 0), int(scn.get("payback_from_month") or months)
+    # a mid-life switch: the spender changes his mind at switch_month, stops spending and from then puts the same
+    # amount into the same fund (both twins invest from there; the saver goes on with his plan)
+    switch = int(scn.get("switch_month") or 0)
+    if switch:
+        pay, pay_from = amt, switch
+    spend_stop = min(spend_months, switch or months)
     series = []  # month-end values for the chart
     shares = cash = put = 0.0
     sp_shares = sp_put = 0.0
@@ -313,13 +363,13 @@ def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
             cash += shares * r["adj"]
             shares, sold = 0.0, True
         if i == len(rows) - 1 or rows[i + 1]["date"][:7] != r["date"][:7]:
-            point = {"d": r["date"], "v": round(shares * r["adj"] + cash, 2), "p": put, "s": scn["spend_monthly"] * min(k, spend_months)}
+            point = {"d": r["date"], "v": round(shares * r["adj"] + cash, 2), "p": put, "s": scn["spend_monthly"] * min(k, spend_stop)}
             if pay:
                 point.update(sv=round(sp_shares * r["adj"], 2), sp=sp_put)
             series.append(point)
     value = shares * rows[-1]["adj"] + cash
     put_in = put
-    spent = scn["spend_monthly"] * min(months, spend_months)
+    spent = scn["spend_monthly"] * min(months, spend_stop)
     sp_value = sp_shares * rows[-1]["adj"]
 
     by_age = []  # one row per birthday; age counts the months since the first deposit at 25
@@ -345,19 +395,22 @@ def analyze(scn: dict, bars: list[dict], saver: str) -> dict:
         "end_date": f"{end:%B %-d, %Y}",
         "start_year": first_month.year,
         "end_year": end.year,
-        "years": YEARS,
+        "years": months // 12,
         "months": months,
         "start_age": START_AGE,
-        "end_age": START_AGE + YEARS,
+        "end_age": START_AGE + months // 12,
         f"{saver}_put_in": money(put_in),
         f"{saver}_fund_value": money(value),
-        f"{saver}_gain": money(value - put_in) if value >= put_in else None,
-        f"{saver}_loss": money(put_in - value) if value < put_in else None,
+        f"{saver}_gain": f"${r3(value) - r3(put_in):,.0f}" if value >= put_in else None,  # from the rounded figures, so they add up
+        f"{saver}_loss": f"${r3(put_in) - r3(value):,.0f}" if value < put_in else None,
         "saver_plan": PLANS[plan] if spend_months >= months else
             PLANS[plan] + f" (only while the spender pays for his choice: the first {spend_months} months)",
         **({"spender_payback": {"what": scn.get("payback_label", "what his choice pays back"), "per_month": _per_month(pay),
                                 "from_age": START_AGE + pay_from // 12, "invested_in_the_same_fund": True},
-            f"{spender}_fund_value": money(sp_value), f"{spender}_put_in_from_payback": money(sp_put)} if pay else {}),
+            f"{spender}_fund_value": money(sp_value), f"{spender}_put_in_from_payback": money(sp_put)} if pay and not switch else {}),
+        **({"spender_switch": {"at_age": START_AGE + switch // 12, "why": scn.get("switch_label", "he changes his mind"),
+                               "stops_spending_and_invests_per_month": _per_month(amt), "invested_in_the_same_fund": True},
+            f"{spender}_fund_value": money(sp_value), f"{spender}_put_in_after_switch": money(sp_put)} if switch else {}),
         "_plan": plan,
         "_window": [rows[0]["date"], rows[-1]["date"]],
         f"{saver}_value_times_put_in": round(value / put_in, 1),
@@ -592,7 +645,7 @@ def build_description(script: dict, snap: dict, cfg: dict, timings: dict | None 
         "Max and Sam are fictional twins. Past performance does not predict future results.",
         "",
         cfg["owner_disclosure"],
-        "Script drafted with AI assistance (Claude) from the data above and reviewed by a human before publishing. "
+        "Script drafted with AI assistance from the data above and reviewed by a human before publishing. "
         "Voice is synthetic (AI). Characters, animation and music made in code.",
         "For information and entertainment only. Not financial advice.",
         "",

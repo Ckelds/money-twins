@@ -203,7 +203,12 @@ def _word_weights(words: list[str]) -> list[float]:
 
 
 def synthesize(segments: list[dict], voice: str, speed: float, out_wav: Path, gap: float | None = None,
-               pronounce: dict | None = None) -> dict:
+               pronounce: dict | None = None, voices: dict | None = None, paragraphs: bool = False) -> dict:
+    """The voice-over. paragraphs=True reads whole paragraphs at once (natural flow; per-shot reading with fixed gaps
+    sounds like a metronome) and finds each shot's start in the paragraph with Whisper. voices: a voice per speaker
+    ({"Max": ..., "Sam": ...}) for the lines in quotes; the narrator reads the rest."""
+    if paragraphs or voices:
+        return _synthesize_paragraphs(segments, voice, speed, out_wav, gap, pronounce, voices or {})
     kokoro = _engine()
     sr_out = None
     chunks: list[np.ndarray] = []
@@ -241,8 +246,170 @@ def synthesize(segments: list[dict], voice: str, speed: float, out_wav: Path, ga
     return {"duration": round(len(wav) / sr_out, 3), "segments": seg_timings, "words": words_out}
 
 
+PARA_WORDS = 70   # a paragraph is read in one go up to about this many words
+VOICE_SWITCH = 0.12  # a breath where the voice changes inside a paragraph (narrator to a twin's line and back)
+
+
+def speakers(text: str, names) -> list[str | None]:
+    """The speaker of every word: inside quotes, the name said just before the quote (or just after it); else None
+    (the narrator)."""
+    words, out = text.split(), []
+    inside, start, who = False, 0, None
+    clean = lambda w: w.strip(".,!?;:'\"‘’“”").capitalize()  # noqa: E731
+    for k, w in enumerate(words):
+        opens = w.startswith(("'", '"', "‘", "“"))
+        closes = w.rstrip(".,!?;:").endswith(("'", '"', "’", "”")) and (len(w) > 1 or inside)
+        if opens and not inside:
+            inside, start = True, k
+            who = next((clean(x) for x in reversed(words[max(0, k - 4):k]) if clean(x) in names), None)
+        out.append("?" if inside else None)
+        if inside and closes and (k > start or w.count("'") + w.count('"') >= 2):
+            inside = False
+            if who is None:
+                who = next((clean(x) for x in words[k + 1:k + 4] if clean(x) in names), None)
+            for j in range(start, k + 1):
+                out[j] = who
+    return [None if x == "?" else x for x in out]
+
+
+def _synthesize_paragraphs(segments, voice, speed, out_wav, gap, pronounce, voices) -> dict:
+    from . import align  # align imports this module; imported here to avoid a cycle
+    kokoro = _engine()
+    model = align._whisper()
+    sr = 24000
+    gap = GAP if gap is None else gap
+    chunks = [np.zeros(int(LEAD_IN * sr), dtype=np.float32)]
+    t = LEAD_IN
+    seg_timings: list[dict] = [None] * len(segments)  # type: ignore[list-item]
+    words_out: list[dict] = []
+
+    # paragraphs: runs of spoken segments, broken by pauses, titles, chapters and length
+    paras, cur, n = [], [], 0
+    for i, seg in enumerate(segments):
+        spoken = not seg.get("silence") and seg.get("kind") != "title" and seg["narration"].strip()
+        if not spoken or (cur and (segments[cur[-1]].get("chapter") != seg.get("chapter")
+                                   or n + len(seg["narration"].split()) > PARA_WORDS)):
+            if cur:
+                paras.append(cur)
+            cur, n = [], 0
+        if spoken:
+            cur.append(i)
+            n += len(seg["narration"].split())
+        else:
+            paras.append([i])
+    if cur:
+        paras.append(cur)
+
+    for pi, para in enumerate(paras):
+        last_para = pi == len(paras) - 1
+        first = segments[para[0]]
+        if len(para) == 1 and (first.get("silence") or first.get("kind") == "title" or not first["narration"].strip()):
+            i = para[0]
+            if first.get("silence"):
+                audio = np.zeros(int(first["silence"] * sr), dtype=np.float32)
+            else:
+                audio, sr = kokoro.create(speakable(first["narration"].strip(), pronounce=pronounce), voice=voice, speed=speed, lang="en-us")
+            dur = len(audio) / sr
+            ws = first["narration"].split()
+            wts = _word_weights(ws) if ws else []
+            cursor = t
+            for w, wt in zip(ws, wts):
+                d = dur * wt / (sum(wts) or 1)
+                words_out.append({"text": w, "start": round(cursor, 3), "end": round(cursor + d, 3), "segment": i})
+                cursor += d
+            seg_timings[i] = {"index": i, "kind": first["kind"], "start": round(t, 3), "end": round(t + dur, 3)}
+            chunks.append(audio.astype(np.float32))
+            pause = TAIL if last_para else gap
+            chunks.append(np.zeros(int(pause * sr), dtype=np.float32))
+            t += dur + pause
+            continue
+        # the paragraph's words with their segment and voice, then runs of one voice
+        items = []
+        for i in para:
+            ws = segments[i]["narration"].split()
+            for w, who in zip(ws, speakers(segments[i]["narration"], voices)):
+                items.append((i, w, voices.get(who, voice) if who else voice))
+        runs: list[list[tuple]] = []
+        for it in items:
+            if runs and runs[-1][-1][2] == it[2]:
+                runs[-1].append(it)
+            else:
+                runs.append([it])
+        para_words: list[dict] = []
+        for ri, run in enumerate(runs):
+            text = " ".join(w for _, w, _ in run)
+            audio, sr = kokoro.create(speakable(text, pronounce=pronounce), voice=run[0][2], speed=speed, lang="en-us")
+            audio = audio.astype(np.float32)
+            dur = len(audio) / sr
+            wts = _word_weights([w for _, w, _ in run])
+            est, cursor = [], t
+            for (i, w, _), wt in zip(run, wts):
+                d = dur * wt / (sum(wts) or 1)
+                est.append({"text": w, "start": cursor, "end": cursor + d, "segment": i})
+                cursor += d
+            parts, _ = model.transcribe(align._to_16k(audio, sr), language="en", word_timestamps=True, beam_size=5,
+                                        condition_on_previous_text=False, vad_filter=False)
+            heard = [(w.word, w.start, w.end) for p in parts for w in (p.words or [])]
+            measured, share = align._align_segment(est, heard, t, t, t + dur)
+            para_words += measured if share >= align.MIN_MATCHED else [{**w, "start": round(w["start"], 3), "end": round(w["end"], 3)} for w in est]
+            chunks.append(audio)
+            t += dur
+            if ri < len(runs) - 1:
+                chunks.append(np.zeros(int(VOICE_SWITCH * sr), dtype=np.float32))
+                t += VOICE_SWITCH
+        words_out += para_words
+        # each shot starts at its first word; it ends where the next shot of the paragraph starts
+        starts = {i: next(w["start"] for w in para_words if w["segment"] == i) for i in para}
+        for k, i in enumerate(para):
+            end = starts[para[k + 1]] if k + 1 < len(para) else t
+            seg_timings[i] = {"index": i, "kind": segments[i]["kind"], "start": round(starts[i], 3), "end": round(end, 3)}
+        pause = TAIL if last_para else gap
+        chunks.append(np.zeros(int(pause * sr), dtype=np.float32))
+        t += pause
+    wav = np.concatenate(chunks)
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(out_wav, wav, sr)
+    return {"duration": round(len(wav) / sr, 3), "segments": seg_timings, "words": words_out,
+            "voices": {"narrator": voice, **voices}, "reading": "paragraphs"}
+
+
 _GLUE = {"a", "an", "the", "to", "of", "in", "on", "at", "for", "with", "from", "by", "into", "and", "or", "but", "his",
          "her", "their", "my", "your", "its", "our", "that", "this", "than", "as", "is", "was", "be", "not", "no"}
+
+
+def caption_lines(words: list[dict], max_chars: int = 84) -> list[dict]:
+    """Full-line subtitles for 16:9 (owner's audit: not 3-word flashes): one sentence per caption, a long sentence split
+    at a comma or between words so a caption fits two lines of about 42 characters; never across a shot."""
+    groups, cur = [], []
+    def flush():
+        if cur:
+            groups.append(list(cur))
+            cur.clear()
+    for w in words:
+        if cur and cur[-1]["segment"] != w["segment"]:
+            flush()
+        if cur and len(" ".join(x["text"] for x in cur + [w])) > max_chars:
+            # back up to the last comma in the group if there is one, else break here
+            cut = max((k for k, x in enumerate(cur) if x["text"].endswith(",")), default=-1)
+            if 0 <= cut < len(cur) - 1:
+                rest = cur[cut + 1:]
+                del cur[cut + 1:]
+                flush()
+                cur.extend(rest)
+            else:
+                flush()
+        cur.append(w)
+        if w["text"].endswith((".", "!", "?", '."', '?"', '!"', ".”", "?”", "!”")):
+            flush()
+    flush()
+    return [{"text": " ".join(x["text"] for x in g), "start": g[0]["start"], "end": g[-1]["end"], "words": g} for g in groups]
+
+
+def srt(captions: list[dict]) -> str:
+    def ts(t: float) -> str:
+        ms = int(round(t * 1000))
+        return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+    return "\n".join(f"{k}\n{ts(c['start'])} --> {ts(c['end'] + 0.2)}\n{c['text']}\n" for k, c in enumerate(captions, 1))
 
 
 def caption_groups(words: list[dict], max_words: int = 3) -> list[dict]:

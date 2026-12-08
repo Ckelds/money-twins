@@ -1,4 +1,4 @@
-// "Money Twins" long videos (1920x1080): one money decision, followed from 25 to 45 in chapters.
+// "Money Twins" long videos (1920x1080): one money decision, followed from 25 for 10, 15 or 20 years in chapters.
 // The script is a shot list (studio/twinslong.py SHOTS): each shot is one picture from the library below while its
 // narration plays, and its events happen on spoken words (props.shots[].cueAt: event -> seconds). A moving camera,
 // varied transitions (cut, whip pan, iris, paper sheet), sound effects on the events, a chapter tag with the score,
@@ -59,7 +59,7 @@ export type TwinsLongProps = {
   prices: { d: string; c: number }[];
   whatIfs: Record<string, number[]>;
   cards: Record<string, Card>;
-  final: { value: string; putIn: string; spent: string; valueNum: number; spentNum: number; spenderValueNum?: number };
+  final: { value: string; putIn: string; spent: string; valueNum: number; spentNum: number; spenderValueNum?: number; valueToday?: string };
   fall: { fund_fall_pct: number; from: string; to: string; from_label: string; to_label: string; age: number;
     back_to_peak_label?: string; months_from_bottom_to_peak?: number } | null;
   footer: string;
@@ -70,7 +70,14 @@ export type TwinsLongProps = {
 };
 
 export const TWIN: Record<string, string> = { Max: C.blue, Sam: C.mustard };
-export const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
+/** Three significant figures from $1,000 up, like the narration ($12,757 -> $12,800): no figures to the dollar. */
+export const r3 = (v: number) => {
+  const a = Math.abs(v);
+  if (a < 1000) return Math.round(v);
+  const d = 10 ** (String(Math.floor(a)).length - 3);
+  return Math.round(v / d) * d;
+};
+export const usd = (v: number) => `$${r3(v).toLocaleString("en-US")}`;
 const LEAD = 0.25; // the picture changes a little before the voice starts the new shot
 const TRANS = 0.4;
 
@@ -85,7 +92,8 @@ const key = (t: number, ks: [number, number][]) => {
   return ks[ks.length - 1][1];
 };
 /** Month index (1..240) at an age: 25 -> 0 months, 26 -> 12. */
-const monthsAt = (age: number) => Math.max(0, Math.min(240, Math.round((age - 25) * 12)));
+let SPAN_MONTHS = 240; // set from the props: the story runs 10, 15 or 20 years
+const monthsAt = (age: number) => Math.max(0, Math.min(SPAN_MONTHS, Math.round((age - 25) * 12)));
 const rowAt = (p: TwinsLongProps, age: number): Point => {
   const m = monthsAt(age);
   return m === 0 ? { d: `${p.startYear}-01-01`, v: 0, p: 0, s: 0 } : p.series[Math.min(p.series.length, m) - 1];
@@ -448,7 +456,7 @@ const BigNumber: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const hero = s.card === "whatif_spender_switched_at_35" || card.tone === "habit" ? p.spender : p.saver;
   const other = hero === p.saver ? p.spender : p.saver;
   const landed = t > N + 1.2;
-  const age = whatIf ? 45 : s.age; // a what-if is a flash-forward to 45
+  const age = whatIf ? p.endAge : s.age; // a what-if is a flash-forward to the end
   const kindReact = (a: Action): Action => (whatIf && ["cheer", "laugh", "dance", "point"].includes(a) ? "shrug" : a);
   const heroLeft = isMax(hero);
   const numX = M > 0 ? key(t, [[0, 960], [M - 0.1, 960], [M + 0.4, heroLeft ? 760 : 1160]]) : 960;
@@ -873,6 +881,8 @@ const Reveal: React.FC<SP> = ({ t, cue, s, p, dur }) => {
         <rect x={-380} y={-120} width={760} height={230} rx={30} fill={C.white} stroke={C.ink} strokeWidth={8} />
         <text y={-60} fontSize={36} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.inkSoft}>{`${p.saver}'s fund`}</text>
         <text y={60} fontSize={120} fontFamily={display} textAnchor="middle" fill={C.green}>{usd(p.final.valueNum * ease((t - F + 0.2) / 0.7))}</text>
+        {p.final.valueToday ? <text y={150} fontSize={34} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.white} stroke={C.ink}
+          strokeWidth={6} paintOrder="stroke" opacity={clamp((t - F - 0.8) / 0.4)}>{`about ${p.final.valueToday} in today's money`}</text> : null}
       </g> : null}
       <Twin name={p.spender} x={spendX} y={1040} s={0.95} t={t} age={s.age} action={t > F + 1.4 ? s.react : s.action} from={s.action} at={F + 1.4} facing={spenderLeft ? 1 : -1} cup={cupFor(p)} />
       <Twin name={p.saver} x={fundX} y={1040} s={0.95} t={t} age={s.age} action={t > F + 1.4 ? s.react2 : s.action2} from={s.action2} at={F + 1.4} facing={spenderLeft ? -1 : 1} cup={cupFor(p)} />
@@ -960,23 +970,24 @@ const Subtitles: React.FC<{ groups: TwinsLongProps["captions"]; time: number }> 
   const g = groups.find((c) => time >= c.start - 0.05 && time < c.end + 0.2);
   if (!g) return null;
   return (
-    <div style={{ position: "absolute", left: 200, right: 200, bottom: 64, display: "flex", justifyContent: "center" }}>
-      <div style={{ fontFamily: body, fontWeight: 800, fontSize: 46, lineHeight: 1.2, color: C.white, background: "rgba(31,43,37,0.86)",
-        borderRadius: 14, padding: "6px 24px", textAlign: "center" }}>{g.text}</div>
+    <div style={{ position: "absolute", left: 260, right: 260, bottom: 56, display: "flex", justifyContent: "center" }}>
+      {/* a full line (up to two rows), small, like broadcast subtitles */}
+      <div style={{ fontFamily: body, fontWeight: 800, fontSize: 38, lineHeight: 1.22, color: C.white, background: "rgba(31,43,37,0.82)",
+        borderRadius: 12, padding: "6px 22px", textAlign: "center", maxWidth: 1100 }}>{g.text}</div>
     </div>
   );
 };
 
-const AgeRuler: React.FC<{ age: number }> = ({ age }) => {
-  const X0 = 60, X1 = LW - 60, y = LH - 16;
-  const px = X0 + (X1 - X0) * clamp((age - 25) / 20);
+const AgeRuler: React.FC<{ age: number; end: number }> = ({ age, end }) => {
+  const X0 = 60, X1 = LW - 60, y = LH - 16, span = Math.max(1, end - 25);
+  const px = X0 + (X1 - X0) * clamp((age - 25) / span);
   return (
     <g>
       <line x1={X0} x2={X1} y1={y} y2={y} stroke={C.ink} strokeWidth={14} strokeLinecap="round" opacity={0.5} />
       <line x1={X0} x2={px} y1={y} y2={y} stroke={C.green} strokeWidth={9} strokeLinecap="round" />
-      {[25, 30, 35, 40, 45].map((a) => <g key={a}>
-        <circle cx={X0 + ((X1 - X0) * (a - 25)) / 20} cy={y} r={6} fill={C.white} stroke={C.ink} strokeWidth={3} />
-        <text x={X0 + ((X1 - X0) * (a - 25)) / 20} y={y - 14} fontSize={22} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.ink} opacity={0.7}>{a}</text>
+      {Array.from({ length: Math.floor(span / 5) + 1 }, (_, k) => 25 + k * 5).map((a) => <g key={a}>
+        <circle cx={X0 + ((X1 - X0) * (a - 25)) / span} cy={y} r={6} fill={C.white} stroke={C.ink} strokeWidth={3} />
+        <text x={X0 + ((X1 - X0) * (a - 25)) / span} y={y - 14} fontSize={22} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.ink} opacity={0.7}>{a}</text>
       </g>)}
       <circle cx={px} cy={y} r={11} fill={C.mustard} stroke={C.ink} strokeWidth={4} />
     </g>
@@ -1039,6 +1050,7 @@ export const TwinsLong: React.FC<TwinsLongProps> = (p) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const time = frame / fps;
+  SPAN_MONTHS = p.series.length || 240;
   const shots = p.shots;
   const sfx = React.useMemo(() => shots.flatMap((s) => sfxFor(s, p)), [shots, p]);
   if (!shots.length) return <AbsoluteFill style={{ backgroundColor: C.paper }} />;
@@ -1077,7 +1089,7 @@ export const TwinsLong: React.FC<TwinsLongProps> = (p) => {
           k={time < activeCh.start + 4 ? (time - activeCh.start + 0.1) / 0.5 : (activeCh.start + 4.5 - time) / 0.5} /> : null}
         {time > lastEnd + 0.1 && !p.short ? <rect width={LW} height={LH} fill={C.ink} opacity={0.4 * clamp((time - lastEnd) / 0.6)} /> : null}
         {time > lastEnd + 0.1 && !p.short ? <EndCard k={(time - lastEnd - 0.1) / 0.6} p={p} /> : null}
-        {cur.type !== "title" && !p.short ? <AgeRuler age={cur.age} /> : null}
+        {cur.type !== "title" && !p.short ? <AgeRuler age={cur.age} end={p.endAge} /> : null}
         <rect width={LW} height={LH} fill="url(#vignette)" opacity={0.6} />
       </svg>
       {!p.short ? <Subtitles groups={p.captions} time={time} /> : null}

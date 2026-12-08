@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import os
 import sys
 
 from .config import OUT_DIR, load_channel, read_json, write_json
@@ -35,11 +34,11 @@ def cmd_run(a):
     path, st = _status(job_id)
     print(f"\njob {job_id}: {st['state']}")
     print(f"review sheet: {OUT_DIR / job_id / 'REVIEW.md'}")
-    # private for review; a job with findings is uploaded too (REVIEW.md lists them), but never with a publish time
-    # a scheduled run skips a job that failed the review instead of filling a slot (3-month test rule)
-    manual = os.environ.get("GITHUB_EVENT_NAME") != "schedule"
-    reviewable = st["state"] == "ready_for_review" or (st["state"] == "needs_attention" and manual and not a.publish_in_hours)
-    if reviewable and (a.upload_private or cfg["youtube"].get("auto_upload_private")):
+    # only a job with no open HIGH finding is uploaded (private, for review), on every run, manual ones included
+    # (owner's rule of 8 Dec 2026); a job that failed the review is skipped, never used to fill a slot
+    if st["state"] == "needs_attention":
+        print("open HIGH findings (see REVIEW.md): not uploading")
+    if st["state"] == "ready_for_review" and (a.upload_private or cfg["youtube"].get("auto_upload_private")):
         if read_json(OUT_DIR / job_id / "metadata.json")["is_demo"]:
             print("demo job: not uploading")
         else:
@@ -93,7 +92,7 @@ def cmd_approve(a):
     vid = st.get("youtube", {}).get("video_id")
     if vid:
         from . import youtube
-        youtube.set_visibility(vid, "public", a.publish_at)
+        youtube.set_visibility(vid, "public", a.publish_at, cfg["youtube"])
         st["state"] = "published"
         st["youtube"].update(privacy="public", publish_at=a.publish_at)
         write_json(path, st)
