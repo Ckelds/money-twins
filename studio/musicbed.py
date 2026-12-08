@@ -81,9 +81,12 @@ def duck_gain(voice: np.ndarray, sr: int, speech_db: float = -21.0, pause_db: fl
     return np.interp(np.arange(len(voice)), np.arange(n) * hop, lin)
 
 
-def mix(voice_wav: Path, spans: list[tuple[float, float, str]], seed: str) -> list[dict]:
-    """Lay the bed under voice_wav in place. spans: (start s, end s, mood) per chapter. Returns the tracks used."""
+def mix(voice_wav: Path, spans: list[tuple[float, float, str]], seed: str, tail: float = 0.0) -> list[dict]:
+    """Lay the bed under voice_wav in place. spans: (start s, end s, mood) per chapter. Returns the tracks used.
+    tail: seconds of silence added after the voice (the end card), which the music plays through and fades out on."""
     voice, sr = sf.read(str(voice_wav))
+    if tail > 0:
+        voice = np.concatenate([voice, np.zeros((int(tail * sr),) + voice.shape[1:], dtype=voice.dtype)])
     mono = voice.mean(axis=1) if voice.ndim > 1 else voice
     chosen = pick([m for _, _, m in spans], seed)
     total = len(mono) / sr

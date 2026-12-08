@@ -166,10 +166,14 @@ const Twin: React.FC<{ name: string; x: number; y: number; s?: number; t: number
 };
 
 const Sticker: React.FC<{ x: number; y: number; text: string; t: number; at: number; fill?: string; color?: string; size?: number; rot?: number }> = (
-  { x, y, text, t, at, fill = C.white, color = C.ink, size = 56, rot = -6 }) => {
+  { x, y, text, t, at, fill = C.white, color = C.ink, size: size0 = 56, rot = -6 }) => {
   const s = pop(t, at, 0.3);
   if (s <= 0 || !text) return null;
+  // a long sticker gets smaller and every sticker stays inside the frame, with room for a small camera push
+  const size = Math.min(size0, 760 / (text.length * 0.56 + 1.2));
   const w = text.length * size * 0.56 + size * 1.2, h = size * 1.6;
+  x = Math.max(w / 2 + 90, Math.min(LW - w / 2 - 90, x));
+  y = Math.max(h / 2 + 60, Math.min(LH - h / 2 - 60, y));
   return (
     <g transform={`translate(${x}, ${y}) rotate(${rot}) scale(${s})`}>
       <rect x={-w / 2 + 8} y={-h / 2 + 10} width={w} height={h} rx={h * 0.3} fill={C.ink} opacity={0.35} />
@@ -563,6 +567,14 @@ const MoneyLines: React.FC<{ p: TwinsLongProps; m0: number; m1: number; upto: nu
   const ink = { fill: "none", stroke: C.ink, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const pt = p.series[u];
   const g = Math.max(m0, Math.min(m1 - 1, Math.floor(ghostUpto)));
+  // end labels never overlap: two labels closer than a label's height are pushed apart around their middle
+  let yF = Y(pt.v) - 10, yS = Y(pt.s) + 10;
+  if (showSpent && Math.abs(yF - yS) < 120) {
+    const mid = Math.min(Y0 - 80, (yF + yS) / 2);
+    [yF, yS] = yF <= yS ? [mid - 60, mid + 60] : [mid + 60, mid - 60];
+  }
+  const yG = ghost ? Y(ghost[g]) + 10 : 0;
+  const yGhost = ghost && g === u && Math.abs(yG - yF) < 120 ? (yG <= yF ? yF - 120 : yF + 120) : yG;
   return (
     <g>
       <line x1={X0} x2={X1} y1={Y0} y2={Y0} stroke={C.ink} strokeWidth={6} />
@@ -576,15 +588,15 @@ const MoneyLines: React.FC<{ p: TwinsLongProps; m0: number; m1: number; upto: nu
       <path d={line((j) => p.series[j].v, u)} fill="none" stroke={C.green} strokeWidth={11} strokeLinecap="round" strokeLinejoin="round" />
       <circle cx={X(u)} cy={Y(pt.v)} r={15} fill={C.green} stroke={C.ink} strokeWidth={5} />
       {showSpent ? <circle cx={X(u)} cy={Y(pt.s)} r={15} fill={C.red} stroke={C.ink} strokeWidth={5} /> : null}
-      <g transform={`translate(${X(u) + 30}, ${Y(pt.v) - 10}) scale(${pop(t, labelsAt)})`}>
+      <g transform={`translate(${X(u) + 30}, ${yF}) scale(${pop(t, labelsAt)})`}>
         <InkText x={0} y={0} size={56} anchor="start" fill={C.green}>{usd(pt.v)}</InkText>
         <text x={0} y={36} fontSize={28} fontFamily={body} fontWeight={800} fill={C.inkSoft}>{`${p.saver}'s fund`}</text>
       </g>
-      {showSpent ? <g transform={`translate(${X(u) + 30}, ${Y(pt.s) + (Math.abs(Y(pt.s) - Y(pt.v)) < 90 ? 90 : 20)}) scale(${pop(t, labelsAt + 0.2)})`}>
+      {showSpent ? <g transform={`translate(${X(u) + 30}, ${yS}) scale(${pop(t, labelsAt + 0.2)})`}>
         <InkText x={0} y={0} size={56} anchor="start" fill={C.red}>{usd(pt.s)}</InkText>
         <text x={0} y={36} fontSize={28} fontFamily={body} fontWeight={800} fill={C.inkSoft}>{Math.abs(pt.p - pt.s) < 1 ? `${p.spender} spent = ${p.saver} put in` : `${p.spender} spent`}</text>
       </g> : null}
-      {ghost && ghostLabel ? <g transform={`translate(${X(g) + 30}, ${Y(ghost[g]) + (Math.abs(Y(ghost[g]) - Y(pt.v)) < 110 && g === u ? 110 : 10)}) scale(${pop(t, ghostAt)})`}>
+      {ghost && ghostLabel ? <g transform={`translate(${X(g) + 30}, ${yGhost}) scale(${pop(t, ghostAt)})`}>
         <InkText x={0} y={0} size={60} anchor="start" fill={C.navy}>{ghostLabel}</InkText>
       </g> : null}
     </g>
@@ -635,6 +647,8 @@ const Closeup: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const H = cue("hit", -1);
   const name = s.twin === "Sam" || s.twin === "Max" ? s.twin : p.saver;
   const z = key(t, [[0, 1.0], [dur, 1.06]]);
+  const guest = !!s.guest && s.guest !== "none";
+  const side = (guest ? !isMax(name) : isMax(name)) ? 1440 : 480;
   return (
     <Cam x={960} y={key(t, [[0, 470], [dur, 450]])} z={H > 0 ? z * (1 + 0.03 * Math.max(0, 1 - (t - H) / 0.3) * (t > H ? 1 : 0)) : z} t={t}>
       <WidePlace kind={s.place} t={t} />
@@ -642,8 +656,9 @@ const Closeup: React.FC<SP> = ({ t, cue, s, p, dur }) => {
         facing={isMax(name) ? 1 : -1} cup={cupFor(p)} />
       {s.guest && s.guest !== "none" ? <Twin name={s.guest} x={isMax(name) ? 1520 : 400} y={1250} s={1.55} t={t} age={s.age} action="idle"
         facing={isMax(name) ? -1 : 1} look={0.7} /> : null}
-      <PropPop kind={s.prop} x={isMax(name) ? 1430 : 490} y={s.guest && s.guest !== "none" ? 300 : 640} t={t} at={H > 0 ? H : 0.3} size={s.guest && s.guest !== "none" ? 220 : 300} />
-      {H > 0 ? <Burst x={isMax(name) ? 1450 : 470} y={s.prop && s.prop !== "none" ? 260 : 330} text={s.sticker} t={t} at={H} /> : null}
+      {/* the prop and the sticker go on the side away from the guest, so they never cover a face */}
+      <PropPop kind={s.prop} x={side} y={640} t={t} at={H > 0 ? H : 0.3} size={260} />
+      {H > 0 ? <Burst x={side} y={s.prop && s.prop !== "none" ? 250 : 330} text={s.sticker} t={t} at={H} /> : null}
     </Cam>
   );
 };
@@ -697,6 +712,7 @@ const Together: React.FC<SP> = ({ t, cue, s, p, dur, prev }) => {
   const camX = H > 0 ? key(t, [[0, 960], [H, 960], [H + 0.5, lerp(960, who, 0.35)]]) : 960;
   const camZ = H > 0 ? key(t, [[0, 1.0], [H, 1.02], [H + 0.5, 1.1]]) : key(t, [[0, 1.0], [dur, 1.05]]);
   return (
+    <g>
     <Cam x={camX} y={key(t, [[0, 560], [dur, 540]])} z={camZ} t={t}>
       <WidePlace kind={s.place} t={t} s={2.1} floorY={1060} />
       {[...([["Max", mx], ["Sam", sm]] as const)].sort((a, b) => a[1].y - b[1].y).map(([n, q]) => (
@@ -712,12 +728,13 @@ const Together: React.FC<SP> = ({ t, cue, s, p, dur, prev }) => {
       {s.guest && s.guest !== "none"
         ? <PropPop kind={s.prop} x={960} y={850} t={t} at={H > 0 ? H : 0.3} size={170} />
         : <PropPop kind={s.prop} x={s.twin === "Sam" ? 1530 : 390} y={640} t={t} at={H > 0 ? H : 0.3} size={210} />}
-      {money && (!s.guest || s.guest === "none") ? (["Max", "Sam"] as const).map((n, k) => {
-        const saver = n === p.saver;
-        return <Bubble key={n} x={k ? 1540 : 380} tail={k ? -1 : 1} saver={saver} amount={usd(saver ? row.v : row.s)} icon={p.icon} s={pop(t, 1.0 + k * 0.15, 0.4)} t={t} />;
-      }) : null}
-      {H > 0 ? <Sticker x={960} y={170} text={s.sticker} t={t} at={H} size={56} fill={C.mustard} rot={-3} /> : null}
     </Cam>
+    {money && (!s.guest || s.guest === "none") ? (["Max", "Sam"] as const).map((n, k) => {
+      const saver = n === p.saver;
+      return <Bubble key={n} x={k ? 1530 : 390} tail={k ? -1 : 1} saver={saver} amount={usd(saver ? row.v : row.s)} icon={p.icon} s={pop(t, 1.0 + k * 0.15, 0.4)} t={t} />;
+    }) : null}
+    {H > 0 ? <Sticker x={960} y={170} text={s.sticker} t={t} at={H} size={56} fill={C.mustard} rot={-3} /> : null}
+    </g>
   );
 };
 
@@ -726,7 +743,7 @@ const Half: React.FC<{ name: string; x0: number; place: string; action: Action; 
   const left = x0 === 0;
   return (
     <g>
-      <defs><clipPath id={id}><rect x={x0} y={-200} width={LW / 2} height={LH + 400} /></clipPath></defs>
+      <defs><clipPath id={id}><rect x={left ? -400 : x0} y={-200} width={LW / 2 + 400} height={LH + 400} /></clipPath></defs>
       <g clipPath={`url(#${id})`}>
         <g transform={`translate(${x0 - 60}, -400)`}>
           <Place kind={place} t={t + (left ? 0 : 7)} />
@@ -745,6 +762,7 @@ const Split: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const zig = `M ${LW / 2} -220 ${Array.from({ length: 30 }, (_, k) => `L ${LW / 2 + (k % 2 ? 8 : -8)} ${-200 + k * 48}`).join(" ")}`;
   const showMoney = s.chapterKind !== "cold_open" && s.age > 25;
   return (
+    <g>
     <Cam x={H > 0 ? key(t, [[0, 960], [H, 960], [H + 0.5, s.react !== s.action ? 820 : s.react2 !== s.action2 ? 1100 : 960]]) : 960}
       y={key(t, [[0, 560], [dur, 540]])} z={H > 0 ? key(t, [[0, 1.0], [H, 1.01], [H + 0.5, 1.07]]) : key(t, [[0, 1.0], [dur, 1.04]])} t={t}>
       <Half name="Max" x0={0} place={s.place} action={s.action} react={s.react} at={H} age={s.age} t={t} id={`spl${Math.round(s.start * 10)}l`} cup={cupFor(p)}
@@ -753,13 +771,15 @@ const Split: React.FC<SP> = ({ t, cue, s, p, dur }) => {
         guest={s.guest?.endsWith("_sam") ? s.guest : undefined} prop={s.twin !== "Max" ? s.prop : undefined} />
       <path d={zig} fill="none" stroke={C.ink} strokeWidth={20} strokeLinejoin="round" />
       <path d={zig} fill="none" stroke={C.white} strokeWidth={9} strokeLinejoin="round" />
-      {showMoney ? (["Max", "Sam"] as const).map((n) => {
-        const saver = n === p.saver, left = isMax(n);
-        return <Chip key={n} x={left ? 80 : LW - 80} y={160} anchor={left ? "start" : "end"} role={saver ? "fund" : "habit"} amount={usd(saver ? row.v : row.s)}
-          label={saver ? "in the fund" : "spent so far"} icon={saver ? "fund" : p.icon} s={pop(t, 0.2, 0.35)} />;
-      }) : null}
-      {H > 0 ? <Sticker x={960} y={showMoney ? 320 : 170} text={s.sticker} t={t} at={H} size={52} fill={C.mustard} rot={-3} /> : null}
     </Cam>
+    {/* money chips and the sticker sit on the screen, not in the scene, so the camera push never moves them off it */}
+    {showMoney ? (["Max", "Sam"] as const).map((n) => {
+      const saver = n === p.saver, left = isMax(n);
+      return <Chip key={n} x={left ? 70 : LW - 70} y={200} anchor={left ? "start" : "end"} role={saver ? "fund" : "habit"} amount={usd(saver ? row.v : row.s)}
+        label={saver ? "in the fund" : "spent so far"} icon={saver ? "fund" : p.icon} s={pop(t, 0.2, 0.35)} />;
+    }) : null}
+    {H > 0 ? <Sticker x={960} y={showMoney ? 340 : 170} text={s.sticker} t={t} at={H} size={52} fill={C.mustard} rot={-3} /> : null}
+    </g>
   );
 };
 
@@ -808,7 +828,7 @@ const CalendarShot: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const H = cue("hit", dur * 0.85);
   const k = ease(t / Math.max(0.6, H));
   const age = lerp(s.fromAge, s.age, k);
-  const year = Number(rowAt(p, Math.max(26, Math.floor(age))).d.slice(0, 4));
+  const year = p.startYear + Math.floor(age) - 25; // the birthday month: age 35 is January of the tenth year
   const flipK = (age - Math.floor(age));
   return (
     <Cam x={960} y={540} z={key(t, [[0, 1.0], [H, 1.04], [H + 0.3, 1.0]])} t={t}>
@@ -842,7 +862,7 @@ const Reveal: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       {t > SP_ - 0.2 ? <g transform={`translate(${spendX}, 300) scale(${pop(t, SP_ - 0.2)})`}>
         <rect x={-380} y={-120} width={760} height={230} rx={30} fill={C.white} stroke={C.ink} strokeWidth={8} />
         <text y={-60} fontSize={36} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.inkSoft}>{`${p.spender} spent`}</text>
-        <text y={60} fontSize={120} fontFamily={display} textAnchor="middle" fill={C.red}>{usd(p.final.spentNum * ease((t - SP_ + 0.2) / 0.9))}</text>
+        <text y={60} fontSize={120} fontFamily={display} textAnchor="middle" fill={C.red}>{usd(p.final.spentNum * ease((t - SP_ + 0.2) / 0.7))}</text>
         {p.final.spenderValueNum ? <g transform={`translate(0, ${150 + 200 * (1 - ease((t - F - 0.4) / 0.6))})`} opacity={clamp((t - F - 0.4) / 0.4, 0, 1)}>
           <rect x={-340} y={10} width={680} height={150} rx={26} fill={C.white} stroke={C.ink} strokeWidth={7} />
           <text y={58} fontSize={30} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.inkSoft}>{`...and ${p.spender}'s fund`}</text>
@@ -852,7 +872,7 @@ const Reveal: React.FC<SP> = ({ t, cue, s, p, dur }) => {
       {t > F - 0.2 ? <g transform={`translate(${fundX}, 300) scale(${pop(t, F - 0.2)})`}>
         <rect x={-380} y={-120} width={760} height={230} rx={30} fill={C.white} stroke={C.ink} strokeWidth={8} />
         <text y={-60} fontSize={36} fontFamily={body} fontWeight={800} textAnchor="middle" fill={C.inkSoft}>{`${p.saver}'s fund`}</text>
-        <text y={60} fontSize={120} fontFamily={display} textAnchor="middle" fill={C.green}>{usd(p.final.valueNum * ease((t - F + 0.2) / 1.0))}</text>
+        <text y={60} fontSize={120} fontFamily={display} textAnchor="middle" fill={C.green}>{usd(p.final.valueNum * ease((t - F + 0.2) / 0.7))}</text>
       </g> : null}
       <Twin name={p.spender} x={spendX} y={1040} s={0.95} t={t} age={s.age} action={t > F + 1.4 ? s.react : s.action} from={s.action} at={F + 1.4} facing={spenderLeft ? 1 : -1} cup={cupFor(p)} />
       <Twin name={p.saver} x={fundX} y={1040} s={0.95} t={t} age={s.age} action={t > F + 1.4 ? s.react2 : s.action2} from={s.action2} at={F + 1.4} facing={spenderLeft ? -1 : 1} cup={cupFor(p)} />

@@ -19,6 +19,7 @@ SCHEMA = {"type": "object", "properties": {"issues": {"type": "array", "items": 
 SYSTEM = """You check the pictures of a finished animated explainer video (16:9, paper-and-ink cartoon style: twin brothers Max in blue with glasses and Sam in yellow with curly hair; charts, jars and number cards for an index fund). You get contact sheets with one frame per shot (labelled #shot and time) and the shot list with each shot's narration. Flag concrete problems a viewer would notice:
 HIGH: the picture shows something different from what the narration says at that moment; a face or a number cut off by the frame edge or covered by a card, sticker or subtitle; text clipped or unreadable; a drawing that looks broken (parts detached, wrong layering, empty frame, edge of a background visible); a character celebrating someone else's loss.
 LOW: weak composition, too much empty space, the same picture as a recent shot, small layout slips.
+Things that are by design, not problems: the twins age over the story (Sam grows a beard as the years pass, hair greys, laugh lines); the chapter tag at the top left slides in and out at a chapter's start, so it may be caught half off screen; subtitles at the bottom may overlap the characters' feet or legs (not faces).
 One issue per problem, with the shot number. Do not flag the DEMO label, the style itself, or things that are fine. If everything looks right, return no issues."""
 
 
@@ -26,7 +27,7 @@ def frame_times(props: dict) -> list[tuple[int, float]]:
     out = []
     for k, s in enumerate(props["shots"]):
         cues = sorted(s.get("cueAt", {}).values())
-        t = (cues[-1] + 0.7) if cues else (s["start"] + s["end"]) / 2
+        t = (cues[-1] + 1.0) if cues else (s["start"] + s["end"]) / 2  # counters have landed by then
         # the next shot starts coming in 0.25 s before its words: stay clear of that
         out.append((k, max(s["start"] + 0.3, min(t, s["end"] - 0.45))))
     return out

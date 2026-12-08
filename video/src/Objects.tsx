@@ -9,6 +9,7 @@ export const OBJECT_KINDS = [
   "coffee", "party", "phone", "car", "food", "tv", "ticket", "bag", "game", "plane",
   "fund", "bill", "coin", "money_bag", "gold_bar", "mug", "pan", "laptop", "piggy", "calendar",
   "boarding_pass", "guitar", "binder", "gift", "suitcase", "ring", "book", "cookie", "house_key",
+  "cake", "gifts", "toast",
 ] as const;
 
 // ---------- colour helpers ----------
@@ -521,6 +522,47 @@ const DRAW: Record<string, (p: P) => React.ReactElement> = {
       <circle cx={-70} cy={0} r={55} fill={C.mustard} {...S} />
       <circle cx={-70} cy={0} r={20} fill={C.paper} {...S} strokeWidth={5} />
       <B d="M-20,-16 L130,-16 L130,16 L110,16 L110,40 L90,40 L90,16 L70,16 L70,34 L50,34 L50,16 L-20,16 Z" f={C.mustard} />
+    </g>
+  ),
+  cake: ({ t }) => (
+    <g>
+      <path d="M-140,100 L140,100 L120,124 L-120,124 Z" fill={C.white} {...S} />
+      <B d="M-115,10 L115,10 L115,100 L-115,100 Z" f={mix(C.mustard, "#8A6A48", 0.35)} />
+      <B d="M-115,10 C-80,40 -60,0 -30,30 C0,0 30,40 60,10 C80,36 100,4 115,10 L115,-20 L-115,-20 Z" f={C.white} o={5} />
+      <B d="M-95,-20 L95,-20 L95,-70 L-95,-70 Z" f={C.red} o={5} />
+      {[-60, 0, 60].map((x, i) => (
+        <g key={x}>
+          <rect x={x - 8} y={-130} width={16} height={60} rx={4} fill={[C.blue, C.mustard, C.green][i]} {...S} strokeWidth={4} />
+          <path d={`M${x},-136 C${x - 12 + wobble(t, 3, 3, i)},-150 ${x - 4},-170 ${x},-178 C${x + 6},-166 ${x + 12},-150 ${x},-136 Z`} fill={C.mustard} {...S} strokeWidth={3} />
+        </g>
+      ))}
+    </g>
+  ),
+  gifts: ({ c }) => (
+    <g>
+      {[[-70, 20, c ?? C.plum, 0.8], [80, 40, C.teal, 0.68]].map(([x, y, col, k], i) => (
+        <g key={i} transform={`translate(${x}, ${y}) scale(${k}) rotate(${i ? 6 : -4})`}>
+          <B d="M-110,-40 L110,-40 L110,110 L-110,110 Z" f={col as string} />
+          <rect x={-125} y={-80} width={250} height={45} rx={8} fill={mix(col as string, C.white, 0.2)} {...S} />
+          <rect x={-18} y={-80} width={36} height={190} fill={C.mustard} {...S} strokeWidth={4} />
+          <rect x={-90} y={20} width={60} height={34} rx={4} fill={C.white} {...S} strokeWidth={4} />
+          <path d="M0,-80 C-60,-150 -110,-90 0,-80 C110,-90 60,-150 0,-80 Z" fill={C.mustard} {...S} />
+        </g>
+      ))}
+    </g>
+  ),
+  toast: ({ c }) => (
+    <g>
+      {[-1, 1].map((d) => (
+        <g key={d} transform={`translate(${d * 52}, 10) rotate(${-d * 16})`}>
+          <Limb d="M0,20 L0,96" c={GLASS} w={10} />
+          <B d={el(0, 100, 44, 10)} f={GLASS} o={4} />
+          <B d="M-46,-110 L46,-110 C46,-30 30,20 0,24 C-30,20 -46,-30 -46,-110 Z" f={GLASS} sh={0.1}>
+            <path d="M-42,-60 L42,-60 C40,-20 26,14 0,16 C-26,14 -40,-20 -42,-60 Z" fill={c ?? C.mustard} />
+          </B>
+        </g>
+      ))}
+      {[[-14, -150], [0, -172], [16, -148]].map(([x, y], i) => <path key={i} d={`M${x},${y} L${x * 1.6},${y - 26}`} stroke={C.ink} strokeWidth={6} strokeLinecap="round" />)}
     </g>
   ),
   calendar: ({ c }) => (
