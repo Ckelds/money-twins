@@ -582,7 +582,7 @@ EDITOR_SYSTEM = """You are the story editor of a YouTube channel of funny, factu
 - Payoff: does the ending answer the question and call back to the cold open? Is the insight clear, from DATA, said once?
 - People: is the cast consistent (partners and kids who arrive stay), are the twins' lives specific?
 - Comedy: one escalating running gag, few other recurring props, jokes that work with sound only.
-- Drawable: the animation draws only these props: {props}; these places: {places}; and the twins, mom, partners and kids. A running gag or recurring object outside that set (an animal, a gadget, a golf course) must be changed to one inside it, or to a spoken line.
+- Drawable: the animation draws only these props: {props}; these places: {places}; and the twins, mom, partners and kids. A running gag or recurring object outside that set (an animal, a gadget, a golf course) must be changed to one inside it, or to a spoken line. The story's own habit item counts as drawn (it is shown as the topic's icon), and so does what the people wear.
 Otherwise "go" with no notes. Be strict but do not ask for things the rules forbid (new numbers, advice)."""
 
 
@@ -677,7 +677,7 @@ def _check_chapter(ch: dict, plan: dict, snap: dict) -> list[str]:
     words = sum(len(b["narration"].split()) for b in beats)
     if plan["kind"] == "cold_open" and words > 50:
         out.append(f"The cold open is {words} words; max 45 (about 20 seconds)")
-    elif abs(words - plan["words"]) > max(25, 0.2 * plan["words"]):
+    elif abs(words - plan["words"]) > max(35, 0.3 * plan["words"]):  # the spoken length is checked as a whole later
         out.append(f"The chapter is {words} words; the plan says {plan['words']}")
     ages_with_row = {r["age"] for r in snap["by_age"]}
     for k, b in enumerate(beats):
@@ -1106,7 +1106,7 @@ def critic_review(snap: dict, script: dict, cfg: dict, system: str | None = None
     r = llm.structured(system=system or CRITIC_SYSTEM, prompt=f"{demo}DATA:\n{json.dumps(llm_view(snap), indent=1)}\n\nTEXT:\n"
                        f"{json.dumps(shown, indent=1)}", schema=CRITIC_SCHEMA, model=cfg["llm"]["critic_model"],
                        backend=cfg["llm"]["backend"], effort="medium")
-    r["issues"] += check_drawable(script, cfg)  # long videos and Shorts: the script against the drawn set
+    r["issues"] += check_drawable(script, cfg, snap)  # long videos and Shorts: the script against the drawn set
     if any(i["severity"] == "high" for i in r["issues"]):
         r["verdict"] = "revise"
     for i in r["issues"]:  # the pipeline only sees "problem": tag it so only that chapter is rewritten
@@ -1141,10 +1141,13 @@ not "party", a label maker is not "binder", a barber or a gym is not "shop", two
 THE DRAWN SET
 props: {props}
 places: {places}
-people: Max, Sam, guests {guests}"""
+people: Max, Sam, guests {guests}
+{habit}
+What people wear (a suit, a jacket, pajamas, glasses, a dress) and how they look is part of their drawing: never list it.
+Ordinary actions the people do with their hands or bodies (measuring, hugging, pointing, carrying) need no prop."""
 
 
-def check_drawable(script: dict, cfg: dict) -> list[dict]:
+def check_drawable(script: dict, cfg: dict, snap: dict | None = None) -> list[dict]:
     """Things the narration shows that the animation has no drawing for (audit 8 Dec: the missing cake, glasses and
     presents, and the label maker). Returned as high critic issues on their chapters, so the writer rewrites them."""
     lines = []
@@ -1152,7 +1155,9 @@ def check_drawable(script: dict, cfg: dict) -> list[dict]:
         for k, b in enumerate(c["beats"]):
             lines.append(f"chapter {i} shot {k} [{b['shot']} | place {b.get('place')}/{b.get('place2')} | prop {b.get('prop', 'none')} | "
                          f"guest {b.get('guest', 'none')}] {b['narration']}")
-    r = llm.structured(system=DRAWN_SYSTEM.format(props=", ".join(PROPS), places=", ".join(SCENES), guests=", ".join(GUESTS)),
+    habit = (f"The story's habit ({snap['spender_habit']}) is drawn as the prop '{snap['_icon']}': a moment that needs "
+             f"the thing the spender buys uses that prop.") if snap else ""
+    r = llm.structured(system=DRAWN_SYSTEM.format(props=", ".join(PROPS), places=", ".join(SCENES), guests=", ".join(GUESTS), habit=habit),
                        prompt="SHOTS:\n" + "\n".join(lines), schema=DRAWN_SCHEMA, model=cfg["llm"]["critic_model"],
                        backend=cfg["llm"]["backend"], effort="low")
     out = []
