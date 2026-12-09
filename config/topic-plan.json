@@ -250,7 +250,7 @@
       "format": "long",
       "scenario": {
         "id": "luxury-watch-collection-vs-one-watch",
-        "icon": "ring",
+        "icon": "watch",
         "spend_label": "A new luxury watch every year",
         "spend_monthly": 333.33,
         "save_label": "Wears one simple watch, invests the rest",

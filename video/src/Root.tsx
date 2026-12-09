@@ -103,7 +103,7 @@ export const RemotionRoot: React.FC = () => (
   <Still id="FamilySheet" component={FamilySheet} width={1920} height={1080} defaultProps={{ t: 1 }} />
   <Still id="CastSheet" component={CastSheet} width={1080} height={1920} defaultProps={{ t: 1 }} />
   <Still id="PlacesSheet" component={PlacesSheet} width={1080} height={1920} defaultProps={{ t: 1.5 }} />
-  <Still id="ObjectsSheet" component={ObjectsSheet} width={1080} height={1920} defaultProps={{ t: 1 }} />
+  <Still id="ObjectsSheet" component={ObjectsSheet} width={1080} height={2240} defaultProps={{ t: 1 }} />
   <Still id="ChannelAvatar" component={ChannelAvatar} width={800} height={800} />
   <Still id="ChannelBanner" component={ChannelBanner} width={2560} height={1440} defaultProps={{ showSafe: false }} />
   </>

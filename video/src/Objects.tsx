@@ -9,7 +9,7 @@ export const OBJECT_KINDS = [
   "coffee", "party", "phone", "car", "food", "tv", "ticket", "bag", "game", "plane",
   "fund", "bill", "coin", "money_bag", "gold_bar", "mug", "pan", "laptop", "piggy", "calendar",
   "boarding_pass", "guitar", "binder", "gift", "suitcase", "ring", "book", "cookie", "house_key",
-  "cake", "gifts", "toast", "bus", "train", "letter", "boxes",
+  "cake", "gifts", "toast", "bus", "train", "letter", "boxes", "watch",
 ] as const;
 
 // ---------- colour helpers ----------
@@ -501,6 +501,21 @@ const DRAW: Record<string, (p: P) => React.ReactElement> = {
       <circle cx={0} cy={-10} r={60} fill="none" stroke={C.ink} strokeWidth={26} />
       <circle cx={0} cy={-10} r={60} fill="none" stroke={C.mustard} strokeWidth={16} />
       <path d="M-26,-96 L26,-96 L40,-76 L0,-40 L-40,-76 Z" fill={C.sky} {...S} strokeWidth={5} />
+    </g>
+  ),
+  watch: () => (
+    <g transform="rotate(-8)">
+      {/* a wristwatch: leather strap, gold case, white dial */}
+      <rect x={-46} y={-160} width={92} height={320} rx={24} fill="#7A5232" {...S} />
+      {[-120, -95, 95, 120].map((y) => <circle key={y} cx={0} cy={y} r={6} fill={C.ink} />)}
+      <rect x={80} y={-16} width={22} height={32} rx={6} fill={C.mustard} {...S} strokeWidth={5} />
+      <circle cx={0} cy={0} r={88} fill={C.mustard} {...S} />
+      <circle cx={0} cy={0} r={68} fill={C.white} {...S} strokeWidth={5} />
+      {Array.from({ length: 12 }, (_, k) => k * 30).map((a) => (
+        <line key={a} x1={0} y1={-56} x2={0} y2={a % 90 ? -50 : -44} stroke={C.ink} strokeWidth={a % 90 ? 4 : 7} strokeLinecap="round" transform={`rotate(${a})`} />))}
+      <line x1={0} y1={0} x2={0} y2={-46} stroke={C.ink} strokeWidth={7} strokeLinecap="round" />
+      <line x1={0} y1={0} x2={30} y2={12} stroke={C.ink} strokeWidth={8} strokeLinecap="round" />
+      <circle cx={0} cy={0} r={7} fill={C.red} stroke={C.ink} strokeWidth={3} />
     </g>
   ),
   book: ({ c }) => (

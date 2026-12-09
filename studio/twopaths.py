@@ -111,7 +111,7 @@ def next_planned(cfg: dict) -> dict | None:
 INVENTED = HISTORY_DIR / "two-paths" / "invented.json"
 TOPIC_ICONS = ["coffee", "party", "phone", "car", "food", "tv", "ticket", "bag", "game", "plane", "mug", "pan",
                "laptop", "boarding_pass", "guitar", "binder", "gift", "suitcase", "ring", "book", "cookie", "house_key",
-               "cake", "bus", "train"]  # drawn in video/src/Objects.tsx; no generic "calendar" (it stood in for too many topics)
+               "cake", "bus", "train", "watch"]  # drawn in video/src/Objects.tsx; no generic "calendar" (it stood in for too many topics)
 PER_MONTH = {"day": 30, "workday": 21, "week": 52 / 12, "month": 1, "year": 1 / 12}
 PER_TEXT = {"day": "a day", "workday": "every workday", "week": "a week", "month": "a month", "year": "a year"}
 TIMES_TEXT = {1: "once", 2: "twice"}

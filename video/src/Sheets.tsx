@@ -32,7 +32,7 @@ export const ObjectsSheet: React.FC<{ t?: number }> = ({ t = 1 }) => {
   const frame = useCurrentFrame();
   return (
     <AbsoluteFill style={{ background: C.paper }}>
-      <svg width={W} height={H}>
+      <svg width={W} height={2240}>
         <Defs frame={frame} />
         {OBJECT_KINDS.map((k, i) => (
           <g key={k} transform={`translate(${(i % 6) * 180 + 90}, ${Math.floor(i / 6) * 300 + 140})`}>
