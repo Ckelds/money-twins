@@ -332,6 +332,8 @@ def cards(snap: dict) -> dict:
     if u:
         item = re.sub(r"^(a|an|the)\s+", "", u["item"])
         plural = item if item.endswith("s") else item + "s"
+        if len(plural) > 28:  # a long unit ("extra cost of a designer suit over ...") does not fit the card
+            plural = f"times {p} paid"
         c["habit_units"] = {"label": f"{plural} in {snap.get('years', YEARS)} years", "value": f"{u['count']:,}", "tone": "habit", "icon": snap["_icon"]}
     return c
 
@@ -944,12 +946,35 @@ def _whole_video_problems(script: dict, snap: dict) -> dict[int, list[str]]:
     return probs
 
 
+_TWIN_AGE_RE = re.compile(r"\b(?:twins|brothers|both|Max|Sam|they)\s+(?:were|was|are|turned|turn)\s+(\d{2})\b", re.I)
+
+
+def _check_year_ages(texts: list[str], snap: dict) -> list[str]:
+    """A sentence that names a year and the twins' age must agree with the story's calendar ("In 2023, when the
+    twins were 33" is wrong when they turn 33 in January 2024)."""
+    if not snap.get("start_month"):
+        return []
+    first = dt.datetime.strptime(snap["start_month"], "%B %Y")
+    out = []
+    for text in texts:
+        for sent in re.split(r"(?<=[.!?])\s+", text):
+            ages = [int(a) for a in _TWIN_AGE_RE.findall(sent)]
+            years = [int(y) for _, y in _DATE_RE.findall(sent)]
+            for y in years:
+                ok = {int(START_AGE + ((y - first.year) * 12 + m - first.month) / 12) for m in range(1, 13)}
+                for a in ages:
+                    if a not in ok:
+                        out.append(f'"{sent.strip()}": in {y} the twins were {" or ".join(map(str, sorted(ok)))}, not {a}')
+    return out
+
+
 def chapter_problems(script: dict, snap: dict) -> dict[int, list[str]]:
     """Problems per chapter index; -1 holds problems of the whole video."""
     probs: dict[int, list[str]] = {}
     for i, (ch, plan) in enumerate(zip(script["chapters"], script["outline"]["chapters"])):
         texts = [b["narration"] for b in ch["beats"]] + [b["sticker"] for b in ch["beats"] if b["sticker"]]
         p = _check_chapter(ch, {**plan, "_cast": script["outline"].get("cast", [])}, snap) + _check_numbers(texts, snap) + _check_words(texts)
+        p += _check_year_ages(texts, snap)
         if p:
             probs[i] = list(dict.fromkeys(p))
     whole = _check_numbers([script["title"], script["thumbnail_text"], script["description"]], snap)
@@ -1375,6 +1400,9 @@ _MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", 
 _DATE_RE = re.compile(r"(?:\b(" + "|".join(_MONTH_NAMES) + r")\s+(?:\d{1,2},?\s+)?)?\b((?:19|20)\d\d)\b(?!s)", re.I)
 
 
+SUIT_RE = re.compile(r"\b(suits?|tie|ties|tuxedos?|blazers?)\b", re.I)
+
+
 def named_ages(text: str, start_month: str, end_age: float) -> tuple[float, float] | None:
     """The span of ages that the dates named in `text` cover ("March 2020", "2019", "February 19, 2020"): from the
     first named month (January for a bare year) to the end of the last (December for a bare year), clipped to the
@@ -1419,8 +1447,10 @@ def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict)
         age = x.get("age", START_AGE)
         from_age = x.get("from_age", age)
         named = named_ages(x["narration"], snap["start_month"], snap.get("end_age", END_AGE))
-        if named and x.get("shot") in DATED_SHOTS:
-            # the picture covers the months the line names (charts, calendars, counters)
+        if named and x.get("shot") == "calendar":
+            from_age, age = named  # a calendar shows the year the line names
+        elif named and x.get("shot") in DATED_SHOTS:
+            # the picture covers the months the line names (charts, counters)
             from_age, age = min(from_age, named[0]) if from_age < age else from_age, max(age, named[1])
         shots.append({
             "type": x.get("shot", "closeup"), "start": 0.0 if n == 0 else t["start"],
@@ -1431,6 +1461,8 @@ def build_props(job_id: str, snap: dict, script: dict, timings: dict, cfg: dict)
             "place2": x.get("place2", "park"), "action2": x.get("action2", "idle"), "react2": x.get("react2", "idle"),
             "card": x.get("card", "none"), "sticker": x.get("sticker", ""), "prop": x.get("prop", "none"),
             "guest": x.get("guest", "none"), "cueAt": cue_at,
+            # the twins dress up when the line is about suits or ties, and at weddings
+            "suit": bool(SUIT_RE.search(x["narration"])) or "wedding" in (x.get("place"), x.get("place2")),
             "words": [{"text": w["text"], "start": w["start"], "end": w["end"]} for w in ws],
             "talk": _talk(x["narration"], ws, x.get("twin", s), who) if x.get("shot") != "title" else [],
             "accents": _accents(ws),

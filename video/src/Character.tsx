@@ -306,9 +306,13 @@ export const Character: React.FC<{
   action?: Action; from?: Action; blend?: number; talking?: boolean;
   /** acted use: beats, eye targets, mouth opening 0..1 now, stressed-word times, travel, landing squash */
   keys?: TwinKey[]; looks?: LookKey[]; mouth?: number; accents?: number[]; travel?: (tt: number) => Travel | null; land?: number;
+  /** a dark suit with a white shirt and a tie in his own colour (the twins only), when the story dresses them up */
+  suit?: boolean;
 }> = (props) => {
   const { name, t, age = 0, facing = 1, cup = "coffee" } = props;
-  const look = LOOKS[name] ?? LOOKS.Max;
+  const base = LOOKS[name] ?? LOOKS.Max;
+  const suited = !!props.suit && (base.style === "max" || base.style === "sam");
+  const look = suited ? { ...base, top: base.style === "max" ? "#34405A" : "#4E4438" } : base;
   const isSam = look.style === "sam";
   const isMax = look.style === "max";
   const seed = isSam ? 23 : isMax ? 7 : name.length * 11;
@@ -392,9 +396,17 @@ export const Character: React.FC<{
             {p.frontBehind ? <><Tube pts={front.pts} color={look.top} w={36} /><Hand x={front.hx} y={front.hy} ang={front.ang} skin={skin} side={1} /></> : null}
             {/* body: a soft pear that breathes */}
             <g transform={`translate(0, ${HIP_Y}) scale(${breatheScale}, ${2 - breatheScale}) translate(0, ${-HIP_Y})`}>
-              {isSam ? <path d="M -60 -300 Q -36 -334 0 -326 Q 36 -334 60 -300 Z" fill={mix(look.top, C.ink, 0.2)} {...O} /> : null}
+              {isSam && !suited ? <path d="M -60 -300 Q -36 -334 0 -326 Q 36 -334 60 -300 Z" fill={mix(look.top, C.ink, 0.2)} {...O} /> : null}
               <path d="M -66 -304 Q -96 -230 -90 -152 Q -88 -124 -58 -124 L 58 -124 Q 88 -124 90 -152 Q 96 -230 66 -304 Q 0 -322 -66 -304 Z" fill={look.top} {...O} />
-              {isSam ? (
+              {suited ? (
+                <>
+                  <path d="M -40 -312 L 0 -214 L 40 -312 Q 0 -322 -40 -312 Z" fill={C.white} {...O} strokeWidth={5} />
+                  <path d="M -11 -300 L 11 -300 L 15 -246 L 0 -224 L -15 -246 Z" fill={base.top} {...O} strokeWidth={4} />
+                  <path d="M -40 -312 L -8 -222 L -30 -236 M 40 -312 L 8 -222 L 30 -236" fill="none" {...O} strokeWidth={5} />
+                  <circle cx={0} cy={-190} r={6} fill={C.ink} />
+                  <circle cx={0} cy={-160} r={6} fill={C.ink} />
+                </>
+              ) : isSam ? (
                 <>
                   <path d="M -48 -214 L 48 -214 L 58 -158 L -58 -158 Z" fill="none" {...O} strokeWidth={5} />
                   <path d="M -16 -306 L -20 -250 M 16 -306 L 20 -250" stroke={C.white} strokeWidth={6} strokeLinecap="round" />

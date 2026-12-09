@@ -48,7 +48,7 @@ def sheets(video: Path, props: dict, folder: Path) -> list[tuple[Path, list[int]
     for n, (k, t) in enumerate(frame_times(props)):
         shots_of.append(k)
         f = folder / f"frame{n:04d}.jpg"
-        label = f"drawtext=text='#{k}  {t:.1f}s':x=8:y=8:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.8"
+        label = f"drawtext=text='#{k}  {t:.1f}s':x=w-tw-8:y=8:fontsize=24:fontcolor=white:box=1:boxcolor=black@0.8"
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
                         "-vf", f"scale=640:-1,{label}", "-q:v", "4", str(f)], check=True)
         frames.append(f)
