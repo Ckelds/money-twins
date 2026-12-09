@@ -374,7 +374,7 @@ OUTLINE_SCHEMA = {
         "angle": {"type": "string", "description": "the specific question or surprise of THIS video, in one sentence (e.g. 'Can a twin who panics once still beat one who never saved?')"},
         "life": {"type": "string", "description": "4-6 life events with ages that the chapters hang on (new job, a partner, moving, a wedding, a kid, mom's birthday...; no one's age but the twins'), the same for the whole video"},
         "spine": {"type": "object", "properties": {
-            "question": {"type": "string", "description": "the one question the viewer waits on, asked in the cold open, answered in the ending"},
+            "question": {"type": "string", "description": "the angle as the one question the viewer waits on, asked in the cold open's first sentence, answered in the ending"},
             "saver_crisis": {"type": "string", "description": "age and moment when the saver nearly stops (the fall or the flattest stretch)"},
             "spender_pushback": {"type": "string", "description": "age and moment when the spender argues back or nearly switches"},
             "insight": {"type": "string", "description": "what happened, in one plain sentence from DATA (a fact about this story, not a lesson for the viewer)"}},
@@ -514,9 +514,9 @@ OUTLINE_SYSTEM = BASE + """
 YOUR JOB NOW: plan the video.
 - minutes: pick 5 to 9 from how much good material DATA really has. A thin story gets 5-6 minutes; never stretch. Narration runs about 118 words a minute with the pauses, so the chapters' words must add up to about minutes x 118.
 - angle: the specific question or surprise of this video, from its period and the saver's plan in DATA, different from RECENT VIDEOS. The cold open asks it, the ending answers it.
-- spine first: the question the viewer waits on, the saver's crisis (when he nearly stops: the fall or the flattest stretch), the spender's pushback (when he argues back or nearly switches) and the insight: what happened, in one plain sentence (a fact of this story, never a lesson for the viewer). It comes from DATA, e.g. fund_biggest_fall.saver_back_to_even and saver_even_this_many_months_before_the_fund_regained_its_high, or a what-if's less_than_the_real_plan_by. Each chapter raises the stakes over the last.
+- spine first: the question the viewer waits on (the angle itself, put as a question to the viewer, not a generic 'who has more'), the saver's crisis (when he nearly stops: the fall or the flattest stretch), the spender's pushback (when he argues back or nearly switches) and the insight: what happened, in one plain sentence (a fact of this story, never a lesson for the viewer). It comes from DATA, e.g. fund_biggest_fall.saver_back_to_even and saver_even_this_many_months_before_the_fund_regained_its_high, or a what-if's less_than_the_real_plan_by. Each chapter raises the stakes over the last.
 - cast: name everyone besides the twins who appears (partners, kids, Mom) once, here; the chapters keep them consistent (a partner who marries in stays in the story).
-- chapters: first a cold_open (max 45 words, it can flash forward): its FIRST sentence asks the spine's question (who ends up with more, what the choice really cost...); then set up the bet (what the spender gets and what it costs, said as an assumption) and the scariest moment ahead; it may end on the question again. NEVER the final fund value, the gain or any whole-story total there: the ending pays that off. No greeting. Then 4 to 7 chapters in age order covering 25 to {end_age}, then one ending (age {end_age}) with the reveal (fund value, put in, spent), the answer to the question and a callback to the cold open. The ending does not judge either choice as right.
+- chapters: first a cold_open (max 45 words, it can flash forward): its FIRST sentence asks the angle, the spine's question (not a generic 'who has more at 35' when the angle is about a rule, a panic or a late start); then set up the bet (what the spender gets and what it costs, said as an assumption) and the scariest moment ahead; it may end on the question again. NEVER the final fund value, the gain or any whole-story total there: the ending pays that off. No greeting. Then 4 to 7 chapters in age order covering 25 to {end_age}, then one ending (age {end_age}) with the reveal (fund value, put in, spent), the answer to the question and a callback to the cold open. The ending does not judge either choice as right.
 - The twins disagree out loud at least twice in the video, and a question one twin asks is answered in that chapter or the next.
 - Comedy: ONE running gag that escalates, plus at most 2 other recurring props. Every joke must work with the sound only (the viewer may not be looking).
 - A price paid once a year is said as yearly first ("say $3,000 a year more, about $250 a month").
@@ -611,7 +611,7 @@ def _write_chapter(snap: dict, cfg: dict, outline: dict, i: int, feedback: list[
                + "\n".join(f"[{k}. {c['title']}] " + " ".join(b["narration"] for b in c["beats"]) for k, c in sorted(others.items()))
                + "\n")
     if feedback:
-        fb += ("\nYOUR PREVIOUS VERSION OF THIS CHAPTER WAS REJECTED. Fix these problems and keep what worked:\n- "
+        fb += ("\nYOUR PREVIOUS VERSION OF THIS CHAPTER WAS REJECTED. Fix these problems and keep what worked. Where a problem contradicts THE PLAN (its question, a date, an event), the problem wins: change that part of the plan in this chapter:\n- "
               + "\n- ".join(feedback) + "\nPrevious version:\n" + json.dumps(previous, indent=1) + "\n")
     prompt = (f"DATA (JSON):\n{json.dumps(llm_view(snap), indent=1)}\n\nTHE PLAN (title: {outline['title']}; "
               f"running gag: {outline['running_gag']}):\n{_plan_text(outline)}\n\nWRITE CHAPTER {i}: {json.dumps(ch)}\n{fb}\n"
