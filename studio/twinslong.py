@@ -541,7 +541,7 @@ YOUR JOB NOW: write one chapter of the planned video, in two steps.
 - cues: pin the shot's events to words. Each cue is an event the shot has and one word copied exactly from this shot's narration (its first occurrence is used): the word on which it should happen, usually the number or the key word. Give the shot's first listed cues (they make it work); the others when they help.
 - age: the twins' age at the end of the shot; from_age: where a range starts (chart, money, whatif, calendar), else the same as age. Ages rise through the chapter. A money number in a shot must be from the by_age row for its age (or a card, or what_if).
 - twin, place, action, react, place2, action2, react2: who and what is on screen (see each shot). Places: apartment, office, cafe, bar, shop, street, kitchen, beach, storm, stage, park; the spender is in habit_scene when his choice happens; "storm" for the fall, "stage" for the big reveal. Actions: idle, walk (standing; only the fork shot really walks), sip, dance, phone, shop, cook, work, sleep, cheer (one jump, then arms up), shock (a take), facepalm, shrug, count, worry, relax, talk, think, point, wave, laugh. Each gesture happens once on its cue and then holds, so pick the one the moment needs. react is the action after the 'hit' cue (same as action if nothing changes). A twin's line in quotes makes his mouth move with the voice; say who speaks just before the quote ("Max says, '...'"). Fill every field; unused ones are ignored.
-- Things the narration names must be on screen. place: plane (a cabin with business seats, a curtain, economy seats), restaurant, party (balloons, a cake), wedding (an arch, chairs) and the rest. prop: one object the narration names (boarding_pass, guitar, binder, gift, suitcase, ring, book, cookie, house_key, phone, laptop, coffee, ...; cake = a birthday cake with candles, gifts = two wrapped presents, toast = two glasses clinking, party = a cocktail glass with confetti, not a cake; bus, train, letter = an envelope, boxes = two moving boxes), popping up on 'hit' (or from the start); in a split it shows in `twin`'s half. Mirror, chart, money and calendar shots show no prop, so do not name a thing the viewer must see there (two presents, a raised glass): use a closeup or together shot with the prop. guest: one family member of the cast in together, split or closeup shots (in a closeup they stand beside the twin). A picture shows at most one family member, so a together, split, closeup or mirror shot names only the guest it shows (or none): say other family members' names on a shot without people (chart, money, pricetag, calendar ...): mom, partner_max / partner_sam (the twin's partner), kid_max / kid_sam (the twin's kid); only after they arrive in the story. Only the cast is drawn: other people (a receptionist, a photographer, a waiter, the bride's grandmother, a choir friend) are never seen; they speak from off screen or a twin tells what they did. If a joke needs a thing no place or prop can show, rewrite it so it works with what can be shown or with sound only. Props have one fixed drawing (the car is a small red car, the bus a bus): do not give them a colour, make or look the drawing does not have ("a silver hatchback"), and do not have them move ("rolled past"): a prop appears, it does not drive.
+- Things the narration names must be on screen. place: plane (a cabin with business seats, a curtain, economy seats), restaurant, party (balloons, a cake), wedding (an arch, chairs) and the rest. prop: one object the narration names (boarding_pass, guitar, binder, gift, suitcase, ring, book, cookie, house_key, phone, laptop, coffee, ...; cake = a birthday cake with candles, gifts = two wrapped presents, toast = two glasses clinking, party = a cocktail glass with confetti, not a cake; bus, train, letter = an envelope, boxes = two moving boxes), popping up on 'hit' (or from the start); in a split it shows in `twin`'s half. Mirror, chart, money and calendar shots show no prop, so do not name a thing the viewer must see there (two presents, a raised glass): use a closeup or together shot with the prop. guest: one family member of the cast in together, split or closeup shots (in a closeup they stand beside the twin). A picture shows at most one family member, so a together, split, closeup or mirror shot names only the guest it shows (or none): say other family members' names on a shot without people (chart, money, pricetag, calendar ...): mom, partner_max / partner_sam (the twin's partner), kid_max / kid_sam (the twin's kid); only after they arrive in the story. Only the cast is drawn: other people (a receptionist, a photographer, a waiter, the bride's grandmother, a choir friend) are never seen; they speak from off screen or a twin tells what they did. If a joke needs a thing no place or prop can show, rewrite it so it works with what can be shown or with sound only. Props have one fixed drawing (the car is a small red car, the bus a bus): do not give them a colour, make or look the drawing does not have ("a silver hatchback"), and do not have them move ("rolled past"): a prop appears, it does not drive. People stand side by side: nobody is drawn carrying, lifting, hugging or holding another person (a baby in his arms, a kid on his shoulders, zipped inside his coat), so the narration does not show it.
 - card: a card key for bignumber and whatif (whatif_* keys), else "none". The narration must say that number.
 - sticker: usually "". At most one shot in four gets one: a word that adds to the picture ("SAME FACE", a sign, a label), never one that explains the joke. Max 24 characters; numbers in it follow the same rules.
 - pause: "short" or "long" lets a picture land after a big number or a punchline; mostly "none".
@@ -968,13 +968,39 @@ def _check_year_ages(texts: list[str], snap: dict) -> list[str]:
     return out
 
 
+_FUND_OWNER_RE = re.compile(r"\b(Max|Sam)'s (?:fund|money|account|pot)\b([^.?!$]{0,40})(\$[\d,]+)")
+
+
+def _check_fund_owner(texts: list[str], snap: dict) -> list[str]:
+    """"Max's fund ... stood at $X" must use one of Max's own fund values, not another figure from DATA that happens
+    to be there (the gap to a what-if, a total spent)."""
+    def vals(o, name):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if k.startswith(f"{name}_") and ("fund" in k or "value" in k) and isinstance(v, str):
+                    yield v
+                yield from vals(v, name)
+        elif isinstance(o, list):
+            for v in o:
+                yield from vals(v, name)
+    out = []
+    for text in texts:
+        for name, mid, amount in _FUND_OWNER_RE.findall(text):
+            if re.search(r"\b(would|if|could)\b", mid):
+                continue  # a what-if, said as one
+            own = set(vals(snap, name))
+            if own and amount not in own:
+                out.append(f'"{name}\'s fund ... {amount}": {amount} is not {name}\'s fund in DATA ({", ".join(sorted(own))[:160]})')
+    return out
+
+
 def chapter_problems(script: dict, snap: dict) -> dict[int, list[str]]:
     """Problems per chapter index; -1 holds problems of the whole video."""
     probs: dict[int, list[str]] = {}
     for i, (ch, plan) in enumerate(zip(script["chapters"], script["outline"]["chapters"])):
         texts = [b["narration"] for b in ch["beats"]] + [b["sticker"] for b in ch["beats"] if b["sticker"]]
         p = _check_chapter(ch, {**plan, "_cast": script["outline"].get("cast", [])}, snap) + _check_numbers(texts, snap) + _check_words(texts)
-        p += _check_year_ages(texts, snap)
+        p += _check_year_ages(texts, snap) + _check_fund_owner(texts, snap)
         if p:
             probs[i] = list(dict.fromkeys(p))
     whole = _check_numbers([script["title"], script["thumbnail_text"], script["description"]], snap)
@@ -1186,7 +1212,9 @@ places: {places}
 people: Max, Sam, guests {guests}
 {habit}
 What people wear (a suit, a jacket, pajamas, glasses, a dress) and how they look is part of their drawing: never list it.
-Ordinary actions the people do with their hands or bodies (measuring, hugging, pointing, carrying) need no prop."""
+Ordinary actions the people do with their hands or bodies (measuring, pointing, carrying a thing) need no prop. But
+people are only drawn standing side by side: a person carried, lifted, held in someone's arms or inside someone's
+coat is missing whenever the moment shows it (give the moment, e.g. "Elsie zipped inside his coat")."""
 
 
 def check_drawable(script: dict, cfg: dict, snap: dict | None = None) -> list[dict]:

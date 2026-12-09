@@ -318,12 +318,13 @@ const cupFor = (p: TwinsLongProps) => (p.icon === "party" ? "party" : "coffee");
 
 const Fork: React.FC<SP> = ({ t, cue, s, p, dur }) => {
   const L = cue("left", dur * 0.4), R = cue("right", dur * 0.7);
-  const x = key(t, [[0, 960], [1.6, 960], [L - 0.2, 960], [L + 0.6, 800], [R - 0.2, 800], [R + 0.6, 1120]]);
-  const z = key(t, [[0, 1.9], [0.6, 1.9], [Math.min(2.6, L - 0.3), 1.05], [L, 1.05], [L + 0.6, 1.15], [R + 0.6, 1.15]]);
+  // the camera follows the first twin, then pulls back so both stay in frame once the second one walks off
+  const x = key(t, [[0, 960], [1.6, 960], [L - 0.2, 960], [L + 0.6, 840], [R - 0.2, 840], [R + 0.6, 960]]);
+  const z = key(t, [[0, 1.9], [0.6, 1.9], [Math.min(2.6, L - 0.3), 1.05], [L, 1.05], [L + 0.6, 1.1], [R - 0.2, 1.1], [R + 0.6, 1.0]]);
   const y = key(t, [[0, 520], [0.6, 520], [Math.min(2.6, L - 0.3), 560]]);
-  const go = (at: number) => (tt: number): Travel | null => (tt >= at + 0.15 ? { dist: rampDistance(tt - at - 0.15, 560) / 0.85, run: false, moving: true } : null);
-  const maxX = 740 - rampDistance(t - L - 0.15, 560);
-  const samX = 1180 + rampDistance(t - R - 0.15, 560);
+  const go = (at: number) => (tt: number): Travel | null => (tt >= at + 0.15 && rampDistance(tt - at - 0.15, 560) < 440 ? { dist: rampDistance(tt - at - 0.15, 560) / 0.85, run: false, moving: true } : null);
+  const maxX = 740 - Math.min(440, rampDistance(t - L - 0.15, 560));
+  const samX = 1180 + Math.min(440, rampDistance(t - R - 0.15, 560));
   const color = (name: string) => (name === p.spender ? C.red : C.teal);
   return (
     <Cam x={x} y={y} z={z} t={t}>
@@ -778,7 +779,8 @@ const Half: React.FC<{ name: string; x0: number; place: string; action: Action; 
           <Place kind={place} t={t + (left ? 0 : 7)} />
           <Twin name={name} x={guest ? (left ? 420 : 660) : 540} y={1250} t={t} age={age} action={at > 0 ? react : action} from={at > 0 ? action : undefined} at={at} facing={left ? 1 : -1} cup={cup} />
           {guest ? <Twin name={guest} x={left ? 760 : 320} y={guest.startsWith("kid") ? 1130 : 1250} s={0.92} t={t} age={age} action="idle" facing={left ? -1 : 1} look={0.6} /> : null}
-          <PropPop kind={prop} x={left ? 800 : 280} y={880} t={t} at={at > 0 ? at : 0.3} size={190} />
+          {/* with a guest beside him, the prop floats above the two of them instead of over the guest */}
+          <PropPop kind={prop} x={guest ? (left ? 590 : 490) : left ? 800 : 280} y={guest ? 560 : 880} t={t} at={at > 0 ? at : 0.3} size={guest ? 160 : 190} />
         </g>
       </g>
     </g>
