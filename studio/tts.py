@@ -160,8 +160,12 @@ def _delivery(t: str) -> str:
 
 
 def _pronounce(t: str, pronounce: dict | None) -> str:
-    """The script's own respellings (names the voice gets wrong), spoken text only; longest first."""
+    """The script's own respellings (names the voice gets wrong), spoken text only; longest first. A name the tested
+    SAY_AS list covers keeps the tested spelling: an untested respelling never overrides it."""
+    tested = {w.lower() for w in SAY_AS}
     for name in sorted(pronounce or {}, key=len, reverse=True):
+        if name.lower() in tested:
+            continue
         t = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", pronounce[name], t)
     return t
 
