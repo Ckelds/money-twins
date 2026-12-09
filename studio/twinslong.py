@@ -370,7 +370,7 @@ OUTLINE_SCHEMA = {
         "why_this_length": {"type": "string"},
         "running_gag": {"type": "string", "description": "one escalating gag built on something the animation draws (a prop, a place, the twins, the family) or on spoken lines only; never an animal or object outside the drawn set"},
         "angle": {"type": "string", "description": "the specific question or surprise of THIS video, in one sentence (e.g. 'Can a twin who panics once still beat one who never saved?')"},
-        "life": {"type": "string", "description": "4-6 life events with ages that the chapters hang on (new job, a partner, moving, a wedding, a kid, mom's 60th...), the same for the whole video"},
+        "life": {"type": "string", "description": "4-6 life events with ages that the chapters hang on (new job, a partner, moving, a wedding, a kid, mom's birthday...; no one's age but the twins'), the same for the whole video"},
         "spine": {"type": "object", "properties": {
             "question": {"type": "string", "description": "the one question the viewer waits on, asked in the cold open, answered in the ending"},
             "saver_crisis": {"type": "string", "description": "age and moment when the saver nearly stops (the fall or the flattest stretch)"},
@@ -998,6 +998,23 @@ def _assemble(outline: dict, chapters: list[dict]) -> dict:
 _STATE: dict = {}
 
 
+NUMBER_SHOTS = {"jar", "chart", "money", "race", "bignumber", "calendar", "reveal", "whatif", "pricetag"}
+
+
+def _trim_stickers(chapter: dict) -> dict:
+    """At most one sticker in four shots (plus one): extra stickers are decoration, so code drops them instead of
+    sending the chapter back. Stickers on number shots are kept first, then the earliest others."""
+    beats = chapter.get("beats", [])
+    room = len(beats) // 4 + 1
+    have = [k for k, b in enumerate(beats) if b.get("sticker")]
+    if len(have) > room:
+        keep = set(sorted(have, key=lambda k: (beats[k]["shot"] not in NUMBER_SHOTS, k))[:room])
+        for k in have:
+            if k not in keep:
+                beats[k]["sticker"] = ""
+    return chapter
+
+
 def write_script(snap: dict, cfg: dict, history_titles: list[str], feedback: list[str] | None = None) -> dict:
     """Outline, then chapters in parallel, then rewrite only the chapters with problems (twice at most).
     With feedback from the pipeline (critic or length), only the chapters it names are rewritten."""
@@ -1039,14 +1056,14 @@ def write_script(snap: dict, cfg: dict, history_titles: list[str], feedback: lis
         chapters = []
         for i in range(len(outline["chapters"])):
             print(f"   chapter {i} ...")
-            chapters.append(_write_chapter(snap, cfg, outline, i, others=dict(enumerate(chapters))))
+            chapters.append(_trim_stickers(_write_chapter(snap, cfg, outline, i, others=dict(enumerate(chapters)))))
         todo = {}
     for _ in range(3):
         if todo:
             print(f"   rewriting chapters {sorted(todo)} ...")
             for i in sorted(todo):  # each rewrite sees all the other chapters as they are now
                 others = {k: c for k, c in enumerate(chapters) if k != i}
-                chapters[i] = _write_chapter(snap, cfg, outline, i, todo[i], chapters[i], others)
+                chapters[i] = _trim_stickers(_write_chapter(snap, cfg, outline, i, todo[i], chapters[i], others))
         script = _assemble(outline, chapters)
         todo = {i: p for i, p in chapter_problems(script, snap).items() if i >= 0}
         if not todo:
