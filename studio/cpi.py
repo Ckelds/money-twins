@@ -37,4 +37,12 @@ def series() -> dict[str, float]:
 def today_factor(month: str, cpi: dict[str, float]) -> tuple[float, str]:
     """How many of today's dollars one dollar of `month` ("YYYY-MM") is worth, and the latest CPI month used."""
     latest = max(cpi)
-    return cpi[latest] / cpi[month], latest
+    return cpi[latest] / _at(month, cpi), latest
+
+
+def _at(month: str, cpi: dict[str, float]) -> float:
+    """The index for `month`, or for the nearest month before it when FRED has none (release lag, the 2025 gap)."""
+    if month in cpi:
+        return cpi[month]
+    earlier = [m for m in cpi if m < month]
+    return cpi[max(earlier)] if earlier else cpi[min(cpi)]
